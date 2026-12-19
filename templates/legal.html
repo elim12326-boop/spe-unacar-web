@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ titulo_pagina }} - Membresía SPE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #f8fafc;
+            color: #0f172a;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.65;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .legal-header {
+            background: #003366;
+            color: #ffffff;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #002244;
+        }
+        .legal-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+        .legal-brand-logos {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            padding: 5px 10px;
+            border-radius: 10px;
+        }
+        .legal-brand-logos img {
+            height: 30px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+        .legal-brand-name {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+        .legal-nav {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .legal-nav a {
+            color: #dbeafe;
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .legal-nav a:hover { color: #ffffff; text-decoration: underline; }
+
+        .legal-container {
+            max-width: 880px;
+            width: 100%;
+            margin: 34px auto 60px auto;
+            padding: 0 18px;
+            flex: 1;
+        }
+        .legal-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+        .legal-tab {
+            padding: 10px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            transition: all 0.15s ease;
+        }
+        .legal-tab:hover { border-color: #003366; color: #003366; }
+        .legal-tab.active {
+            background: #003366;
+            border-color: #003366;
+            color: #ffffff;
+        }
+
+        .legal-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 34px 36px;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+        }
+        .legal-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #0a4d8c;
+            margin-bottom: 6px;
+        }
+        .legal-card h1 {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.3rem;
+            text-transform: uppercase;
+            color: #003366;
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+        .legal-updated {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            color: #64748b;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .legal-card h2 {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #003366;
+            margin: 22px 0 8px 0;
+        }
+        .legal-card p {
+            font-size: 0.93rem;
+            color: #334155;
+            margin-bottom: 12px;
+        }
+        .legal-card ul {
+            margin: 0 0 14px 20px;
+            color: #334155;
+            font-size: 0.92rem;
+        }
+        .legal-card li { margin-bottom: 6px; }
+        .legal-highlight {
+            background: #eff6ff;
+            border-left: 4px solid #003366;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin: 18px 0;
+            font-size: 0.9rem;
+            color: #1e3a8a;
+        }
+
+        .legal-footer {
+            background: #0f172a;
+            color: #94a3b8;
+            text-align: center;
+            padding: 22px 18px;
+            font-size: 0.8rem;
+        }
+        .legal-footer a { color: #cbd5e1; text-decoration: none; margin: 0 8px; }
+        .legal-footer a:hover { color: #ffffff; text-decoration: underline; }
+
+        @media (max-width: 768px) {
+            .legal-header { padding: 14px 16px; }
+            .legal-card { padding: 22px 18px; }
+            .legal-card h1 { font-size: 1.8rem; }
+            .legal-tab { flex: 1 1 auto; text-align: center; font-size: 0.7rem; padding: 9px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="legal-header">
+        <a href="/" class="legal-brand">
+            <span class="legal-brand-logos">
+                <img src="{{ url_for('static', filename='unacar.png') }}" alt="UNACAR">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="SPE">
+            </span>
+            <span class="legal-brand-name">Membresía SPE</span>
+        </a>
+        <nav class="legal-nav">
+            <a href="/">Inicio</a>
+            <a href="/directorio">Directorio</a>
+            <a href="/credencial">Membresía</a>
+        </nav>
+    </header>
+
+    <main class="legal-container">
+        <div class="legal-tabs" role="navigation" aria-label="Documentos legales">
+            <a href="/aviso-privacidad" class="legal-tab {% if seccion == 'privacidad' %}active{% endif %}">🛡️ Aviso de Privacidad</a>
+            <a href="/terminos" class="legal-tab {% if seccion == 'terminos' %}active{% endif %}">📄 Términos y Condiciones</a>
+            <a href="/cookies" class="legal-tab {% if seccion == 'cookies' %}active{% endif %}">🍪 Política de Cookies</a>
+        </div>
+
+        <article class="legal-card">
+            {% if seccion == 'privacidad' %}
+                <div class="legal-eyebrow">PROTECCIÓN DE DATOS PERSONALES · MÉXICO (LFPDPPP)</div>
+                <h1>Aviso de Privacidad Integral</h1>
+                <div class="legal-updated">Última actualización: 2026 · Capítulo Estudiantil SPE UNACAR, Ciudad del Carmen, Campeche, México.</div>
+
+                <p>
+                    El <strong>Capítulo Estudiantil SPE UNACAR</strong> (en adelante, <strong>"Membresía SPE"</strong>), con domicilio académico en Ciudad del Carmen, Campeche, México, es responsable del tratamiento y protección de los datos personales que nos proporcionas a través de esta plataforma web, en estricto apego a la <em>Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP)</em>.
+                </p>
+
+                <h2>1. Datos personales que recabamos</h2>
+                <p>Para el trámite, validación y gestión de tu Membresía SPE recabamos únicamente los siguientes datos:</p>
+                <ul>
+                    <li><strong>Datos de identificación y contacto:</strong> nombre completo, matrícula escolar/ID, correo electrónico universitario y número telefónico o WhatsApp.</li>
+                    <li><strong>Datos académicos:</strong> carrera, facultad y semestre cursado.</li>
+                    <li><strong>Documentos e imagen:</strong> fotografía de rostro (para impresión de la credencial física) y comprobante de inscripción o credencial institucional vigente.</li>
+                    <li><strong>Interacciones públicas opcionales:</strong> nombre o apodo y comentarios/calificaciones que decidas publicar en el directorio de comercios.</li>
+                </ul>
+
+                <h2>2. Finalidades del tratamiento</h2>
+                <p>Tus datos personales se utilizan exclusivamente para las siguientes finalidades primarias:</p>
+                <ul>
+                    <li>Verificar tu estatus como estudiante o miembro activo de la comunidad universitaria.</li>
+                    <li>Emitir, activar, validar mediante código QR y, en su caso, reimprimir tu <strong>Membresía SPE</strong>.</li>
+                    <li>Dar seguimiento a tu solicitud y notificarte cuando tu credencial esté lista para entrega.</li>
+                    <li>Administrar el directorio de convenios estudiantiles y la moderación de reseñas.</li>
+                </ul>
+
+                <div class="legal-highlight">
+                    <strong>Compromiso de confidencialidad:</strong> Membresía SPE <strong>NO vende, renta ni transfiere</strong> tus datos personales a terceros con fines comerciales ni publicitarios. El acceso a tus documentos (foto y credencial escolar) está restringido únicamente a administradores autorizados del Capítulo Estudiantil SPE UNACAR.
+                </div>
+
+                <h2>3. Uso de Inteligencia Artificial y moderación automática</h2>
+                <p>
+                    La plataforma incluye un asistente informativo de convenios y un sistema automático de moderación de opiniones para prevenir lenguaje ofensivo, obsceno o discriminatorio. Las consultas enviadas al chat y los comentarios enviados en los perfiles de comercios pueden ser procesados de forma automatizada únicamente para generar respuestas informativas o validar el cumplimiento de nuestras normas de respeto. No envíes información sensible o contraseñas en el chat ni en comentarios públicos.
+                </p>
+
+                <h2>4. Derechos ARCO (Acceso, Rectificación, Cancelación y Oposición)</h2>
+                <p>
+                    Tienes derecho a conocer qué datos personales tenemos de ti, solicitar su corrección si están desactualizados, pedir su eliminación de nuestros registros o revocar tu consentimiento en cualquier momento. Para ejercer tus derechos ARCO, acude directamente con la mesa directiva del <strong>Capítulo Estudiantil SPE UNACAR</strong> o comunícate por los canales oficiales del capítulo indicando tu matrícula y solicitud.
+                </p>
+
+                <h2>5. Cambios al Aviso de Privacidad</h2>
+                <p>
+                    Cualquier actualización a este Aviso de Privacidad se publicará en esta misma página indicando la fecha de modificación.
+                </p>
+
+            {% elif seccion == 'terminos' %}
+                <div class="legal-eyebrow">CONDICIONES DE USO DE LA PLATAFORMA</div>
+                <h1>Términos y Condiciones</h1>
+                <div class="legal-updated">Última actualización: 2026 · Membresía SPE · Capítulo Estudiantil SPE UNACAR.</div>
+
+                <p>
+                    Al acceder y utilizar la plataforma web de <strong>Membresía SPE</strong>, aceptas los presentes Términos y Condiciones. Si no estás de acuerdo con ellos, te pedimos abstenerte de utilizar el sitio.
+                </p>
+
+                <h2>1. Naturaleza del servicio</h2>
+                <p>
+                    Membresía SPE es una iniciativa estudiantil informativa orientada a difundir convenios y descuentos locales negociados para estudiantes de la UNACAR en Ciudad del Carmen, Campeche. El sitio funciona como directorio informativo y sistema de solicitud de credencial.
+                </p>
+
+                <h2>2. Uso de la Membresía SPE y reposiciones</h2>
+                <ul>
+                    <li>La Membresía SPE es <strong>personal e intransferible</strong>; para hacer válido cualquier beneficio es necesario presentar la credencial física vigente al momento de pagar.</li>
+                    <li>En caso de extravío, robo o daño físico, el titular puede solicitar una <strong>reimpresión</strong> con un costo de reposición de <strong>$70 MXN</strong>.</li>
+                    <li>El uso indebido, falsificación o alteración de la credencial podrá derivar en la desactivación inmediata de la membresía.</li>
+                </ul>
+
+                <h2>3. Deslinde de responsabilidad sobre comercios aliados</h2>
+                <div class="legal-highlight">
+                    Los productos, servicios, precios, horarios, disponibilidad y aplicación final de promociones son <strong>responsabilidad exclusiva de cada comercio participante</strong>. Membresía SPE actúa únicamente como enlace y directorio informativo, por lo que no se hace responsable por fallas en el servicio, cambios de precios sin previo aviso o disputas comerciales entre usuarios y establecimientos.
+                </div>
+
+                <h2>4. Normas de conducta en Opiniones y Calificaciones</h2>
+                <p>
+                    Los usuarios pueden calificar (1 a 5 estrellas) y opinar de manera respetuosa sobre su experiencia en los comercios. Queda estrictamente prohibido publicar contenido obsceno, grosero, difamatorio, sexual, acosador, racista, xenófobo o discriminatorio. Nos reservamos el derecho de bloquear automáticamente o eliminar cualquier comentario que infrinja estas normas.
+                </p>
+
+                <h2>5. Propiedad intelectual y marcas</h2>
+                <p>
+                    Los nombres comerciales, logotipos y fotografías de los comercios aliados pertenecen a sus respectivos propietarios y se exhiben únicamente con fines informativos dentro del marco de los convenios vigentes. Si eres titular de algún contenido o marca y deseas solicitar su actualización o retiro inmediato, contáctanos a través de la mesa directiva del Capítulo Estudiantil SPE UNACAR.
+                </p>
+
+            {% else %}
+                <div class="legal-eyebrow">TRANSPARENCIA TÉCNICA Y PRIVACIDAD</div>
+                <h1>Política de Cookies</h1>
+                <div class="legal-updated">Última actualización: 2026 · Membresía SPE · Capítulo Estudiantil SPE UNACAR.</div>
+
+                <p>
+                    Esta Política de Cookies explica qué tecnologías de almacenamiento local utiliza la plataforma <strong>Membresía SPE</strong> y con qué finalidad.
+                </p>
+
+                <h2>1. ¿Qué cookies utilizamos?</h2>
+                <p>Utilizamos exclusivamente <strong>cookies técnicas y estrictamente necesarias</strong> para que el sitio funcione de manera segura:</p>
+                <ul>
+                    <li><strong>Cookie de sesión (`session`):</strong> Permite mantener mensajes de confirmación tras enviar formularios, prevenir spam en opiniones y gestionar de forma segura la sesión autenticada en los paneles de administración y comercios (protegida con banderas <code>HttpOnly</code>, <code>SameSite=Lax</code> y <code>Secure</code> en HTTPS).</li>
+                    <li><strong>Almacenamiento local (`localStorage`):</strong> Guarda únicamente tu aceptación de este aviso de cookies para no mostrártelo repetidamente en cada visita.</li>
+                </ul>
+
+                <div class="legal-highlight">
+                    <strong>Cero rastreo publicitario:</strong> Membresía SPE <strong>NO utiliza cookies de publicidad, rastreadores comerciales ni perfilado de terceros</strong>.
+                </div>
+
+                <h2>2. Servicios externos integrados</h2>
+                <p>
+                    Algunas fichas de comercios incluyen mapas incrustados de Google Maps y tipografías web de Google Fonts, los cuales se rigen por las políticas de privacidad propias de Google al cargar dichos recursos visuales.
+                </p>
+
+                <h2>3. Cómo desactivar o eliminar cookies</h2>
+                <p>
+                    Puedes configurar tu navegador (Chrome, Safari, Edge o Firefox) para bloquear o eliminar las cookies en cualquier momento. Ten en cuenta que deshabilitar las cookies esenciales puede impedir el inicio de sesión en los paneles o el envío correcto de formularios.
+                </p>
+            {% endif %}
+        </article>
+    </main>
+
+    <footer class="legal-footer">
+        <div style="margin-bottom:8px;">
+            <a href="/">Inicio</a> ·
+            <a href="/directorio">Directorio</a> ·
+            <a href="/credencial">Membresía</a> ·
+            <a href="/aviso-privacidad">Aviso de Privacidad</a> ·
+            <a href="/terminos">Términos</a> ·
+            <a href="/cookies">Cookies</a>
+        </div>
+        <div>© 2026 Membresía SPE · SPE Student Chapter UNACAR · Ciudad del Carmen, Campeche.</div>
+    </footer>
+
+    {% include '_legal_banner.html' %}
+</body>
+</html>

@@ -453,6 +453,18 @@ def healthz():
     """Health check ligero para Render."""
     return jsonify({"status": "ok"}), 200
 
+@app.route('/aviso-privacidad')
+def aviso_privacidad():
+    return render_template('legal.html', seccion='privacidad', titulo_pagina='Aviso de Privacidad')
+
+@app.route('/terminos')
+def terminos_condiciones():
+    return render_template('legal.html', seccion='terminos', titulo_pagina='Términos y Condiciones')
+
+@app.route('/cookies')
+def politica_cookies():
+    return render_template('legal.html', seccion='cookies', titulo_pagina='Política de Cookies')
+
 ALLOWED_IMG_EXTENSIONS = {"png", "jpg", "jpeg"}
 ALLOWED_DOC_EXTENSIONS = {"png", "jpg", "jpeg", "pdf"}
 

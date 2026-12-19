@@ -1222,11 +1222,13 @@
                 <a href="/directorio">Directorio</a>
                 <a href="/credencial">Solicitar Membresía</a>
                 <a href="/credencial#estatus">Consultar Estatus</a>
+                <a href="{{ url_for('comercio_login') }}">Portal de Comercios</a>
             </div>
             <div class="footer-links-column">
-                <a href="{{ url_for('comercio_login') }}">Portal de Comercios</a>
+                <a href="/aviso-privacidad">Aviso de Privacidad</a>
+                <a href="/terminos">Términos y Condiciones</a>
+                <a href="/cookies">Política de Cookies</a>
                 <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
-                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE Internacional</a>
             </div>
         </div>
     </footer>
@@ -1281,6 +1283,7 @@
     </script>
 
     {% include '_asistente_ia.html' %}
+    {% include '_legal_banner.html' %}
 
 </body>
 </html>

@@ -1748,7 +1748,7 @@
                         <label class="privacy-consent-box" for="acepto_privacidad">
                             <input type="checkbox" id="acepto_privacidad" name="acepto_privacidad" value="1" required>
                             <span class="privacy-consent-text">
-                                <strong>Aviso de privacidad:</strong> Autorizo el uso de mis datos escolares y fotografía exclusivamente para validar e imprimir mi <strong>Membresía SPE UNACAR</strong>.
+                                <strong>Aviso de privacidad:</strong> He leído y acepto el <a href="/aviso-privacidad" target="_blank" style="color:#003366; font-weight:700;">Aviso de Privacidad</a> y los <a href="/terminos" target="_blank" style="color:#003366; font-weight:700;">Términos y Condiciones</a>, y autorizo el uso de mis datos escolares y fotografía exclusivamente para validar e imprimir mi <strong>Membresía SPE UNACAR</strong>.
                             </span>
                         </label>
 
@@ -1894,8 +1894,9 @@
                 <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE Internacional</a>
             </div>
             <div class="footer-links-column">
-                <a href="#">Privacy</a>
-                <a href="#">Terms</a>
+                <a href="/aviso-privacidad">Aviso de Privacidad</a>
+                <a href="/terminos">Términos y Condiciones</a>
+                <a href="/cookies">Política de Cookies</a>
             </div>
         </div>
     </footer>
@@ -2324,6 +2325,7 @@
     </script>
 
     {% include '_asistente_ia.html' %}
+    {% include '_legal_banner.html' %}
 
 </body>
 </html>
