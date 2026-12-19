@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ local['nombre'] }} · Portal de Comercio - Membresía SPE</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f8fafc; color: #000000; font-family: 'Inter', sans-serif; }
+
+        .portal-navbar {
+            background: #ffffff;
+            border-bottom: 2px solid #000000;
+            padding: 14px 36px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .portal-nav-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .portal-nav-left img { height: 40px; width: auto; display: block; }
+        .user-pill {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: #eff6ff;
+            color: #003366;
+            border: 1px solid #000000;
+            padding: 5px 10px;
+        }
+        .portal-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .nav-btn {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: none;
+            padding: 8px 14px;
+            border: 1px solid #000000;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn-profile { background: #166534; color: #ffffff; box-shadow: 2px 2px 0px #000000; }
+        .nav-btn-profile:hover { background: #14532d; }
+        .nav-btn-logout { background: #000000; color: #ffffff; }
+        .nav-btn-logout:hover { background: #cc0000; }
+
+        .portal-container { max-width: 1120px; margin: 28px auto; padding: 0 24px 60px 24px; }
+
+        .portal-header {
+            border-bottom: 2px solid #000000;
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .portal-header h1 {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.05;
+        }
+        .portal-header p {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: #475569;
+            margin-top: 4px;
+        }
+
+        .flash-alert {
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            border: 1px solid #000000;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        .flash-success { background: #f0fdf4; color: #166534; border-color: #16a34a; }
+        .flash-warning { background: #fffbeb; color: #92400e; border-color: #d97706; }
+        .flash-danger { background: #fef2f2; color: #991b1b; border-color: #dc2626; }
+
+        .tabs-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #000000;
+            padding-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #ffffff;
+            color: #000000;
+            border: 1px solid #000000;
+            padding: 10px 18px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .tab-btn:hover { background: #f1f5f9; }
+        .tab-btn.active {
+            background: #003366;
+            color: #ffffff;
+            box-shadow: 3px 3px 0px #000000;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* KPI CARDS */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1.5px solid #000000;
+            border-top: 5px solid #003366;
+            padding: 18px;
+            box-shadow: 4px 4px 0px #000000;
+        }
+        .kpi-green { border-top-color: #16a34a; }
+        .kpi-amber { border-top-color: #d97706; }
+        .kpi-purple { border-top-color: #7c3aed; }
+        .kpi-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #475569;
+        }
+        .kpi-value {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.4rem;
+            line-height: 1.1;
+            margin: 4px 0;
+        }
+        .kpi-sub { font-size: 0.76rem; color: #64748b; }
+
+        /* GRÁFICA DE BARRAS 7 DÍAS */
+        .chart-card {
+            background: #ffffff;
+            border: 1.5px solid #000000;
+            box-shadow: 5px 5px 0px #000000;
+            padding: 22px 24px;
+            margin-bottom: 24px;
+        }
+        .chart-card h2 {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+        .bars-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 12px;
+            align-items: end;
+            height: 180px;
+            padding-top: 20px;
+            border-bottom: 2px solid #000000;
+        }
+        .bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+            gap: 6px;
+        }
+        .bar-count {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: #003366;
+        }
+        .bar-fill {
+            width: 100%;
+            max-width: 44px;
+            min-height: 6px;
+            background: linear-gradient(180deg, #003366 0%, #1d4ed8 100%);
+            border: 1px solid #000000;
+            border-bottom: none;
+            transition: height 0.3s ease;
+        }
+        .bar-day {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: #475569;
+            padding: 6px 0 2px 0;
+        }
+
+        /* FORMULARIO EDITOR DE COMERCIO */
+        .form-shell {
+            background: #ffffff;
+            border: 1.5px solid #000000;
+            box-shadow: 6px 6px 0px #000000;
+            overflow: hidden;
+        }
+        .form-mode-bar {
+            background: #003366;
+            color: #ffffff;
+            padding: 18px 24px;
+            border-bottom: 2px solid #000000;
+        }
+        .form-mode-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.8rem;
+            text-transform: uppercase;
+        }
+        .form-quick-nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 10px 24px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #000000;
+        }
+        .form-quick-nav a {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: #003366;
+            background: #ffffff;
+            border: 1px solid #000000;
+            padding: 5px 10px;
+        }
+        .form-quick-nav a:hover { background: #003366; color: #ffffff; }
+        .form-body-padded { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+        .form-section {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            padding: 18px 20px;
+            scroll-margin-top: 20px;
+        }
+        .form-section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1.5px solid #003366;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .form-section-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #003366;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            background: #003366;
+            color: #ffffff;
+            font-size: 11px;
+        }
+        .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+        .full-span { grid-column: 1 / -1; }
+        .form-group label {
+            display: block;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1.5px solid #94a3b8;
+            background: #ffffff;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .form-group textarea { resize: vertical; min-height: 82px; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #003366; }
+        .field-hint { font-size: 0.74rem; color: #64748b; margin-top: 4px; }
+        .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+        .quick-chip {
+            background: #ffffff;
+            color: #003366;
+            border: 1px solid #93c5fd;
+            padding: 4px 9px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .quick-chip:hover, .quick-chip.active { background: #003366; color: #ffffff; border-color: #000000; }
+
+        .special-item {
+            background: #ffffff;
+            border: 1px solid #000000;
+            padding: 12px;
+            margin-bottom: 12px;
+            box-shadow: 3px 3px 0px #000000;
+        }
+        .special-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .btn-remove-special { background: #cc0000; color: #ffffff; border: none; padding: 4px 8px; font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-add-special { background: #000000; color: #ffffff; border: none; padding: 8px 14px; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-add-special:hover { background: #003366; }
+
+        .upload-card { background: #ffffff; border: 1.5px dashed #64748b; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+        .upload-preview {
+            width: 100%;
+            min-height: 110px;
+            max-height: 160px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #64748b;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            padding: 8px;
+            text-align: center;
+        }
+        .upload-preview img { max-width: 100%; max-height: 150px; object-fit: contain; display: block; }
+        .upload-preview.avatar-preview img { width: 108px; height: 108px; border-radius: 50%; object-fit: cover; border: 3px solid #003366; }
+        .gallery-preview-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+        .gallery-preview-strip img { width: 64px; height: 64px; object-fit: cover; border: 1px solid #000000; }
+
+        .btn-submit {
+            background: #003366;
+            color: #ffffff;
+            border: 1.5px solid #000000;
+            box-shadow: 3px 3px 0px #000000;
+            padding: 14px 26px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-submit:hover { background: #002244; }
+
+        /* COMENTARIOS */
+        .comment-card {
+            background: #ffffff;
+            border: 1.5px solid #000000;
+            box-shadow: 4px 4px 0px #000000;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+        }
+        .comment-card.hidden-comment { opacity: 0.65; background: #f8fafc; }
+        .comment-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .comment-stars { color: #d97706; font-size: 0.95rem; letter-spacing: 1px; }
+        .comment-meta { font-family: 'Space Mono', monospace; font-size: 10px; color: #64748b; }
+        .comment-text { font-size: 0.9rem; line-height: 1.55; color: #1e293b; margin-bottom: 12px; }
+        .comment-reply-box {
+            background: #eff6ff;
+            border-left: 4px solid #003366;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 0.84rem;
+        }
+        .reply-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .reply-form input[type="text"] {
+            flex: 1;
+            min-width: 220px;
+            padding: 8px 10px;
+            border: 1px solid #000000;
+            font-size: 0.84rem;
+        }
+        .btn-mini {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 8px 12px;
+            border: none;
+            cursor: pointer;
+            color: #ffffff;
+            background: #003366;
+        }
+        .btn-mini-warn { background: #d97706; }
+        .btn-mini-ok { background: #16a34a; }
+
+        @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 720px) {
+            .portal-navbar { padding: 12px 16px; }
+            .portal-container { padding: 0 14px 40px 14px; }
+            .form-grid-2 { grid-template-columns: 1fr; }
+            .form-body-padded { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="portal-navbar">
+        <div class="portal-nav-left">
+            <a href="/directorio">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE">
+            </a>
+            <span class="user-pill">Comercio: {{ comercio_user }}</span>
+        </div>
+        <div class="portal-nav-actions">
+            <a href="{{ url_for('perfil', local_id=local['id']) }}" target="_blank" class="nav-btn nav-btn-profile">Ver Mi Perfil Público ↗</a>
+            <form action="{{ url_for('comercio_logout') }}" method="POST" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="nav-btn nav-btn-logout">Cerrar Sesión</button>
+            </form>
+        </div>
+    </nav>
+
+    <div class="portal-container">
+        <header class="portal-header">
+            <div>
+                <h1>{{ local['nombre'] }}</h1>
+                <p>PORTAL EXCLUSIVO DEL COMERCIO · {{ local['categoria'] or 'DIRECTORIO MEMBRESÍA SPE' }}</p>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-alert flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="tabs-nav">
+            <button class="tab-btn {% if active_tab == 'tab-dashboard' %}active{% endif %}" onclick="switchTab('tab-dashboard', this)">📊 Resumen y Visitas</button>
+            <button class="tab-btn {% if active_tab == 'tab-editar' %}active{% endif %}" onclick="switchTab('tab-editar', this)">✏️ Editar Mi Perfil</button>
+            <button class="tab-btn {% if active_tab == 'tab-comentarios' %}active{% endif %}" onclick="switchTab('tab-comentarios', this)">💬 Comentarios ({{ total_comentarios }})</button>
+        </div>
+
+        <!-- TAB 1: DASHBOARD DE VISITAS Y RESUMEN -->
+        <div id="tab-dashboard" class="tab-content {% if active_tab == 'tab-dashboard' %}active{% endif %}">
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Visitas Totales</div>
+                    <div class="kpi-value">{{ visitas_total }}</div>
+                    <div class="kpi-sub">Personas que han visto tu perfil</div>
+                </div>
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-label">Últimos 7 Días</div>
+                    <div class="kpi-value">{{ visitas_7d }}</div>
+                    <div class="kpi-sub">{{ visitas_hoy }} visitas hoy</div>
+                </div>
+                <div class="kpi-card kpi-amber">
+                    <div class="kpi-label">Calificación Promedio</div>
+                    <div class="kpi-value">{% if promedio_cal > 0 %}★ {{ promedio_cal }}{% else %}—{% endif %}</div>
+                    <div class="kpi-sub">De 5.0 estrellas posibles</div>
+                </div>
+                <div class="kpi-card kpi-purple">
+                    <div class="kpi-label">Comentarios</div>
+                    <div class="kpi-value">{{ total_comentarios }}</div>
+                    <div class="kpi-sub">Reseñas dejadas en tu perfil</div>
+                </div>
+            </section>
+
+            <div class="chart-card">
+                <h2>Visitas Diarias (Últimos 7 Días)</h2>
+                <div class="bars-grid">
+                    {% for item in serie_7d %}
+                    <div class="bar-col">
+                        <span class="bar-count">{{ item.total }}</span>
+                        <div class="bar-fill" style="height: {{ [item.pct, 6]|max }}%;"></div>
+                        <span class="bar-day">{{ item.dia }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: EDITAR MI PERFIL DE COMERCIO -->
+        <div id="tab-editar" class="tab-content {% if active_tab == 'tab-editar' %}active{% endif %}">
+            <div class="form-shell">
+                <div class="form-mode-bar">
+                    <div class="form-mode-title">Diseñar y Actualizar Mi Perfil</div>
+                </div>
+
+                <nav class="form-quick-nav">
+                    <a href="#c-sec-info">1. Información</a>
+                    <a href="#c-sec-ubicacion">2. Ubicación y Horarios</a>
+                    <a href="#c-sec-contacto">3. Contacto y Redes</a>
+                    <a href="#c-sec-especiales">4. Especiales</a>
+                    <a href="#c-sec-imagenes">5. Imágenes y Menú</a>
+                </nav>
+
+                <form action="/comercio/panel" method="POST" enctype="multipart/form-data" class="form-body-padded">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="guardar_mi_local">
+
+                    <div class="form-section" id="c-sec-info">
+                        <div class="form-section-head">
+                            <div class="form-section-title"><span class="section-num">1</span> Información Principal</div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="nombre_local">Nombre del Local *</label>
+                                <input type="text" id="nombre_local" name="nombre_local" value="{{ local['nombre'] or '' }}" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="descuento">Descuento / Promoción *</label>
+                                <input type="text" id="descuento" name="descuento" value="{{ local['descuento'] or '' }}" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="categoria">Categoría *</label>
+                                <select id="categoria" name="categoria" required>
+                                    {% set cats = [
+                                        'Alimentos / Cafetería', 'Restaurantes / Snacks', 'Papelería / Copias / Impresión',
+                                        'Tecnología / Reparación / Celulares', 'Ropa / Accesorios / Moda',
+                                        'Salud / Belleza / Barbería', 'Entretenimiento / Ocio',
+                                        'Servicios Escolares / Cursos', 'Librería / Material Didáctico', 'Otros Servicios'
+                                    ] %}
+                                    {% if local['categoria'] and local['categoria'] not in cats %}
+                                        <option value="{{ local['categoria'] }}" selected>{{ local['categoria'] }}</option>
+                                    {% endif %}
+                                    {% for cat in cats %}
+                                        <option value="{{ cat }}" {% if local['categoria'] == cat %}selected{% endif %}>{{ cat }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="rango_precio">Rango de Precio Estimado</label>
+                                <select id="rango_precio" name="rango_precio">
+                                    <option value="">-- No especificado --</option>
+                                    {% for rp in ['$ · Económico', '$$ · Moderado', '$$$ · Premium'] %}
+                                        <option value="{{ rp }}" {% if local['rango_precio'] == rp %}selected{% endif %}>{{ rp }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group full-span">
+                                <label for="descripcion">Descripción Corta</label>
+                                <textarea id="descripcion" name="descripcion">{{ local['descripcion'] or '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section" id="c-sec-ubicacion">
+                        <div class="form-section-head">
+                            <div class="form-section-title"><span class="section-num">2</span> Ubicación, Horarios y Servicios</div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group full-span">
+                                <label for="direccion">Dirección *</label>
+                                <input type="text" id="direccion" name="direccion" value="{{ local['direccion'] or '' }}" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="horarios">Horarios de Atención</label>
+                                <input type="text" id="horarios" name="horarios" value="{{ local['horarios'] or '' }}" placeholder="Lun - Sáb: 09:00 - 20:00">
+                            </div>
+                            <div class="form-group">
+                                <label for="mapa_url">Ubicación en Mapa (URL o Iframe Google Maps)</label>
+                                <input type="text" id="mapa_url" name="mapa_url" value="{{ local['mapa_url'] or '' }}">
+                            </div>
+                            <div class="form-group full-span">
+                                <label for="servicios_extra">Servicios Extras (Separados por coma)</label>
+                                <input type="text" id="servicios_extra" name="servicios_extra" value="{{ local['servicios_extra'] or '' }}" oninput="sincronizarChipsServicios()">
+                                <div class="quick-chips" id="servicios-chips-bar">
+                                    <button type="button" class="quick-chip" data-servicio="Wi-Fi" onclick="toggleServicioChip(this)">+ Wi-Fi</button>
+                                    <button type="button" class="quick-chip" data-servicio="Climatizado" onclick="toggleServicioChip(this)">+ Climatizado</button>
+                                    <button type="button" class="quick-chip" data-servicio="Estacionamiento" onclick="toggleServicioChip(this)">+ Estacionamiento</button>
+                                    <button type="button" class="quick-chip" data-servicio="Acepta Tarjeta" onclick="toggleServicioChip(this)">+ Acepta Tarjeta</button>
+                                    <button type="button" class="quick-chip" data-servicio="Servicio a Domicilio" onclick="toggleServicioChip(this)">+ Domicilio</button>
+                                    <button type="button" class="quick-chip" data-servicio="Para Llevar" onclick="toggleServicioChip(this)">+ Para Llevar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section" id="c-sec-contacto">
+                        <div class="form-section-head">
+                            <div class="form-section-title"><span class="section-num">3</span> Contacto y Redes Sociales</div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="telefono">WhatsApp / Teléfono</label>
+                                <input type="text" id="telefono" name="telefono" value="{{ local['telefono'] or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="enlace_citas">Enlace para Citas o Reservas</label>
+                                <input type="text" id="enlace_citas" name="enlace_citas" value="{{ local['enlace_citas'] or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="facebook">Facebook</label>
+                                <input type="text" id="facebook" name="facebook" value="{{ local['facebook'] or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="instagram">Instagram</label>
+                                <input type="text" id="instagram" name="instagram" value="{{ local['instagram'] or '' }}">
+                            </div>
+                            <div class="form-group full-span">
+                                <label for="tiktok">TikTok</label>
+                                <input type="text" id="tiktok" name="tiktok" value="{{ local['tiktok'] or '' }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section" id="c-sec-especiales">
+                        <div class="form-section-head">
+                            <div class="form-section-title"><span class="section-num">4</span> Promociones Especiales y Condiciones</div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 14px;">
+                            <label for="titulo_especiales">Título de la Sección de Especiales</label>
+                            <input type="text" id="titulo_especiales" name="titulo_especiales" value="{{ local['titulo_especiales'] or 'Especiales para Estudiantes' }}">
+                        </div>
+                        <div id="contenedor-especiales"></div>
+                        <button type="button" class="btn-add-special" style="margin-bottom: 16px;" onclick="agregarFilaEspecial()">+ Agregar Especial</button>
+
+                        <div class="form-group">
+                            <label for="condiciones">Condiciones del Descuento (Una por línea)</label>
+                            <textarea id="condiciones" name="condiciones" style="height: 100px;">{{ local['condiciones'] or condiciones_default }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-section" id="c-sec-imagenes">
+                        <div class="form-section-head">
+                            <div class="form-section-title"><span class="section-num">5</span> Imágenes y Menú / Catálogo</div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="upload-card">
+                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Foto de Portada</label>
+                                <div id="prev-portada" class="upload-preview">
+                                    {% if local['foto_portada'] %}
+                                        <img src="{{ url_for('static', filename='fotos/' + local['foto_portada']) }}" alt="Portada actual">
+                                    {% else %}Sin portada{% endif %}
+                                </div>
+                                <input type="file" name="foto_portada" accept="image/*" onchange="previsualizarImg(this, 'prev-portada')">
+                            </div>
+                            <div class="upload-card">
+                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Foto de Perfil / Logo</label>
+                                <div id="prev-perfil" class="upload-preview avatar-preview">
+                                    {% if local['foto_perfil'] %}
+                                        <img src="{{ url_for('static', filename='fotos/' + local['foto_perfil']) }}" alt="Logo actual">
+                                    {% else %}Sin logo{% endif %}
+                                </div>
+                                <input type="file" name="foto_perfil" accept="image/*" onchange="previsualizarImg(this, 'prev-perfil')">
+                            </div>
+                            <div class="upload-card">
+                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Menú o Catálogo (PDF/Imagen)</label>
+                                <div id="prev-menu" class="upload-preview">
+                                    {% if local['archivo_menu'] %}
+                                        <a href="{{ url_for('static', filename='fotos/' + local['archivo_menu']) }}" target="_blank" style="color:#003366; font-weight:700;">📄 Ver actual ({{ local['archivo_menu'] }}) ↗</a>
+                                    {% else %}Sin archivo de menú{% endif %}
+                                </div>
+                                <input type="file" name="archivo_menu" accept="application/pdf,image/*">
+                            </div>
+                            <div class="upload-card">
+                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Añadir Fotos a la Galería ({{ fotos_galeria|length }} actuales)</label>
+                                <div id="prev-galeria" class="upload-preview">Selecciona 1 o más fotos nuevas</div>
+                                <input type="file" name="fotos_galeria" accept="image/*" multiple onchange="previsualizarGaleria(this)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end;">
+                        <button type="submit" class="btn-submit">Guardar Cambios de Mi Perfil</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 3: COMENTARIOS Y RESEÑAS -->
+        <div id="tab-comentarios" class="tab-content {% if active_tab == 'tab-comentarios' %}active{% endif %}">
+            {% for c in comentarios %}
+            <div class="comment-card {% if c['visible'] != 1 %}hidden-comment{% endif %}">
+                <div class="comment-top">
+                    <div>
+                        <strong>{{ c['autor'] }}</strong>
+                        <span class="comment-stars">{% for _ in range(c['calificacion'] or 5) %}★{% endfor %}</span>
+                        {% if c['visible'] != 1 %}
+                            <span style="font-family:'Space Mono',monospace; font-size:10px; background:#fee2e2; color:#991b1b; padding:2px 6px; border:1px solid #991b1b;">OCULTO</span>
+                        {% endif %}
+                    </div>
+                    <span class="comment-meta">{{ c['fecha'] }}</span>
+                </div>
+                <p class="comment-text">{{ c['comentario'] }}</p>
+
+                {% if c['respuesta_local'] %}
+                <div class="comment-reply-box">
+                    <strong>Tu respuesta ({{ c['fecha_respuesta'] }}):</strong> {{ c['respuesta_local'] }}
+                </div>
+                {% endif %}
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <form action="/comercio/panel" method="POST" class="reply-form" style="flex:1;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="action" value="responder_comentario">
+                        <input type="hidden" name="comentario_id" value="{{ c['id'] }}">
+                        <input type="text" name="respuesta_local" value="{{ c['respuesta_local'] or '' }}" placeholder="Escribe una respuesta pública para el estudiante..." maxlength="500">
+                        <button type="submit" class="btn-mini">Responder</button>
+                    </form>
+                    <form action="/comercio/panel" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="action" value="toggle_comentario">
+                        <input type="hidden" name="comentario_id" value="{{ c['id'] }}">
+                        {% if c['visible'] == 1 %}
+                            <button type="submit" class="btn-mini btn-mini-warn">Ocultar</button>
+                        {% else %}
+                            <button type="submit" class="btn-mini btn-mini-ok">Mostrar</button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="comment-card">
+                <p class="comment-text" style="margin-bottom:0;">Aún no hay comentarios en tu perfil. Cuando los estudiantes dejen reseñas en <strong>{{ local['nombre'] }}</strong>, aparecerán aquí para que puedas leerlas y responderlas.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        const especialesIniciales = {{ especiales | tojson }};
+
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const t = document.getElementById(tabId);
+            if (t) t.classList.add('active');
+            if (el) el.classList.add('active');
+        }
+
+        function escaparHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function agregarFilaEspecial(titulo = '', desc = '', precio = '', foto = '', terminos = '') {
+            const cont = document.getElementById('contenedor-especiales');
+            const idx = cont.children.length + 1;
+            const div = document.createElement('div');
+            div.className = 'special-item';
+            div.innerHTML = `
+                <div class="special-item-header">
+                    <strong style="font-family:'Space Mono',monospace; font-size:10px;">ESPECIAL #${idx}</strong>
+                    <button type="button" class="btn-remove-special" onclick="this.closest('.special-item').remove()">Eliminar</button>
+                </div>
+                <div class="form-grid-2" style="gap: 8px 12px;">
+                    <input type="text" name="esp_titulo[]" value="${escaparHtml(titulo)}" placeholder="Título del especial" required>
+                    <input type="text" name="esp_precio[]" value="${escaparHtml(precio)}" placeholder="Precio o ahorro">
+                    <input type="text" name="esp_desc[]" value="${escaparHtml(desc)}" placeholder="Descripción breve" class="full-span">
+                    <textarea name="esp_terminos[]" placeholder="Términos / detalles (Opcional)" class="full-span" style="min-height:55px;">${escaparHtml(terminos)}</textarea>
+                </div>
+                <input type="hidden" name="esp_foto_existente[]" value="${escaparHtml(foto)}">
+                <label style="font-family:'Space Mono',monospace; font-size:9px; display:block; margin-top:8px;">Foto del Especial:${foto ? ' (Actual: ' + escaparHtml(foto) + ')' : ''}</label>
+                <input type="file" name="esp_foto[]" accept="image/*">
+            `;
+            cont.appendChild(div);
+        }
+
+        function toggleServicioChip(btn) {
+            const input = document.getElementById('servicios_extra');
+            const srv = btn.getAttribute('data-servicio') || '';
+            let arr = input.value.split(',').map(s => s.trim()).filter(Boolean);
+            const idx = arr.findIndex(s => s.toLowerCase() === srv.toLowerCase());
+            if (idx >= 0) arr.splice(idx, 1); else arr.push(srv);
+            input.value = arr.join(', ');
+            sincronizarChipsServicios();
+        }
+
+        function sincronizarChipsServicios() {
+            const input = document.getElementById('servicios_extra');
+            const bar = document.getElementById('servicios-chips-bar');
+            if (!input || !bar) return;
+            const arr = input.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+            bar.querySelectorAll('.quick-chip').forEach(b => {
+                b.classList.toggle('active', arr.includes((b.getAttribute('data-servicio') || '').toLowerCase()));
+            });
+        }
+
+        function previsualizarImg(input, boxId) {
+            const box = document.getElementById(boxId);
+            const file = input.files && input.files[0];
+            if (!box || !file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => { box.innerHTML = `<img src="${e.target.result}" alt="Vista previa">`; };
+            reader.readAsDataURL(file);
+        }
+
+        function previsualizarGaleria(input) {
+            const box = document.getElementById('prev-galeria');
+            const files = Array.from(input.files || []);
+            if (!box || files.length === 0) return;
+            box.innerHTML = '<div class="gallery-preview-strip" id="c-gal-strip"></div>';
+            const strip = document.getElementById('c-gal-strip');
+            files.slice(0, 8).forEach(f => {
+                const r = new FileReader();
+                r.onload = (e) => {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    strip.appendChild(img);
+                };
+                r.readAsDataURL(f);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (especialesIniciales.length > 0) {
+                especialesIniciales.forEach(e => agregarFilaEspecial(e.titulo || '', e.descripcion || '', e.precio || '', e.foto || '', e.terminos || ''));
+            } else {
+                agregarFilaEspecial();
+            }
+            sincronizarChipsServicios();
+        });
+    </script>
+</body>
+</html>

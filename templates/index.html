@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SPE Membership - Inicio</title>
+    <title>Membresía SPE - Inicio</title>
 
     <!-- Tipografías: Anton (Display), Space Mono (Metadatos) e Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -665,6 +665,358 @@
                 }
             }
         }
+
+        /* ====== MEJORAS INICIO (BUSCADOR HERO, CATEGORÍAS, DESTACADOS Y PORTAL COMERCIOS) ====== */
+        .hero-search-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 450px;
+            width: 100%;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 5px 6px 5px 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 20px rgba(0, 31, 63, 0.1);
+        }
+        .hero-search-form:focus-within {
+            border-color: #003366;
+        }
+        .hero-search-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            color: #0f172a;
+            background: transparent;
+        }
+        .hero-search-btn {
+            background: #003366;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            padding: 10px 16px;
+            min-height: 40px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+        .hero-search-btn:hover { background: #002244; }
+
+        .hero-cta-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #ffffff;
+            color: #003366;
+            border: 2px solid #003366;
+            padding: 13px 22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .btn-cta-secondary:hover {
+            background: #003366;
+            color: #ffffff;
+        }
+
+        /* SECCIÓN COMERCIOS DESTACADOS + CATEGORÍAS */
+        .featured-section {
+            padding: 58px 20px 18px 20px;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+        .featured-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .featured-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: #003366;
+            margin-bottom: 4px;
+        }
+        .featured-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.3rem;
+            text-transform: uppercase;
+            color: #000000;
+            line-height: 1.05;
+        }
+        .featured-all-link {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #003366;
+            text-decoration: none;
+            border-bottom: 2px solid #003366;
+            padding-bottom: 2px;
+        }
+        .featured-all-link:hover { opacity: 0.75; }
+
+        .home-cats-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+        .home-cat-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.16s ease;
+        }
+        .home-cat-chip:hover {
+            background: #003366;
+            border-color: #003366;
+            color: #ffffff;
+        }
+
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .featured-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .featured-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 26px rgba(0, 51, 102, 0.12);
+        }
+        .featured-card-media {
+            position: relative;
+            height: 168px;
+            background: #002244;
+            overflow: hidden;
+        }
+        .featured-card-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .featured-discount-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #003366;
+            color: #ffffff;
+            font-family: 'Anton', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            padding: 4px 11px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+        .featured-rating-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fde047;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+        .featured-card-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+        .featured-card-cat {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0a4d8c;
+        }
+        .featured-card-name {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.35rem;
+            text-transform: uppercase;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+        .featured-card-addr {
+            font-size: 0.82rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .featured-card-cta {
+            margin-top: auto;
+            padding-top: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #003366;
+            text-transform: uppercase;
+        }
+
+        /* SECCIÓN PARA COMERCIOS + PORTAL */
+        .merchant-invite-section {
+            max-width: 1140px;
+            margin: 10px auto 55px auto;
+            padding: 0 20px;
+        }
+        .merchant-invite-box {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 18px;
+            padding: 26px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .merchant-invite-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.65rem;
+            text-transform: uppercase;
+            color: #003366;
+            margin-bottom: 4px;
+        }
+        .merchant-invite-desc {
+            font-size: 0.88rem;
+            color: #475569;
+            max-width: 580px;
+            line-height: 1.5;
+        }
+        .btn-merchant-portal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #003366;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 12px 20px;
+            min-height: 46px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+        .btn-merchant-portal:hover { background: #002244; }
+
+        .cta-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-cta-ghost {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 13px 22px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            color: #ffffff;
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .btn-cta-ghost:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        @media (max-width: 768px) {
+            .hero-search-form { max-width: 100%; }
+            .hero-search-input { font-size: 16px; }
+            .hero-cta-row { flex-direction: column; align-items: stretch; }
+            .hero-cta-row .btn-cta,
+            .hero-cta-row .btn-cta-secondary { width: 100%; text-align: center; justify-content: center; }
+
+            .featured-section { padding: 34px 16px 8px 16px; }
+            .featured-title { font-size: 1.85rem; }
+            .home-cats-bar {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 6px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .home-cats-bar::-webkit-scrollbar { display: none; }
+            .home-cat-chip { flex: 0 0 auto; }
+
+            .featured-grid {
+                display: flex;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                gap: 14px;
+                padding-bottom: 10px;
+                -webkit-overflow-scrolling: touch;
+            }
+            .featured-card {
+                flex: 0 0 262px;
+                width: 262px;
+                scroll-snap-align: start;
+            }
+            .merchant-invite-section { padding: 0 16px; margin-bottom: 36px; }
+            .merchant-invite-box { padding: 20px 16px; }
+            .btn-merchant-portal { width: 100%; }
+            .cta-actions-row { flex-direction: column; }
+            .cta-actions-row a { width: 100%; text-align: center; }
+        }
     </style>
 </head>
 <body>
@@ -699,7 +1051,7 @@
                     <span></span>
                     <span></span>
                 </button>
-                <a href="/credencial" class="mobile-get-card-direct">GET CARD</a>
+                <a href="/credencial" class="mobile-get-card-direct">MEMBRESÍA</a>
             </div>
 
             <!-- Menú de Enlaces con Accesos Oficiales a UNACAR y SPE -->
@@ -708,13 +1060,13 @@
                 <a href="/directorio">Directorio</a>
                 <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
                 <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE</a>
-                <a href="/credencial" class="btn-card">Get Card</a>
+                <a href="/credencial" class="btn-card">Membresía</a>
             </div>
         </nav>
 
         <div class="hero-content">
             <div class="hero-tag-container">
-                <span class="mono-text">SPE MEMBERSHIP // BENEFICIOS EXCLUSIVOS</span>
+                <span class="mono-text">MEMBRESÍA SPE // BENEFICIOS EXCLUSIVOS UNACAR</span>
             </div>
 
             <h1 class="hero-title">
@@ -723,12 +1075,22 @@
             </h1>
 
             <p class="hero-description">
-                Beneficios directos y descuentos locales diseñados para la comunidad universitaria. Presenta tu credencial oficial y activa tus promociones.
+                Beneficios directos y descuentos locales diseñados para estudiantes UNACAR. Presenta tu Membresía SPE oficial y activa tus promociones al instante.
             </p>
 
-            <a href="/directorio" class="btn-cta">
-                BUSCAR LOCALES <span class="arrow">↗</span>
-            </a>
+            <form action="/directorio" method="GET" class="hero-search-form" role="search" aria-label="Buscar comercios con descuento SPE">
+                <input type="search" name="q" class="hero-search-input" placeholder="¿Qué buscas hoy? Ej. celulares, uñas, café...">
+                <button type="submit" class="hero-search-btn">Buscar</button>
+            </form>
+
+            <div class="hero-cta-row">
+                <a href="/directorio" class="btn-cta">
+                    EXPLORAR DIRECTORIO <span class="arrow">↗</span>
+                </a>
+                <a href="/credencial" class="btn-cta-secondary">
+                    OBTENER MEMBRESÍA
+                </a>
+            </div>
         </div>
 
         <div class="hero-footer-overlay">
@@ -743,6 +1105,57 @@
         </div>
     </section>
 
+    <!-- 1.5 COMERCIOS DESTACADOS + CATEGORÍAS EN VIVO -->
+    {% if locales_destacados and locales_destacados|length > 0 %}
+    <section class="featured-section" aria-label="Comercios destacados">
+        <div class="featured-head">
+            <div>
+                <div class="featured-eyebrow">CONVENIOS ACTIVOS EN CIUDAD DEL CARMEN</div>
+                <h2 class="featured-title">Comercios Destacados</h2>
+            </div>
+            <a href="/directorio" class="featured-all-link">Ver todo el directorio →</a>
+        </div>
+
+        {% if categorias_home and categorias_home|length > 0 %}
+        <div class="home-cats-bar" aria-label="Explorar por categoría">
+            <a href="/directorio" class="home-cat-chip">✨ Todas</a>
+            {% for cat in categorias_home %}
+            <a href="{{ url_for('directorio', categoria=cat) }}" class="home-cat-chip">🏷️ {{ cat }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="featured-grid">
+            {% for loc in locales_destacados %}
+            {% set img_card = loc['foto_portada'] or loc['foto'] or loc['foto_perfil'] %}
+            <a href="{{ url_for('perfil', local_id=loc['id']) }}" class="featured-card">
+                <div class="featured-card-media">
+                    {% if img_card %}
+                    <img src="{{ url_for('static', filename='fotos/' + img_card) }}" alt="{{ loc['nombre'] }}" loading="lazy">
+                    {% else %}
+                    <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-family:'Space Mono',monospace; font-size:0.75rem;">MEMBRESÍA SPE</div>
+                    {% endif %}
+                    {% if loc['descuento'] %}
+                    <span class="featured-discount-badge">{{ loc['descuento'] }}</span>
+                    {% endif %}
+                    {% if loc['total_resenas'] and loc['total_resenas'] > 0 %}
+                    <span class="featured-rating-badge">★ {{ loc['promedio_cal'] }} ({{ loc['total_resenas'] }})</span>
+                    {% endif %}
+                </div>
+                <div class="featured-card-body">
+                    <span class="featured-card-cat">{{ loc['categoria'] or 'Comercio aliado' }}</span>
+                    <h3 class="featured-card-name">{{ loc['nombre'] }}</h3>
+                    {% if loc['direccion'] %}
+                    <div class="featured-card-addr">📍 {{ loc['direccion'] }}</div>
+                    {% endif %}
+                    <span class="featured-card-cta">Ver beneficio →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <!-- 2. SECCIÓN ¿CÓMO FUNCIONA? -->
     <section class="how-section">
         <h2 class="how-title">¿Cómo funciona?</h2>
@@ -751,8 +1164,8 @@
                 <div class="step-icon-wrapper">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="9" x2="10" y2="9"/><line x1="6" y1="13" x2="14" y2="13"/><circle cx="17" cy="9" r="1.5"/></svg>
                 </div>
-                <h3 class="step-card-title">1. Obtén tu tarjeta</h3>
-                <p class="step-card-desc">Regístrate para solicitar tu tarjeta física y accede a todos los beneficios con cuotas mensuales mínimas.</p>
+                <h3 class="step-card-title">1. Solicita tu Membresía</h3>
+                <p class="step-card-desc">Regístrate en línea con tus datos escolares y fotografía para tramitar tu Membresía SPE oficial.</p>
             </div>
 
             <div class="step-card">
@@ -760,7 +1173,7 @@
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </div>
                 <h3 class="step-card-title">2. Visita comercios</h3>
-                <p class="step-card-desc">Explora el directorio, encuentra tu lugar favorito y avisa que eres miembro de SPE Student Chapter.</p>
+                <p class="step-card-desc">Explora el directorio por categoría o pregúntale al asistente IA qué descuentos hay disponibles.</p>
             </div>
 
             <div class="step-card">
@@ -768,32 +1181,52 @@
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 0.6-3.8 1.5C14.2 5.6 12.9 5 11.5 5 8.5 5 6 7.5 6 10.5c0 1.2 0.4 2.3 1.1 3.2L5 18h4l1.5-2h3l1.5 2h4l-2.1-4.2c0.7-0.9 1.1-2 1.1-3.3 0-3-2.5-5.5-5.5-5.5z"/><circle cx="10" cy="9" r="1"/></svg>
                 </div>
                 <h3 class="step-card-title">3. Ahorra al instante</h3>
-                <p class="step-card-desc">Muestra tu tarjeta física al momento de pagar y recibe el descuento directamente en tu cuenta.</p>
+                <p class="step-card-desc">Muestra tu Membresía SPE física vigente al pagar y recibe el descuento directamente en tu cuenta.</p>
             </div>
+        </div>
+    </section>
+
+    <!-- 2.5 BLOQUE PARA COMERCIOS AFILIADOS -->
+    <section class="merchant-invite-section">
+        <div class="merchant-invite-box">
+            <div>
+                <h3 class="merchant-invite-title">¿Eres un comercio aliado SPE?</h3>
+                <p class="merchant-invite-desc">
+                    Actualiza tus promociones, horarios, fotos, revisa las visitas a tu perfil y responde las opiniones de los estudiantes desde tu panel exclusivo.
+                </p>
+            </div>
+            <a href="{{ url_for('comercio_login') }}" class="btn-merchant-portal">
+                🏪 Portal de Comercios →
+            </a>
         </div>
     </section>
 
     <!-- 3. BANNER CTA AZUL -->
     <section class="cta-banner">
         <h2>Comienza a ahorrar hoy.</h2>
-        <p>Únete a la comunidad de estudiantes que ya disfrutan de beneficios exclusivos en los mejores comercios de la ciudad. Rápido y fácil.</p>
-        <a href="/credencial" class="btn-orange-cta">Obtén tu credencial hoy</a>
+        <p>Únete a la comunidad estudiantil UNACAR que ya disfruta de beneficios exclusivos en comercios locales con su Membresía SPE.</p>
+        <div class="cta-actions-row">
+            <a href="/credencial" class="btn-orange-cta">Solicitar mi Membresía SPE</a>
+            <a href="/credencial#estatus" class="btn-cta-ghost">🔍 Consultar mi estatus</a>
+        </div>
     </section>
 
     <!-- 4. FOOTER -->
     <footer class="footer">
         <div>
-            <div class="footer-brand">SPE Student Chapter</div>
-            <p class="footer-copy">© 2026 SPE Student Chapter. Bridging student life and smart savings.</p>
+            <div class="footer-brand">Membresía SPE · UNACAR</div>
+            <p class="footer-copy">© 2026 SPE Student Chapter UNACAR. Beneficios exclusivos para la comunidad estudiantil.</p>
         </div>
         <div class="footer-links-group">
             <div class="footer-links-column">
-                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
-                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE Internacional</a>
+                <a href="/directorio">Directorio</a>
+                <a href="/credencial">Solicitar Membresía</a>
+                <a href="/credencial#estatus">Consultar Estatus</a>
             </div>
             <div class="footer-links-column">
-                <a href="#">Privacy</a>
-                <a href="#">Terms</a>
+                <a href="{{ url_for('comercio_login') }}">Portal de Comercios</a>
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
+                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE Internacional</a>
             </div>
         </div>
     </footer>
@@ -814,202 +1247,7 @@
         </a>
     </nav>
 
-    <!-- ==========================================
-         BOTÓN Y VENTANA FLOTANTE DEL ASISTENTE IA (SPE UNACAR)
-         ========================================== -->
-    <div id="spe-ai-widget">
-        <!-- Botón redondo flotante -->
-        <button id="spe-ai-btn" title="Asistente Virtual SPE UNACAR" aria-label="Abrir asistente">
-            💬
-        </button>
-
-        <!-- Ventana de conversación -->
-        <div id="spe-ai-chatbox">
-            <div class="spe-ai-header">
-                <div class="spe-ai-header-info">
-                    <span class="spe-ai-status-dot"></span>
-                    <span>Asistente SPE UNACAR</span>
-                </div>
-                <button id="spe-ai-close" title="Cerrar chat">&times;</button>
-            </div>
-
-            <div id="spe-ai-messages">
-                <div class="spe-ai-msg spe-ai-bot">
-                    ¡Hola! Soy el asistente de <strong>SPE UNACAR</strong>. ¿Tienes alguna duda sobre los descuentos de los comercios afiliados o cómo tramitar tu membresía?
-                </div>
-            </div>
-
-            <form id="spe-ai-form">
-                <input type="text" id="spe-ai-input" placeholder="Pregunta sobre locales, trámites..." autocomplete="off" required>
-                <button type="submit" id="spe-ai-submit">➤</button>
-            </form>
-        </div>
-    </div>
-
-    <style>
-        /* Estilos del widget flotante */
-        #spe-ai-widget {
-            position: fixed;
-            bottom: 30px;
-            right: 25px;
-            z-index: 1200;
-            font-family: 'Inter', sans-serif;
-        }
-        #spe-ai-btn {
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            background-color: #003366;
-            color: #ffffff;
-            border: 2px solid #ffffff;
-            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.35);
-            font-size: 22px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease, background-color 0.2s ease;
-        }
-        #spe-ai-btn:hover {
-            background-color: #002244;
-            transform: scale(1.06);
-        }
-        #spe-ai-btn:active {
-            transform: scale(0.95);
-        }
-
-        /* Ventana del chat */
-        #spe-ai-chatbox {
-            display: none;
-            flex-direction: column;
-            position: fixed;
-            bottom: 95px;
-            right: 25px;
-            width: 340px;
-            height: 440px;
-            background: #ffffff;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-            z-index: 1300;
-        }
-        .spe-ai-header {
-            background-color: #003366;
-            color: #ffffff;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .spe-ai-header-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.85rem;
-            font-weight: 700;
-        }
-        .spe-ai-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #22c55e;
-        }
-        #spe-ai-close {
-            background: none;
-            border: none;
-            color: #ffffff;
-            font-size: 22px;
-            cursor: pointer;
-            line-height: 1;
-        }
-        #spe-ai-messages {
-            flex: 1;
-            padding: 14px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background-color: #f8fafc;
-        }
-        .spe-ai-msg {
-            max-width: 86%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            word-wrap: break-word;
-        }
-        .spe-ai-bot {
-            align-self: flex-start;
-            background-color: #ffffff;
-            color: #1e293b;
-            border: 1px solid #e2e8f0;
-            border-bottom-left-radius: 2px;
-        }
-        .spe-ai-bot strong {
-            color: #003366;
-            font-weight: 700;
-        }
-        .spe-ai-bot ul, .spe-ai-bot ol {
-            margin: 6px 0 6px 16px;
-            padding: 0;
-        }
-        .spe-ai-bot li {
-            margin-bottom: 4px;
-        }
-        .spe-ai-user {
-            align-self: flex-end;
-            background-color: #003366;
-            color: #ffffff;
-            border-bottom-right-radius: 2px;
-        }
-        #spe-ai-form {
-            display: flex;
-            padding: 8px;
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            gap: 6px;
-        }
-        #spe-ai-input {
-            flex: 1;
-            padding: 9px 12px;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            outline: none;
-        }
-        #spe-ai-input:focus {
-            border-color: #003366;
-        }
-        #spe-ai-submit {
-            background-color: #003366;
-            color: #ffffff;
-            border: none;
-            padding: 0 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-        }
-
-        /* Adaptación para pantallas de celular */
-        @media (max-width: 768px) {
-            #spe-ai-widget {
-                bottom: 70px;
-                right: 15px;
-            }
-            #spe-ai-chatbox {
-                right: 10px;
-                left: 10px;
-                width: auto;
-                bottom: 70px;
-                height: 390px;
-            }
-        }
-    </style>
-
-    <!-- SCRIPTS EXCLUSIVOS MÓVILES + ASISTENTE IA -->
+    <!-- SCRIPTS EXCLUSIVOS MÓVILES -->
     <script>
         const hamburgerBtn = document.getElementById('hamburger-btn');
         const navLinks = document.getElementById('nav-links');
@@ -1040,110 +1278,9 @@
                 lastScrollY = currentScrollY;
             }
         }, { passive: true });
-
-        // LÓGICA DEL ASISTENTE VIRTUAL SPE UNACAR CON REPARACIÓN DE ASTERISCOS
-        const speBtn = document.getElementById('spe-ai-btn');
-        const speBox = document.getElementById('spe-ai-chatbox');
-        const speClose = document.getElementById('spe-ai-close');
-        const speForm = document.getElementById('spe-ai-form');
-        const speInput = document.getElementById('spe-ai-input');
-        const speMsgs = document.getElementById('spe-ai-messages');
-
-        function formatearTextoIA(texto) {
-            if (!texto) return '';
-            let html = texto
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            // Si hay un número impar de pares de asteriscos, se cierra automáticamente
-            let asteriscos = (html.match(/\*\*/g) || []).length;
-            if (asteriscos % 2 !== 0) {
-                html += '**';
-            }
-
-            // Convertir negritas (**texto**)
-            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-            // Separar por saltos de línea para estructurar listas
-            let lineas = html.split('\n');
-            let resultado = [];
-            let enLista = false;
-
-            lineas.forEach(linea => {
-                let limpia = linea.trim();
-                let matchLista = limpia.match(/^(\*|-|\d+\.)\s+(.+)/);
-
-                if (matchLista) {
-                    if (!enLista) {
-                        resultado.push('<ul>');
-                        enLista = true;
-                    }
-                    resultado.push(`<li>${matchLista[2]}</li>`);
-                } else {
-                    if (enLista) {
-                        resultado.push('</ul>');
-                        enLista = false;
-                    }
-                    if (limpia.length > 0) {
-                        resultado.push(`<p style="margin-bottom: 6px;">${limpia}</p>`);
-                    }
-                }
-            });
-
-            if (enLista) {
-                resultado.push('</ul>');
-            }
-
-            return resultado.join('');
-        }
-
-        if (speBtn && speBox && speClose) {
-            speBtn.addEventListener('click', () => {
-                const estaVisible = speBox.style.display === 'flex';
-                speBox.style.display = estaVisible ? 'none' : 'flex';
-                if (!estaVisible && speInput) speInput.focus();
-            });
-
-            speClose.addEventListener('click', () => {
-                speBox.style.display = 'none';
-            });
-        }
-
-        if (speForm && speInput && speMsgs) {
-            speForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const texto = speInput.value.trim();
-                if (!texto) return;
-
-                const userBubble = document.createElement('div');
-                userBubble.className = 'spe-ai-msg spe-ai-user';
-                userBubble.textContent = texto;
-                speMsgs.appendChild(userBubble);
-                speInput.value = '';
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                const botBubble = document.createElement('div');
-                botBubble.className = 'spe-ai-msg spe-ai-bot';
-                botBubble.textContent = 'Consultando...';
-                speMsgs.appendChild(botBubble);
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                try {
-                    const resp = await fetch('/api/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mensaje: texto })
-                    });
-                    const data = await resp.json();
-                    botBubble.innerHTML = formatearTextoIA(data.respuesta || 'No pude procesar la respuesta.');
-                } catch (err) {
-                    botBubble.textContent = 'Hubo un error de conexión con el servidor.';
-                }
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-            });
-        }
     </script>
+
+    {% include '_asistente_ia.html' %}
 
 </body>
 </html>

@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+uploads/
+EXCEL/
+Respaldos_SPE/
+*.xlsm
+consideraciones de la pagina en linea.txt
+Codigoqr.py
+crear_db.py
+qr_*.png

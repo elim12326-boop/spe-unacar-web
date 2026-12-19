@@ -1,0 +1,747 @@
+<!-- ==========================================
+     ASISTENTE VIRTUAL IA UNIFICADO (SPE UNACAR)
+     ========================================== -->
+{% set ai_local_id = local['id'] if (local is defined and local) else none %}
+{% set ai_local_nombre = (local['nombre'] | trim) if (local is defined and local and local['nombre']) else '' %}
+{% set ai_is_directorio = (request.endpoint == 'directorio') %}
+{% set ai_is_perfil = (request.endpoint == 'perfil') %}
+
+<div id="spe-ai-widget"
+     class="{% if ai_is_directorio %}spe-ai-pos-directorio{% elif ai_is_perfil %}spe-ai-pos-perfil{% endif %}"
+     data-ruta="{{ request.path }}"
+     data-local-id="{{ ai_local_id if ai_local_id is not none else '' }}"
+     data-local-nombre="{{ ai_local_nombre }}">
+
+    <button id="spe-ai-btn"
+            type="button"
+            title="Asistente Virtual SPE UNACAR"
+            aria-label="Abrir asistente virtual SPE UNACAR"
+            aria-expanded="false"
+            aria-controls="spe-ai-chatbox">
+        <span class="spe-ai-btn-icon" aria-hidden="true">💬</span>
+    </button>
+
+    <div id="spe-ai-chatbox" role="dialog" aria-label="Chat del Asistente SPE UNACAR">
+        <div class="spe-ai-header">
+            <div class="spe-ai-header-info">
+                <span class="spe-ai-status-dot" aria-hidden="true"></span>
+                <div>
+                    <div class="spe-ai-title">Asistente SPE UNACAR</div>
+                    <div class="spe-ai-subtitle">Convenios y Membresía</div>
+                </div>
+            </div>
+            <div class="spe-ai-header-actions">
+                <button id="spe-ai-reset" type="button" title="Nueva conversación" aria-label="Nueva conversación">↻</button>
+                <button id="spe-ai-close" type="button" title="Cerrar chat" aria-label="Cerrar chat">&times;</button>
+            </div>
+        </div>
+
+        <div id="spe-ai-messages" aria-live="polite"></div>
+
+        <div id="spe-ai-suggestions" aria-label="Opciones guiadas"></div>
+
+        <form id="spe-ai-form" novalidate>
+            <input type="text"
+                   id="spe-ai-input"
+                   maxlength="600"
+                   placeholder="{% if ai_local_nombre %}Pregunta sobre {{ ai_local_nombre }}, categorías, trámites...{% else %}Pregunta sobre categorías, locales, trámites...{% endif %}"
+                   autocomplete="off"
+                   required>
+            <button type="submit" id="spe-ai-submit" aria-label="Enviar mensaje">➤</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    #spe-ai-widget {
+        position: fixed;
+        bottom: 30px;
+        right: 25px;
+        z-index: 1200;
+        font-family: 'Inter', sans-serif;
+    }
+    #spe-ai-widget.spe-ai-pos-directorio {
+        bottom: 86px;
+        right: 20px;
+    }
+    #spe-ai-btn {
+        position: relative;
+        z-index: 1201;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background-color: #003366;
+        color: #ffffff;
+        border: 2px solid #ffffff;
+        box-shadow: 0 6px 18px rgba(0, 51, 102, 0.38);
+        font-size: 22px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    #spe-ai-btn:hover {
+        background-color: #002244;
+        transform: scale(1.06);
+        box-shadow: 0 8px 22px rgba(0, 51, 102, 0.45);
+    }
+    #spe-ai-btn:active {
+        transform: scale(0.95);
+    }
+
+    #spe-ai-chatbox {
+        display: none;
+        flex-direction: column;
+        position: fixed;
+        bottom: 96px;
+        right: 25px;
+        width: 370px;
+        max-width: calc(100vw - 24px);
+        height: 510px;
+        max-height: calc(100vh - 130px);
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 16px;
+        box-shadow: 0 14px 36px rgba(0, 34, 68, 0.24);
+        overflow: hidden;
+        z-index: 1300;
+        animation: speChatPop 0.18s ease-out;
+    }
+    #spe-ai-widget.spe-ai-pos-directorio #spe-ai-chatbox {
+        bottom: 150px;
+        right: 20px;
+        max-height: calc(100vh - 175px);
+    }
+    @keyframes speChatPop {
+        from { opacity: 0; transform: translateY(10px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .spe-ai-header {
+        background: linear-gradient(135deg, #003366 0%, #002244 100%);
+        color: #ffffff;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+    .spe-ai-header-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .spe-ai-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 0.84rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .spe-ai-subtitle {
+        font-size: 0.7rem;
+        color: #cbd5e1;
+        margin-top: 2px;
+    }
+    .spe-ai-status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background-color: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+        flex-shrink: 0;
+    }
+    .spe-ai-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    #spe-ai-reset,
+    #spe-ai-close {
+        background: rgba(255, 255, 255, 0.12);
+        border: none;
+        color: #ffffff;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.15s ease;
+    }
+    #spe-ai-close {
+        font-size: 20px;
+    }
+    #spe-ai-reset:hover,
+    #spe-ai-close:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+
+    #spe-ai-messages {
+        flex: 1;
+        padding: 14px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: #f8fafc;
+    }
+    .spe-ai-msg {
+        max-width: 89%;
+        padding: 10px 13px;
+        border-radius: 13px;
+        font-size: 0.83rem;
+        line-height: 1.5;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+    }
+    .spe-ai-bot {
+        align-self: flex-start;
+        background-color: #ffffff;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 3px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .spe-ai-bot p {
+        margin: 0 0 6px 0;
+    }
+    .spe-ai-bot p:last-child {
+        margin-bottom: 0;
+    }
+    .spe-ai-heading {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #003366;
+        margin: 8px 0 4px 0;
+        line-height: 1.3;
+    }
+    .spe-ai-heading:first-child {
+        margin-top: 0;
+    }
+    .spe-ai-bot strong {
+        color: #003366;
+        font-weight: 700;
+    }
+    .spe-ai-bot code {
+        background: #eff6ff;
+        color: #003366;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.76rem;
+    }
+    .spe-ai-bot ul,
+    .spe-ai-bot ol {
+        margin: 4px 0 6px 18px;
+        padding: 0;
+    }
+    .spe-ai-bot ul:last-child,
+    .spe-ai-bot ol:last-child {
+        margin-bottom: 0;
+    }
+    .spe-ai-bot li {
+        margin-bottom: 5px;
+    }
+    .spe-ai-link {
+        color: #003366;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    .spe-ai-link:hover {
+        color: #0f4c81;
+    }
+    .spe-ai-user {
+        align-self: flex-end;
+        background-color: #003366;
+        color: #ffffff;
+        border-bottom-right-radius: 3px;
+    }
+
+    .spe-ai-typing {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 2px;
+    }
+    .spe-ai-typing span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #64748b;
+        animation: speDotBounce 1.2s infinite ease-in-out;
+    }
+    .spe-ai-typing span:nth-child(2) { animation-delay: 0.18s; }
+    .spe-ai-typing span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes speDotBounce {
+        0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+        40% { transform: scale(1); opacity: 1; }
+    }
+
+    #spe-ai-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 11px;
+        max-height: 92px;
+        overflow-y: auto;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        flex-shrink: 0;
+    }
+    #spe-ai-suggestions:empty {
+        display: none;
+    }
+    .spe-ai-chip {
+        background: #ffffff;
+        color: #003366;
+        border: 1px solid #bfdbfe;
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        text-align: left;
+        line-height: 1.25;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .spe-ai-chip:hover:not(:disabled) {
+        background: #003366;
+        color: #ffffff;
+        border-color: #003366;
+    }
+    .spe-ai-chip:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    #spe-ai-form {
+        display: flex;
+        padding: 9px;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        gap: 7px;
+        flex-shrink: 0;
+    }
+    #spe-ai-input {
+        flex: 1;
+        padding: 9px 12px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.83rem;
+        outline: none;
+        background: #ffffff;
+        color: #0f172a;
+    }
+    #spe-ai-input:focus {
+        border-color: #003366;
+    }
+    #spe-ai-input:disabled {
+        background: #f1f5f9;
+    }
+    #spe-ai-submit {
+        background-color: #003366;
+        color: #ffffff;
+        border: none;
+        padding: 0 15px;
+        border-radius: 9px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    #spe-ai-submit:hover:not(:disabled) {
+        background-color: #002244;
+    }
+    #spe-ai-submit:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    @media (max-width: 768px) {
+        #spe-ai-widget,
+        #spe-ai-widget.spe-ai-pos-directorio {
+            bottom: 70px;
+            right: 15px;
+        }
+        #spe-ai-widget.spe-ai-pos-perfil {
+            bottom: 78px;
+            right: 15px;
+        }
+        #spe-ai-chatbox,
+        #spe-ai-widget.spe-ai-pos-directorio #spe-ai-chatbox {
+            right: 10px;
+            left: 10px;
+            width: auto;
+            max-width: none;
+            bottom: 70px;
+            height: 430px;
+            max-height: calc(100dvh - 140px);
+        }
+        #spe-ai-widget.spe-ai-pos-perfil #spe-ai-chatbox {
+            bottom: 78px;
+            max-height: calc(100dvh - 150px);
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        const widget = document.getElementById('spe-ai-widget');
+        const btn = document.getElementById('spe-ai-btn');
+        const box = document.getElementById('spe-ai-chatbox');
+        const closeBtn = document.getElementById('spe-ai-close');
+        const resetBtn = document.getElementById('spe-ai-reset');
+        const form = document.getElementById('spe-ai-form');
+        const input = document.getElementById('spe-ai-input');
+        const submitBtn = document.getElementById('spe-ai-submit');
+        const msgs = document.getElementById('spe-ai-messages');
+        const suggestions = document.getElementById('spe-ai-suggestions');
+
+        if (!widget || !btn || !box || !form || !input || !msgs || !suggestions) return;
+
+        const STORAGE_KEY = 'spe_ai_chat_state_v2';
+        const contexto = {
+            ruta: widget.dataset.ruta || window.location.pathname,
+            local_id: widget.dataset.localId ? Number(widget.dataset.localId) : null,
+            local_nombre: widget.dataset.localNombre || ''
+        };
+
+        function obtenerChipsIniciales() {
+            const base = [
+                { label: '🏷️ Explorar categorías', accion: 'listar_categorias', texto: 'Ver categorías disponibles' },
+                { label: '🆕 Convenios nuevos', accion: 'nuevos', texto: '¿Qué comercios nuevos hay?' },
+                { label: '🪪 Tramitar credencial', texto: '¿Cómo tramito mi credencial SPE y qué requisitos necesito?' },
+                { label: '❓ ¿Cómo funciona?', texto: '¿Cómo funciona Membresía SPE y la validación con QR?' }
+            ];
+            if (contexto.local_nombre) {
+                return [
+                    { label: `ℹ️ Info de ${contexto.local_nombre}`, texto: `¿Qué descuento, horario y dirección tiene ${contexto.local_nombre}?` },
+                    base[0],
+                    base[2],
+                    base[3]
+                ];
+            }
+            return base;
+        }
+
+        let historial = [];
+        let chipsActuales = obtenerChipsIniciales();
+        let mostradosPorClave = {};
+        let enviando = false;
+
+        function esUrlSegura(url) {
+            if (!url) return false;
+            if (url.startsWith('/') && !url.startsWith('//')) return true;
+            return /^https:\/\/(wa\.me|www\.google\.com\/maps|maps\.google\.com|www\.unacar\.mx|www\.spe\.org)(\/|$|\?)/i.test(url);
+        }
+
+        function formatearInline(texto) {
+            let s = texto;
+
+            s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawUrl) => {
+                const url = rawUrl.replace(/&amp;/g, '&');
+                if (!esUrlSegura(url)) return label;
+                const externo = url.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+                return `<a href="${url}" class="spe-ai-link"${externo}>${label}</a>`;
+            });
+
+            s = s.replace(/(^|[\s(])(\/(?:credencial|directorio|validar|perfil\/\d+))(?=[\s).,!?:;]|$)/g, (m, pre, ruta) => {
+                return `${pre}<a href="${ruta}" class="spe-ai-link">${ruta}</a>`;
+            });
+
+            s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            const pares = (s.match(/\*\*/g) || []).length;
+            if (pares % 2 !== 0) s += '**';
+            s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+
+            s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+
+            return s;
+        }
+
+        function formatearTextoIA(texto) {
+            if (!texto) return '';
+            const escapado = String(texto)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+
+            const lineas = escapado.split(/\r?\n/);
+            const resultado = [];
+            let tipoLista = null;
+
+            const cerrarLista = () => {
+                if (tipoLista) {
+                    resultado.push(`</${tipoLista}>`);
+                    tipoLista = null;
+                }
+            };
+
+            lineas.forEach((linea) => {
+                const limpia = linea.trim();
+                const matchHeading = limpia.match(/^#{1,4}\s+(.+)/);
+                const matchUl = limpia.match(/^(?:\*|-|•)\s+(.+)/);
+                const matchOl = limpia.match(/^\d+\.\s+(.+)/);
+
+                if (matchHeading) {
+                    cerrarLista();
+                    resultado.push(`<div class="spe-ai-heading">${formatearInline(matchHeading[1])}</div>`);
+                } else if (matchUl) {
+                    if (tipoLista !== 'ul') {
+                        cerrarLista();
+                        resultado.push('<ul>');
+                        tipoLista = 'ul';
+                    }
+                    resultado.push(`<li>${formatearInline(matchUl[1])}</li>`);
+                } else if (matchOl) {
+                    if (tipoLista !== 'ol') {
+                        cerrarLista();
+                        resultado.push('<ol>');
+                        tipoLista = 'ol';
+                    }
+                    resultado.push(`<li>${formatearInline(matchOl[1])}</li>`);
+                } else {
+                    cerrarLista();
+                    if (limpia.length > 0) {
+                        resultado.push(`<p>${formatearInline(limpia)}</p>`);
+                    }
+                }
+            });
+
+            cerrarLista();
+            return resultado.join('');
+        }
+
+        function crearSaludoInicial() {
+            const saludo = contexto.local_nombre
+                ? `¡Hola! Soy el asistente de **SPE UNACAR**. Puedo darte información de **${contexto.local_nombre}**, guiarte por **categorías** o resolver dudas sobre tu **membresía**.`
+                : '¡Hola! Soy el asistente de **SPE UNACAR**. Elige una opción rápida o pregúntame sobre **categorías**, **descuentos**, **horarios** o cómo tramitar tu **credencial**.';
+            const bubble = document.createElement('div');
+            bubble.className = 'spe-ai-msg spe-ai-bot';
+            bubble.innerHTML = formatearTextoIA(saludo);
+            return bubble;
+        }
+
+        function guardarEstado() {
+            try {
+                sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    historial: historial.slice(-16),
+                    chips: chipsActuales,
+                    mostradosPorClave: mostradosPorClave
+                }));
+            } catch (_) { /* modo privado o cuota */ }
+        }
+
+        function cargarEstado() {
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.historial)) {
+                    historial = parsed.historial.filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string');
+                }
+                if (parsed && Array.isArray(parsed.chips) && parsed.chips.length > 0 && historial.length > 0) {
+                    chipsActuales = parsed.chips;
+                }
+                if (parsed && parsed.mostradosPorClave && typeof parsed.mostradosPorClave === 'object') {
+                    mostradosPorClave = parsed.mostradosPorClave;
+                }
+            } catch (_) {
+                historial = [];
+            }
+        }
+
+        function renderizarChips(lista) {
+            suggestions.innerHTML = '';
+            const items = Array.isArray(lista) && lista.length > 0 ? lista : obtenerChipsIniciales();
+            chipsActuales = items;
+
+            items.forEach((chip) => {
+                if (!chip || !chip.label) return;
+                if (chip.url && esUrlSegura(chip.url)) {
+                    const a = document.createElement('a');
+                    a.className = 'spe-ai-chip';
+                    a.href = chip.url;
+                    a.textContent = chip.label;
+                    suggestions.appendChild(a);
+                    return;
+                }
+
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'spe-ai-chip';
+                b.textContent = chip.label;
+                b.disabled = enviando;
+                b.addEventListener('click', () => {
+                    enviarConsulta({
+                        texto: chip.texto || chip.label,
+                        accion: chip.accion || '',
+                        categoria: chip.categoria || '',
+                        rotar: Boolean(chip.rotar)
+                    });
+                });
+                suggestions.appendChild(b);
+            });
+        }
+
+        function agregarBurbuja(role, text) {
+            const bubble = document.createElement('div');
+            bubble.className = role === 'user' ? 'spe-ai-msg spe-ai-user' : 'spe-ai-msg spe-ai-bot';
+            if (role === 'user') {
+                bubble.textContent = text;
+            } else {
+                bubble.innerHTML = formatearTextoIA(text);
+            }
+            msgs.appendChild(bubble);
+            msgs.scrollTop = msgs.scrollHeight;
+            return bubble;
+        }
+
+        function renderizarConversacion() {
+            msgs.innerHTML = '';
+            msgs.appendChild(crearSaludoInicial());
+            historial.forEach(item => agregarBurbuja(item.role, item.text));
+            renderizarChips(historial.length > 0 ? chipsActuales : obtenerChipsIniciales());
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function setAbierto(abrir) {
+            box.style.display = abrir ? 'flex' : 'none';
+            btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            if (abrir) {
+                msgs.scrollTop = msgs.scrollHeight;
+                input.focus();
+            }
+        }
+
+        function setCargando(estado) {
+            enviando = estado;
+            input.disabled = estado;
+            submitBtn.disabled = estado;
+            suggestions.querySelectorAll('button.spe-ai-chip').forEach((b) => {
+                b.disabled = estado;
+            });
+        }
+
+        async function enviarConsulta({ texto, accion = '', categoria = '', rotar = false }) {
+            const limpio = (texto || '').trim();
+            if ((!limpio && !accion) || enviando) return;
+
+            setCargando(true);
+
+            const historialPrevio = historial.slice(-8);
+            const claveRotacion = accion === 'categoria' ? `cat:${categoria}` : (accion === 'nuevos' ? 'nuevos' : '');
+            const excluirIds = (rotar && claveRotacion && Array.isArray(mostradosPorClave[claveRotacion]))
+                ? mostradosPorClave[claveRotacion]
+                : [];
+
+            if (limpio) {
+                agregarBurbuja('user', limpio);
+            }
+            input.value = '';
+
+            const botBubble = document.createElement('div');
+            botBubble.className = 'spe-ai-msg spe-ai-bot';
+            botBubble.innerHTML = '<div class="spe-ai-typing" aria-label="Escribiendo respuesta"><span></span><span></span><span></span></div>';
+            msgs.appendChild(botBubble);
+            msgs.scrollTop = msgs.scrollHeight;
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+            try {
+                const resp = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        mensaje: limpio,
+                        accion: accion,
+                        categoria: categoria,
+                        excluir_ids: excluirIds,
+                        historial: historialPrevio,
+                        contexto: contexto
+                    })
+                });
+
+                const data = await resp.json().catch(() => ({}));
+                const textoRespuesta = data.respuesta || data.error || 'No pude procesar tu solicitud en este momento. Intenta de nuevo.';
+                botBubble.innerHTML = formatearTextoIA(textoRespuesta);
+
+                if (claveRotacion && Array.isArray(data.mostrados_ids)) {
+                    const acumulados = rotar && Array.isArray(mostradosPorClave[claveRotacion])
+                        ? mostradosPorClave[claveRotacion].concat(data.mostrados_ids)
+                        : data.mostrados_ids;
+                    mostradosPorClave[claveRotacion] = Array.from(new Set(acumulados));
+                }
+
+                if (limpio) {
+                    historial.push({ role: 'user', text: limpio });
+                }
+                historial.push({ role: 'model', text: textoRespuesta });
+
+                if (Array.isArray(data.sugerencias) && data.sugerencias.length > 0) {
+                    renderizarChips(data.sugerencias);
+                } else {
+                    renderizarChips(obtenerChipsIniciales());
+                }
+
+                guardarEstado();
+            } catch (err) {
+                botBubble.textContent = err && err.name === 'AbortError'
+                    ? 'La consulta tardó demasiado. Por favor, intenta nuevamente.'
+                    : 'Hubo un error de conexión con el servidor. Verifica tu internet e intenta de nuevo.';
+            } finally {
+                clearTimeout(timeoutId);
+                setCargando(false);
+                msgs.scrollTop = msgs.scrollHeight;
+                input.focus();
+            }
+        }
+
+        btn.addEventListener('click', () => {
+            const estaVisible = box.style.display === 'flex';
+            setAbierto(!estaVisible);
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => setAbierto(false));
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                historial = [];
+                mostradosPorClave = {};
+                chipsActuales = obtenerChipsIniciales();
+                guardarEstado();
+                renderizarConversacion();
+                input.focus();
+            });
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            enviarConsulta({ texto: input.value });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && box.style.display === 'flex') {
+                setAbierto(false);
+            }
+        });
+
+        cargarEstado();
+        renderizarConversacion();
+    })();
+</script>

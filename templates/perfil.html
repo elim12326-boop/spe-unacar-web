@@ -361,18 +361,19 @@
             display: flex;
             gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
         .btn-extra-action {
             flex: 1;
             min-width: 200px;
-            background: #ffffff;
+            background: #eff6ff;
             color: #003366;
             border: 2px solid #003366;
-            padding: 12px 18px;
-            border-radius: 8px;
+            padding: 13px 18px;
+            min-height: 48px;
+            border-radius: 12px;
             font-family: 'Space Mono', monospace;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 700;
             text-transform: uppercase;
             text-decoration: none;
@@ -381,7 +382,7 @@
             justify-content: center;
             gap: 8px;
             cursor: pointer;
-            box-shadow: 3px 3px 0px #003366;
+            box-shadow: 0 4px 12px rgba(0, 51, 102, 0.12);
             transition: all 0.2s ease;
         }
         .btn-extra-action:hover {
@@ -392,11 +393,101 @@
         .btn-extra-action.primary-action {
             background: #003366;
             color: #ffffff;
-            border: 2px solid #000000;
-            box-shadow: 3px 3px 0px #000000;
+            border: 2px solid #003366;
+            box-shadow: 0 4px 12px rgba(0, 51, 102, 0.22);
         }
         .btn-extra-action.primary-action:hover {
             background: #001f3f;
+        }
+
+        /* PESTAÑAS DEL PERFIL (INFORMACIÓN / OPINIONES) */
+        .profile-tabs-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #e2e8f0;
+            padding: 5px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+        }
+        .profile-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: none;
+            background: transparent;
+            color: #475569;
+            padding: 11px 14px;
+            min-height: 44px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .profile-tab-btn.active {
+            background: #003366;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0, 51, 102, 0.22);
+        }
+        .profile-tab-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: inherit;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+        }
+        .profile-tab-btn:not(.active) .profile-tab-count {
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+        .profile-tab-panel { display: block; }
+        .profile-tab-panel.tab-hidden { display: none !important; }
+
+        /* TARJETA COMPACTA DE VISTA PREVIA DE OPINIONES EN DETALLES */
+        .reviews-teaser-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1.5px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin-bottom: 18px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .reviews-teaser-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 51, 102, 0.1);
+        }
+        .reviews-teaser-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .reviews-teaser-score {
+            font-family: 'Anton', sans-serif;
+            font-size: 2rem;
+            line-height: 1;
+            color: #003366;
+        }
+        .reviews-teaser-cta {
+            background: #003366;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            padding: 9px 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
         }
 
         .btn-save-vcf {
@@ -1236,27 +1327,33 @@
             }
 
             .profile-hero {
-                height: 210px !important;
-                min-height: 210px !important;
+                height: auto !important;
+                min-height: 0 !important;
                 overflow: visible !important;
-                margin-bottom: 60px !important;
+                margin-bottom: 0 !important;
+                background: transparent !important;
             }
             .profile-hero-img {
-                height: 210px !important;
+                height: 195px !important;
                 width: 100% !important;
                 object-fit: cover !important;
                 object-position: center !important;
+                display: block !important;
                 image-rendering: -webkit-optimize-contrast;
+            }
+            .profile-hero-fallback {
+                height: 195px !important;
             }
 
             .profile-hero-overlay {
-                position: absolute;
-                bottom: 0;
-                left: 0;
-                width: 100%;
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                width: 100% !important;
                 padding: 0 1rem !important;
+                margin-top: -52px !important;
                 background: none !important;
-                transform: translateY(50%) !important;
+                transform: none !important;
                 z-index: 15;
             }
             .hero-brand-card {
@@ -1264,12 +1361,26 @@
                 background: #001f3f !important;
                 border: 1px solid rgba(255, 255, 255, 0.25) !important;
                 border-radius: 18px;
-                padding: 12px 14px;
+                padding: 14px 14px;
                 display: flex;
                 flex-direction: row;
                 align-items: center;
                 gap: 12px;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            }
+            body.opiniones-tab-active .sidebar-column {
+                display: none !important;
+            }
+            .profile-tab-btn {
+                font-size: 0.74rem;
+                padding: 10px 8px;
+            }
+            .reviews-teaser-card {
+                padding: 14px;
+            }
+            .reviews-teaser-cta {
+                width: 100%;
+                text-align: center;
             }
             .profile-avatar {
                 width: 65px;
@@ -1438,7 +1549,7 @@
                 <a href="/directorio" class="nav-link">Directorio</a>
                 <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer" class="nav-link">UNACAR</a>
                 <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" class="nav-link">SPE</a>
-                <a href="/credencial" class="btn-get-card">Get Card</a>
+                <a href="/credencial" class="btn-get-card">Membresía</a>
             </div>
         </nav>
 
@@ -1447,7 +1558,7 @@
         {% elif local['foto'] %}
         <img src="{{ url_for('static', filename='fotos/' + local['foto']) }}" alt="{{ local['nombre'] }}" class="profile-hero-img">
         {% else %}
-        <div style="width:100%; height:100%; background:#002244;"></div>
+        <div class="profile-hero-fallback" style="width:100%; height:100%; background:#002244;"></div>
         {% endif %}
         
         <div class="profile-hero-overlay" onclick="event.stopPropagation()">
@@ -1475,6 +1586,14 @@
                             {% if local['rango_precio'] %}
                             <span class="badge-pill badge-price-mobile-hide">{{ local['rango_precio'] }}</span>
                             {% endif %}
+
+                            <a href="#comentarios" class="badge-pill" onclick="event.preventDefault(); if (typeof cambiarTabPerfil === 'function') { cambiarTabPerfil('opiniones', {{ 'false' if total_comentarios > 0 else 'true' }}, true); }" style="background: rgba(250, 204, 21, 0.25); border-color: rgba(250, 204, 21, 0.65); color: #fef08a; text-decoration: none;">
+                                {% if total_comentarios > 0 %}
+                                    ★ {{ promedio_calificacion }} ({{ total_comentarios }})
+                                {% else %}
+                                    ★ Calificar
+                                {% endif %}
+                            </a>
                         </div>
 
                         <button type="button" class="btn-share" onclick="compartirLocal()">
@@ -1541,7 +1660,16 @@
 
         <div class="profile-grid">
             <div class="main-column">
-                
+                <div class="profile-tabs-bar" id="profile-tabs-bar" role="tablist" aria-label="Secciones del comercio">
+                    <button type="button" class="profile-tab-btn active" id="tab-btn-detalles" role="tab" aria-selected="true" aria-controls="panel-detalles" onclick="cambiarTabPerfil('detalles')">
+                        🏪 Detalles
+                    </button>
+                    <button type="button" class="profile-tab-btn" id="tab-btn-opiniones" role="tab" aria-selected="false" aria-controls="panel-opiniones" onclick="cambiarTabPerfil('opiniones')">
+                        ⭐ Opiniones <span class="profile-tab-count">{{ total_comentarios }}</span>
+                    </button>
+                </div>
+
+                <div id="panel-detalles" class="profile-tab-panel" role="tabpanel" aria-labelledby="tab-btn-detalles">
                 {% if especiales and especiales|length > 0 %}
                 <div class="content-card specials-card">
                     <h3>{{ local['titulo_especiales'] if local['titulo_especiales'] else 'Especiales para Estudiantes' }}</h3>
@@ -1608,6 +1736,996 @@
                 </div>
                 {% endif %}
 
+                <!-- ACCESO RÁPIDO COMPACTO A LA SECCIÓN DE OPINIONES -->
+                <div class="reviews-teaser-card" onclick="cambiarTabPerfil('opiniones', {{ 'false' if total_comentarios > 0 else 'true' }}, true)">
+                    <div class="reviews-teaser-left">
+                        {% if total_comentarios > 0 %}
+                        <span class="reviews-teaser-score">{{ promedio_calificacion }}</span>
+                        <div>
+                            <div style="color:#f59e0b; font-size:0.95rem; letter-spacing:1px;">
+                                {% set llenas_t = promedio_calificacion|round(0, 'floor')|int %}
+                                {% for _ in range(llenas_t) %}★{% endfor %}<span style="color:#cbd5e1;">{% for _ in range(5 - llenas_t) %}★{% endfor %}</span>
+                            </div>
+                            <div style="font-size:0.82rem; color:#334155; font-weight:600;">
+                                {{ total_comentarios }} {{ 'opinión de estudiantes' if total_comentarios == 1 else 'opiniones de estudiantes' }}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div>
+                            <div style="font-size:0.9rem; font-weight:700; color:#003366;">⭐ ¿Ya visitaste {{ local['nombre'] }}?</div>
+                            <div style="font-size:0.8rem; color:#475569;">Sé el primero en calificar y dejar tu opinión</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="button" class="reviews-teaser-cta">
+                        {% if total_comentarios > 0 %}Ver opiniones →{% else %}Calificar →{% endif %}
+                    </button>
+                </div>
+
+                </div> <!-- /#panel-detalles -->
+
+                <div id="panel-opiniones" class="profile-tab-panel tab-hidden" role="tabpanel" aria-labelledby="tab-btn-opiniones">
+                <!-- COMENTARIOS Y CALIFICACIÓN DE ESTUDIANTES (1 A 5 ESTRELLAS) -->
+                <style>
+                    .reviews-header-row {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                        flex-wrap: wrap;
+                        margin-bottom: 16px;
+                    }
+                    .reviews-header-row h3 {
+                        margin-bottom: 0 !important;
+                    }
+                    .btn-toggle-review-form {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 6px;
+                        background: #003366;
+                        color: #ffffff;
+                        border: none;
+                        padding: 10px 16px;
+                        min-height: 42px;
+                        border-radius: 10px;
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.76rem;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        cursor: pointer;
+                        transition: background 0.15s ease, transform 0.12s ease;
+                    }
+                    .btn-toggle-review-form:hover { background: #002244; }
+                    .btn-toggle-review-form:active { transform: scale(0.98); }
+                    .btn-toggle-review-form.is-open {
+                        background: #e2e8f0;
+                        color: #0f172a;
+                    }
+
+                    .review-flash {
+                        padding: 12px 14px;
+                        border-radius: 10px;
+                        margin-bottom: 14px;
+                        font-size: 0.86rem;
+                        font-weight: 600;
+                        line-height: 1.45;
+                    }
+                    .review-flash-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+                    .review-flash-danger  { background: #fef2f2; color: #991b1b; border: 1.5px solid #fecaca; }
+                    .review-flash-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+
+                    .reviews-summary-grid {
+                        display: grid;
+                        grid-template-columns: 150px 1fr;
+                        gap: 18px;
+                        align-items: center;
+                        background: #f8fafc;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 14px;
+                        padding: 16px;
+                        margin-bottom: 16px;
+                    }
+                    .reviews-score-box { text-align: center; }
+                    .reviews-big-score {
+                        font-family: 'Anton', sans-serif;
+                        font-size: 2.9rem;
+                        line-height: 1;
+                        color: #003366;
+                    }
+                    .reviews-score-stars { color: #f59e0b; font-size: 1.05rem; letter-spacing: 2px; margin: 4px 0; }
+                    .reviews-score-count { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: #64748b; }
+                    .rating-bars { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+                    .rating-bar-row {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.72rem;
+                        color: #475569;
+                    }
+                    .rating-bar-track { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+                    .rating-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 999px; }
+
+                    .review-form-collapse {
+                        display: none;
+                        margin-bottom: 18px;
+                    }
+                    .review-form-collapse.open {
+                        display: block;
+                        animation: fadeSlideDown 0.2s ease-out;
+                    }
+                    @keyframes fadeSlideDown {
+                        from { opacity: 0; transform: translateY(-6px); }
+                        to { opacity: 1; transform: translateY(0); }
+                    }
+                    .review-form-box {
+                        background: #f8fafc;
+                        border: 1.5px solid #cbd5e1;
+                        border-radius: 14px;
+                        padding: 18px;
+                    }
+                    .review-form-title {
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.78rem;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        color: #003366;
+                        margin-bottom: 10px;
+                    }
+                    .star-picker-row {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        flex-wrap: wrap;
+                        margin-bottom: 12px;
+                    }
+                    .star-picker {
+                        display: inline-flex;
+                        gap: 2px;
+                        align-items: center;
+                    }
+                    .star-pick-btn {
+                        background: none;
+                        border: none;
+                        font-size: 2rem;
+                        line-height: 1;
+                        min-width: 44px;
+                        min-height: 44px;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                        color: #cbd5e1;
+                        padding: 0;
+                        border-radius: 10px;
+                        transition: transform 0.12s ease, color 0.12s ease, background 0.12s ease;
+                    }
+                    .star-pick-btn.active { color: #f59e0b; }
+                    .star-pick-btn:hover { transform: scale(1.12); background: rgba(245, 158, 11, 0.08); }
+                    .star-picker-label {
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.76rem;
+                        font-weight: 700;
+                        color: #92400e;
+                        background: #fef9c3;
+                        border: 1px solid #fde047;
+                        padding: 5px 11px;
+                        border-radius: 999px;
+                    }
+
+                    .quick-chips-label {
+                        font-size: 0.76rem;
+                        color: #64748b;
+                        font-weight: 600;
+                        margin-bottom: 7px;
+                    }
+                    .quick-chips-row {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 7px;
+                        margin-bottom: 12px;
+                    }
+                    .quick-chip-btn {
+                        background: #ffffff;
+                        border: 1px solid #cbd5e1;
+                        color: #334155;
+                        border-radius: 999px;
+                        padding: 7px 12px;
+                        font-size: 0.78rem;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.15s ease;
+                        min-height: 36px;
+                    }
+                    .quick-chip-btn:hover { border-color: #003366; color: #003366; background: #eff6ff; }
+                    .quick-chip-btn.selected {
+                        background: #003366;
+                        border-color: #003366;
+                        color: #ffffff;
+                    }
+
+                    .review-input, .review-textarea {
+                        width: 100%;
+                        padding: 12px 13px;
+                        border: 1.5px solid #cbd5e1;
+                        border-radius: 10px;
+                        font-family: 'Inter', sans-serif;
+                        font-size: 0.94rem;
+                        background: #ffffff;
+                        color: #0f172a;
+                        outline: none;
+                        margin-bottom: 10px;
+                        box-sizing: border-box;
+                    }
+                    .review-input:focus, .review-textarea:focus { border-color: #003366; }
+                    .review-input.is-invalid, .review-textarea.is-invalid {
+                        border-color: #dc2626 !important;
+                        background: #fef2f2;
+                    }
+                    .review-meta-row {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 10px;
+                        flex-wrap: wrap;
+                        margin-top: -4px;
+                        margin-bottom: 12px;
+                        font-size: 0.75rem;
+                        color: #64748b;
+                    }
+                    .review-char-counter {
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.73rem;
+                        color: #64748b;
+                    }
+                    .review-mod-alert {
+                        display: none;
+                        background: #fef2f2;
+                        border: 1.5px solid #f87171;
+                        color: #991b1b;
+                        border-radius: 10px;
+                        padding: 10px 13px;
+                        font-size: 0.82rem;
+                        font-weight: 600;
+                        line-height: 1.45;
+                        margin-bottom: 12px;
+                    }
+                    .review-mod-alert.visible { display: block; }
+
+                    .btn-publish-review {
+                        background: #003366;
+                        color: #ffffff;
+                        border: none;
+                        padding: 12px 22px;
+                        min-height: 46px;
+                        border-radius: 10px;
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.8rem;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        cursor: pointer;
+                        transition: background 0.15s ease, opacity 0.15s ease;
+                    }
+                    .btn-publish-review:hover { background: #002244; }
+                    .btn-publish-review:disabled { opacity: 0.5; cursor: not-allowed; }
+
+                    .reviews-controls-bar {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 10px;
+                        flex-wrap: wrap;
+                        margin-bottom: 14px;
+                    }
+                    .reviews-filter-pills {
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        overflow-x: auto;
+                        max-width: 100%;
+                        padding-bottom: 2px;
+                        -webkit-overflow-scrolling: touch;
+                        scrollbar-width: none;
+                    }
+                    .reviews-filter-pills::-webkit-scrollbar { display: none; }
+                    .review-filter-pill {
+                        flex: 0 0 auto;
+                        background: #f1f5f9;
+                        border: 1px solid #cbd5e1;
+                        color: #334155;
+                        border-radius: 999px;
+                        padding: 6px 12px;
+                        min-height: 36px;
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.74rem;
+                        font-weight: 700;
+                        cursor: pointer;
+                        transition: all 0.15s ease;
+                    }
+                    .review-filter-pill.active {
+                        background: #003366;
+                        border-color: #003366;
+                        color: #ffffff;
+                    }
+                    .review-sort-select {
+                        padding: 7px 11px;
+                        min-height: 36px;
+                        border-radius: 9px;
+                        border: 1px solid #cbd5e1;
+                        background: #ffffff;
+                        color: #334155;
+                        font-family: 'Inter', sans-serif;
+                        font-size: 0.8rem;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+
+                    .reviews-scroll-viewport {
+                        max-height: 460px;
+                        overflow-y: auto;
+                        padding-right: 4px;
+                        -webkit-overflow-scrolling: touch;
+                        overscroll-behavior: contain;
+                        scrollbar-width: thin;
+                        scrollbar-color: #cbd5e1 transparent;
+                    }
+                    .reviews-scroll-viewport::-webkit-scrollbar { width: 6px; }
+                    .reviews-scroll-viewport::-webkit-scrollbar-thumb {
+                        background: #cbd5e1;
+                        border-radius: 999px;
+                    }
+                    .reviews-scroll-viewport.is-loading {
+                        opacity: 0.55;
+                        pointer-events: none;
+                        transition: opacity 0.15s ease;
+                    }
+                    .review-list-stack {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 12px;
+                    }
+                    .review-item-card {
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 14px;
+                        padding: 15px 16px;
+                        word-wrap: break-word;
+                        overflow-wrap: anywhere;
+                    }
+                    .review-item-head {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        gap: 10px;
+                        flex-wrap: wrap;
+                        margin-bottom: 8px;
+                    }
+                    .review-author-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+                    .review-avatar {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 50%;
+                        background: #003366;
+                        color: #ffffff;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-family: 'Anton', sans-serif;
+                        font-size: 0.95rem;
+                        flex-shrink: 0;
+                    }
+                    .review-stars-display { color: #f59e0b; font-size: 0.92rem; letter-spacing: 1px; }
+                    .review-stars-empty { color: #cbd5e1; }
+
+                    .reviews-pagination-bar {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 10px;
+                        flex-wrap: wrap;
+                        margin-top: 14px;
+                        padding-top: 12px;
+                        border-top: 1px solid #e2e8f0;
+                    }
+                    .reviews-range-info {
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.72rem;
+                        color: #64748b;
+                    }
+                    .reviews-pager-controls {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                    }
+                    .btn-review-page {
+                        background: #ffffff;
+                        border: 1.5px solid #cbd5e1;
+                        color: #003366;
+                        border-radius: 9px;
+                        padding: 8px 13px;
+                        min-height: 38px;
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.74rem;
+                        font-weight: 700;
+                        cursor: pointer;
+                        transition: all 0.15s ease;
+                    }
+                    .btn-review-page:hover:not(:disabled) {
+                        background: #003366;
+                        border-color: #003366;
+                        color: #ffffff;
+                    }
+                    .btn-review-page:disabled {
+                        opacity: 0.42;
+                        cursor: not-allowed;
+                    }
+                    .reviews-page-indicator {
+                        font-family: 'Space Mono', monospace;
+                        font-size: 0.74rem;
+                        font-weight: 700;
+                        color: #334155;
+                        padding: 0 4px;
+                    }
+
+                    .reviews-empty-state {
+                        text-align: center;
+                        background: #f8fafc;
+                        border: 1.5px dashed #cbd5e1;
+                        border-radius: 14px;
+                        padding: 24px 16px;
+                    }
+                    .reviews-empty-state p {
+                        font-size: 0.9rem;
+                        color: #475569;
+                        margin: 0 0 12px 0;
+                    }
+
+                    @media (max-width: 768px) {
+                        .reviews-header-row { flex-direction: column; align-items: stretch; gap: 10px; }
+                        .btn-toggle-review-form { width: 100%; }
+                        .reviews-summary-grid {
+                            grid-template-columns: 108px 1fr;
+                            gap: 12px;
+                            padding: 13px 12px;
+                        }
+                        .reviews-big-score { font-size: 2.35rem; }
+                        .reviews-score-stars { font-size: 0.9rem; letter-spacing: 1px; }
+                        .review-form-box { padding: 14px 12px; }
+                        .review-input, .review-textarea { font-size: 16px; }
+                        .btn-publish-review { width: 100%; }
+                        .reviews-controls-bar { flex-direction: column; align-items: stretch; }
+                        .review-sort-select { width: 100%; font-size: 16px; }
+                        .reviews-scroll-viewport { max-height: 410px; }
+                        .reviews-pagination-bar { flex-direction: column; align-items: stretch; text-align: center; }
+                        .reviews-pager-controls { justify-content: space-between; width: 100%; }
+                    }
+                    @media (max-width: 380px) {
+                        .reviews-summary-grid { grid-template-columns: 1fr; }
+                    }
+                </style>
+
+                {% set flash_messages = get_flashed_messages(with_categories=true) %}
+                {% set ns_rev = namespace(abrir_form=false) %}
+                {% for cat, _ in flash_messages %}
+                    {% if cat in ('danger', 'warning') %}{% set ns_rev.abrir_form = true %}{% endif %}
+                {% endfor %}
+
+                <div class="content-card" id="comentarios">
+                    <div class="reviews-header-row">
+                        <h3>Opiniones y Calificaciones</h3>
+                        <button type="button" id="btn-toggle-review-form" class="btn-toggle-review-form {% if ns_rev.abrir_form %}is-open{% endif %}" aria-expanded="{{ 'true' if ns_rev.abrir_form else 'false' }}" onclick="toggleFormularioOpinion()">
+                            {% if ns_rev.abrir_form %}✕ Cerrar formulario{% else %}✍️ Escribir opinión{% endif %}
+                        </button>
+                    </div>
+
+                    {% if flash_messages %}
+                        {% for category, message in flash_messages %}
+                            <div class="review-flash {% if category == 'success' %}review-flash-success{% elif category == 'danger' %}review-flash-danger{% else %}review-flash-warning{% endif %}" role="alert">
+                                {% if category == 'danger' %}🛡️ {% elif category == 'success' %}✅ {% else %}⚠️ {% endif %}{{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if total_comentarios > 0 %}
+                    <div class="reviews-summary-grid">
+                        <div class="reviews-score-box">
+                            <div class="reviews-big-score">{{ promedio_calificacion }}</div>
+                            <div class="reviews-score-stars" aria-label="{{ promedio_calificacion }} de 5 estrellas">
+                                {% set llenas = promedio_calificacion|round(0, 'floor')|int %}
+                                {% for _ in range(llenas) %}★{% endfor %}<span class="review-stars-empty">{% for _ in range(5 - llenas) %}★{% endfor %}</span>
+                            </div>
+                            <div class="reviews-score-count">{{ total_comentarios }} {{ 'opinión' if total_comentarios == 1 else 'opiniones' }}</div>
+                        </div>
+                        <div class="rating-bars">
+                            {% for row in distribucion_estrellas %}
+                            <div class="rating-bar-row">
+                                <span style="width:26px;">{{ row.estrellas }}★</span>
+                                <div class="rating-bar-track">
+                                    <div class="rating-bar-fill" style="width: {{ row.pct }}%;"></div>
+                                </div>
+                                <span style="width:22px; text-align:right;">{{ row.conteo }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div id="review-form-collapse" class="review-form-collapse {% if ns_rev.abrir_form %}open{% endif %}">
+                        <form id="review-form" action="{{ url_for('comentar_local', local_id=local['id']) }}" method="POST" class="review-form-box" novalidate>
+                            <div class="review-form-title">Califica tu experiencia en {{ local['nombre'] }}</div>
+                            <input type="hidden" id="calificacion-input" name="calificacion" value="5">
+
+                            <div class="star-picker-row">
+                                <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Puntuación de 1 a 5 estrellas">
+                                    <button type="button" class="star-pick-btn active" data-val="1" aria-label="1 estrella">★</button>
+                                    <button type="button" class="star-pick-btn active" data-val="2" aria-label="2 estrellas">★</button>
+                                    <button type="button" class="star-pick-btn active" data-val="3" aria-label="3 estrellas">★</button>
+                                    <button type="button" class="star-pick-btn active" data-val="4" aria-label="4 estrellas">★</button>
+                                    <button type="button" class="star-pick-btn active" data-val="5" aria-label="5 estrellas">★</button>
+                                </div>
+                                <span id="star-picker-label" class="star-picker-label">5/5 · Excelente</span>
+                            </div>
+
+                            <div class="quick-chips-label">Toca para agregar aspectos rápidos (opcional):</div>
+                            <div class="quick-chips-row" id="quick-chips-row">
+                                <button type="button" class="quick-chip-btn" data-text="Excelente atención.">👍 Buen servicio</button>
+                                <button type="button" class="quick-chip-btn" data-text="Respetaron el descuento SPE sin problema.">💸 Respetaron el descuento</button>
+                                <button type="button" class="quick-chip-btn" data-text="Lugar limpio y agradable.">✨ Lugar limpio</button>
+                                <button type="button" class="quick-chip-btn" data-text="Atención muy rápida.">⚡ Atención rápida</button>
+                                <button type="button" class="quick-chip-btn" data-text="Muy buenos precios para estudiantes.">👌 Buenos precios</button>
+                            </div>
+
+                            <input type="text" id="review-autor-input" name="autor" class="review-input" placeholder="Tu nombre o apodo *" maxlength="80" autocomplete="name" required>
+                            <textarea id="review-text-input" name="comentario" rows="3" maxlength="600" class="review-textarea" placeholder="¿Qué te pareció la atención, los precios y el descuento SPE? *" required></textarea>
+
+                            <div class="review-meta-row">
+                                <span>🛡️ Comunidad respetuosa: se bloquean groserías, obscenidades y racismo al instante.</span>
+                                <span id="review-char-counter" class="review-char-counter">0 / 600</span>
+                            </div>
+
+                            <div id="review-mod-alert" class="review-mod-alert" role="alert">
+                                🛡️ Detectamos lenguaje obsceno, grosero, racista o discriminatorio. Por favor corrige tu texto para poder publicar tu opinión.
+                            </div>
+
+                            <button type="submit" id="btn-publish-review" class="btn-publish-review">Publicar Opinión →</button>
+                        </form>
+                    </div>
+
+                    {% if comentarios and comentarios|length > 0 %}
+                        <div class="reviews-controls-bar">
+                            <div class="reviews-filter-pills" id="reviews-filter-pills" role="tablist" aria-label="Filtrar opiniones por estrellas">
+                                <button type="button" class="review-filter-pill active" data-star="all">Todas ({{ total_comentarios }})</button>
+                                {% for st in [5, 4, 3, 2, 1] %}
+                                <button type="button" class="review-filter-pill" data-star="{{ st }}">{{ st }}★</button>
+                                {% endfor %}
+                            </div>
+                            <select id="review-sort-select" class="review-sort-select" aria-label="Ordenar opiniones">
+                                <option value="recientes">Más recientes</option>
+                                <option value="mejor">Mejor calificadas</option>
+                                <option value="menor">Menor calificación</option>
+                            </select>
+                        </div>
+
+                        <div class="reviews-scroll-viewport" id="reviews-scroll-viewport">
+                            <div class="review-list-stack" id="review-list-stack">
+                                {% for c in comentarios %}
+                                {% set cal = c['calificacion'] or 5 %}
+                                <div class="review-item-card" data-stars="{{ cal }}">
+                                    <div class="review-item-head">
+                                        <div class="review-author-wrap">
+                                            <span class="review-avatar">{{ (c['autor'] or 'E')[0]|upper }}</span>
+                                            <div>
+                                                <strong style="color:#003366; font-size:0.92rem; display:block; line-height:1.2;">{{ c['autor'] }}</strong>
+                                                <span class="review-stars-display">{% for _ in range(cal) %}★{% endfor %}<span class="review-stars-empty">{% for _ in range(5 - cal) %}★{% endfor %}</span></span>
+                                            </div>
+                                        </div>
+                                        <span style="font-family:'Space Mono',monospace; font-size:0.72rem; color:#64748b;">{{ c['fecha'] }}</span>
+                                    </div>
+                                    <p style="font-size:0.9rem; color:#334155; line-height:1.55; margin:0;">{{ c['comentario'] }}</p>
+                                    {% if c['respuesta_local'] %}
+                                    <div style="margin-top:10px; padding:10px 12px; background:#eff6ff; border-left:3px solid #003366; border-radius:6px; font-size:0.84rem; color:#1e3a8a;">
+                                        <strong>Respuesta de {{ local['nombre'] }}:</strong> {{ c['respuesta_local'] }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <p id="reviews-no-match" style="display:none; font-size:0.88rem; color:#64748b; text-align:center; padding:24px 0; margin:0;">
+                                No hay opiniones con esa calificación todavía.
+                            </p>
+                        </div>
+
+                        <div class="reviews-pagination-bar" id="reviews-pagination-bar">
+                            <span id="reviews-range-info" class="reviews-range-info">
+                                Mostrando 1–{{ comentarios|length }} de {{ total_comentarios }} {{ 'opinión' if total_comentarios == 1 else 'opiniones' }}
+                            </span>
+                            <div class="reviews-pager-controls" id="reviews-pager-controls" style="{% if total_paginas_comentarios <= 1 %}display:none;{% endif %}">
+                                <button type="button" id="btn-review-prev" class="btn-review-page" disabled>← Anterior</button>
+                                <span id="reviews-page-indicator" class="reviews-page-indicator">Pág. 1 / {{ total_paginas_comentarios }}</span>
+                                <button type="button" id="btn-review-next" class="btn-review-page" {% if total_paginas_comentarios <= 1 %}disabled{% endif %}>Siguiente →</button>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="reviews-empty-state">
+                            <p>Aún no hay opiniones para <strong>{{ local['nombre'] }}</strong>. ¡Comparte tu experiencia con otros estudiantes!</p>
+                            <button type="button" class="btn-toggle-review-form" onclick="abrirFormularioOpinion(true)">
+                                ★ Sé el primero en calificar
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <script>
+                    function abrirFormularioOpinion(enfocar) {
+                        const panel = document.getElementById('review-form-collapse');
+                        const btn = document.getElementById('btn-toggle-review-form');
+                        if (!panel || !btn) return;
+                        panel.classList.add('open');
+                        btn.classList.add('is-open');
+                        btn.setAttribute('aria-expanded', 'true');
+                        btn.textContent = '✕ Cerrar formulario';
+                        if (enfocar) {
+                            const autor = document.getElementById('review-autor-input');
+                            if (autor) setTimeout(() => autor.focus(), 180);
+                        }
+                    }
+
+                    function toggleFormularioOpinion() {
+                        const panel = document.getElementById('review-form-collapse');
+                        const btn = document.getElementById('btn-toggle-review-form');
+                        if (!panel || !btn) return;
+                        const abierto = panel.classList.toggle('open');
+                        btn.classList.toggle('is-open', abierto);
+                        btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+                        btn.textContent = abierto ? '✕ Cerrar formulario' : '✍️ Escribir opinión';
+                        if (abierto) {
+                            const autor = document.getElementById('review-autor-input');
+                            if (autor) setTimeout(() => autor.focus(), 120);
+                        }
+                    }
+
+                    (function () {
+                        // 1. Selector interactivo de 1 a 5 estrellas
+                        const picker = document.getElementById('star-picker');
+                        const hiddenInput = document.getElementById('calificacion-input');
+                        const labelEl = document.getElementById('star-picker-label');
+                        if (picker && hiddenInput && labelEl) {
+                            const textos = {
+                                1: '1/5 · Necesita mejorar',
+                                2: '2/5 · Regular',
+                                3: '3/5 · Bueno',
+                                4: '4/5 · Muy bueno',
+                                5: '5/5 · Excelente'
+                            };
+                            let seleccionada = 5;
+                            const btns = Array.from(picker.querySelectorAll('.star-pick-btn'));
+                            function pintar(valor) {
+                                btns.forEach(b => b.classList.toggle('active', Number(b.dataset.val) <= valor));
+                                labelEl.textContent = textos[valor] || textos[5];
+                            }
+                            btns.forEach(btn => {
+                                btn.addEventListener('mouseenter', () => pintar(Number(btn.dataset.val)));
+                                btn.addEventListener('click', () => {
+                                    seleccionada = Number(btn.dataset.val);
+                                    hiddenInput.value = String(seleccionada);
+                                    pintar(seleccionada);
+                                });
+                            });
+                            picker.addEventListener('mouseleave', () => pintar(seleccionada));
+                            pintar(seleccionada);
+                        }
+
+                        // 2. Chips rápidos de 1 toque + contador de caracteres
+                        const textarea = document.getElementById('review-text-input');
+                        const autorInput = document.getElementById('review-autor-input');
+                        const counter = document.getElementById('review-char-counter');
+                        const modAlert = document.getElementById('review-mod-alert');
+                        const submitBtn = document.getElementById('btn-publish-review');
+                        const form = document.getElementById('review-form');
+
+                        function actualizarContador() {
+                            if (textarea && counter) {
+                                counter.textContent = `${textarea.value.length} / 600`;
+                            }
+                        }
+
+                        document.querySelectorAll('#quick-chips-row .quick-chip-btn').forEach(chip => {
+                            chip.addEventListener('click', () => {
+                                if (!textarea) return;
+                                const frase = chip.dataset.text || '';
+                                const actual = textarea.value.trim();
+                                if (chip.classList.contains('selected')) {
+                                    chip.classList.remove('selected');
+                                    textarea.value = actual.replace(frase, '').replace(/\s{2,}/g, ' ').trim();
+                                } else {
+                                    chip.classList.add('selected');
+                                    const nuevo = actual ? `${actual} ${frase}` : frase;
+                                    textarea.value = nuevo.slice(0, 600);
+                                }
+                                actualizarContador();
+                                verificarModeracionLocal();
+                            });
+                        });
+
+                        // 3. Detección instantánea en el navegador (obscenidades, groserías, racismo)
+                        const leetMap = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i', '|': 'i' };
+                        const palabrasBloqueadas = [
+                            'puto','puta','putos','putas','putazo','putiza','putada','putear',
+                            'pendejo','pendeja','pendejos','pendejas','pendejada','pendejadas',
+                            'cabron','cabrona','cabrones','cabronas',
+                            'chingar','chinga','chingada','chingado','chingados','chingon','chingona','chingues','chingatumadre','chingas','chinguen',
+                            'verga','vergas','vergazo','valeverga','alaverga','alv',
+                            'culero','culera','culeros','culo','culos','coger','cojer',
+                            'mamada','mamadas','mamon','mamona','mamones','mamar',
+                            'mierda','mierdas','joto','jotos','maricon','maricones','marica','maricas',
+                            'pinche','pinches','huevon','huevona','webon','wevon','ojete','ojetes',
+                            'estupido','estupida','estupidos','idiota','idiotas','imbecil','imbeciles',
+                            'tarado','tarada','baboso','babosa','malparido','hijodeputa','hijueputa','hdp','ctm','ptm','vrg',
+                            'perra','zorra','prostituta','ramera','porno','pornografia','follar','masturbar',
+                            'fuck','fucking','fucker','motherfucker','shit','bitch','asshole','bastard','dick','cock','pussy','whore','slut','cunt','stfu',
+                            'nigga','niggas','nigger','niggers','beaner','spic','wetback','chink','gook','kike','faggot','fag','retard','retarded',
+                            'naco','naca','nacos','nacas','prieto','prieta','prietos','prietas','sudaca','sudacas','mongolico','retrasado','subnormal'
+                        ];
+                        const frasesBloqueadas = [
+                            'hijo de puta','hija de puta','chinga tu madre','chinga a tu madre','vete a la verga','a la verga',
+                            'negro de mierda','negros de mierda','pinche negro','maldito negro','indio de mierda','pinche indio',
+                            'pata rajada','color carton','piel carton','color humilde','raza inferior','raza de mierda',
+                            'basura humana','escoria humana','fuera los negros','fuera los indios','muerte a los','maten a los'
+                        ];
+                        const regexPalabras = new RegExp(`\\b(?:${palabrasBloqueadas.join('|')})\\b`, 'i');
+                        const regexFrases = new RegExp(`\\b(?:${frasesBloqueadas.join('|')})\\b`, 'i');
+
+                        function variantesTexto(txt) {
+                            const sinAcentos = (txt || '')
+                                .toLowerCase()
+                                .normalize('NFD')
+                                .replace(/[\u0300-\u036f]/g, '');
+                            const soloLetras = sinAcentos.replace(/[^a-z]+/g, ' ').replace(/\s+/g, ' ').trim();
+                            const base = sinAcentos.replace(/[013457@$!|]/g, ch => leetMap[ch] || ch);
+                            const limpio = base.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+                            const col3 = limpio.replace(/([a-z])\1{2,}/g, '$1');
+                            const col2 = limpio.replace(/([a-z])\1+/g, '$1');
+                            const deletreo = base
+                                .replace(/(?<![a-z])(?:[a-z][^a-z0-9]+){2,}[a-z](?![a-z])/g, m => m.replace(/[^a-z]+/g, ''))
+                                .replace(/[^a-z0-9]+/g, ' ')
+                                .replace(/\s+/g, ' ')
+                                .trim();
+                            return [soloLetras, limpio, col3, col2, deletreo];
+                        }
+
+                        function esOfensivoLocal(txt) {
+                            return variantesTexto(txt).some(v => regexFrases.test(v) || regexPalabras.test(v));
+                        }
+
+                        function verificarModeracionLocal() {
+                            if (!modAlert || !submitBtn) return true;
+                            const malAutor = autorInput && esOfensivoLocal(autorInput.value);
+                            const malTexto = textarea && esOfensivoLocal(textarea.value);
+                            if (autorInput) autorInput.classList.toggle('is-invalid', Boolean(malAutor));
+                            if (textarea) textarea.classList.toggle('is-invalid', Boolean(malTexto));
+                            const bloqueado = Boolean(malAutor || malTexto);
+                            modAlert.classList.toggle('visible', bloqueado);
+                            submitBtn.disabled = bloqueado;
+                            return !bloqueado;
+                        }
+
+                        if (autorInput) autorInput.addEventListener('input', verificarModeracionLocal);
+                        if (textarea) {
+                            textarea.addEventListener('input', () => {
+                                actualizarContador();
+                                verificarModeracionLocal();
+                            });
+                            actualizarContador();
+                        }
+
+                        if (form) {
+                            form.addEventListener('submit', (e) => {
+                                if (!verificarModeracionLocal()) {
+                                    e.preventDefault();
+                                    return;
+                                }
+                                if ((autorInput && !autorInput.value.trim()) || (textarea && !textarea.value.trim())) {
+                                    e.preventDefault();
+                                    if (autorInput && !autorInput.value.trim()) autorInput.focus();
+                                    else if (textarea) textarea.focus();
+                                }
+                            });
+                        }
+
+                        // 4. Filtros por estrellas, ordenamiento y paginación escalable desde servidor
+                        const stack = document.getElementById('review-list-stack');
+                        const viewport = document.getElementById('reviews-scroll-viewport');
+                        const filterBar = document.getElementById('reviews-filter-pills');
+                        const sortSelect = document.getElementById('review-sort-select');
+                        const noMatchEl = document.getElementById('reviews-no-match');
+                        const rangeInfoEl = document.getElementById('reviews-range-info');
+                        const pagerControls = document.getElementById('reviews-pager-controls');
+                        const prevBtn = document.getElementById('btn-review-prev');
+                        const nextBtn = document.getElementById('btn-review-next');
+                        const pageIndEl = document.getElementById('reviews-page-indicator');
+
+                        if (stack) {
+                            const LOCAL_ID = {{ local['id'] }};
+                            const LOCAL_NOMBRE = {{ local['nombre']|tojson }};
+                            const PER_PAGE = 5;
+                            let filtroEstrella = 'all';
+                            let ordenActual = 'recientes';
+                            let paginaActual = 1;
+                            let totalPaginas = {{ total_paginas_comentarios|default(1) }};
+
+                            function crearTarjetaOpinion(c) {
+                                const card = document.createElement('div');
+                                card.className = 'review-item-card';
+                                const cal = Math.max(1, Math.min(5, Number(c.calificacion || 5)));
+                                card.dataset.stars = String(cal);
+
+                                const head = document.createElement('div');
+                                head.className = 'review-item-head';
+
+                                const authorWrap = document.createElement('div');
+                                authorWrap.className = 'review-author-wrap';
+
+                                const avatar = document.createElement('span');
+                                avatar.className = 'review-avatar';
+                                avatar.textContent = (c.autor || 'E').charAt(0).toUpperCase();
+
+                                const authorMeta = document.createElement('div');
+                                const authorName = document.createElement('strong');
+                                authorName.style.cssText = 'color:#003366; font-size:0.92rem; display:block; line-height:1.2;';
+                                authorName.textContent = c.autor || 'Estudiante';
+
+                                const starsSpan = document.createElement('span');
+                                starsSpan.className = 'review-stars-display';
+                                starsSpan.appendChild(document.createTextNode('★'.repeat(cal)));
+                                if (cal < 5) {
+                                    const emptySpan = document.createElement('span');
+                                    emptySpan.className = 'review-stars-empty';
+                                    emptySpan.textContent = '★'.repeat(5 - cal);
+                                    starsSpan.appendChild(emptySpan);
+                                }
+
+                                authorMeta.appendChild(authorName);
+                                authorMeta.appendChild(starsSpan);
+                                authorWrap.appendChild(avatar);
+                                authorWrap.appendChild(authorMeta);
+
+                                const fechaSpan = document.createElement('span');
+                                fechaSpan.style.cssText = "font-family:'Space Mono',monospace; font-size:0.72rem; color:#64748b;";
+                                fechaSpan.textContent = c.fecha || '';
+
+                                head.appendChild(authorWrap);
+                                head.appendChild(fechaSpan);
+                                card.appendChild(head);
+
+                                const p = document.createElement('p');
+                                p.style.cssText = 'font-size:0.9rem; color:#334155; line-height:1.55; margin:0;';
+                                p.textContent = c.comentario || '';
+                                card.appendChild(p);
+
+                                if (c.respuesta_local) {
+                                    const respDiv = document.createElement('div');
+                                    respDiv.style.cssText = 'margin-top:10px; padding:10px 12px; background:#eff6ff; border-left:3px solid #003366; border-radius:6px; font-size:0.84rem; color:#1e3a8a;';
+                                    const respStrong = document.createElement('strong');
+                                    respStrong.textContent = `Respuesta de ${LOCAL_NOMBRE}: `;
+                                    respDiv.appendChild(respStrong);
+                                    respDiv.appendChild(document.createTextNode(c.respuesta_local));
+                                    card.appendChild(respDiv);
+                                }
+
+                                return card;
+                            }
+
+                            async function cargarPaginaOpiniones(page) {
+                                if (viewport) viewport.classList.add('is-loading');
+                                try {
+                                    const params = new URLSearchParams({
+                                        page: String(page),
+                                        per_page: String(PER_PAGE),
+                                        estrellas: filtroEstrella,
+                                        orden: ordenActual
+                                    });
+                                    const res = await fetch(`/api/locales/${LOCAL_ID}/comentarios?${params.toString()}`);
+                                    if (!res.ok) return;
+                                    const data = await res.json();
+
+                                    paginaActual = data.page || 1;
+                                    totalPaginas = data.total_paginas || 1;
+                                    const items = Array.isArray(data.comentarios) ? data.comentarios : [];
+
+                                    stack.innerHTML = '';
+                                    items.forEach(item => stack.appendChild(crearTarjetaOpinion(item)));
+
+                                    if (noMatchEl) noMatchEl.style.display = items.length === 0 ? 'block' : 'none';
+                                    if (rangeInfoEl) {
+                                        if (data.total_filtrados > 0) {
+                                            const suf = data.total_filtrados === 1 ? 'opinión' : 'opiniones';
+                                            rangeInfoEl.textContent = `Mostrando ${data.inicio}–${data.fin} de ${data.total_filtrados} ${suf}`;
+                                        } else {
+                                            rangeInfoEl.textContent = '0 opiniones con este filtro';
+                                        }
+                                    }
+                                    if (pagerControls) {
+                                        pagerControls.style.display = totalPaginas > 1 ? 'inline-flex' : 'none';
+                                    }
+                                    if (pageIndEl) pageIndEl.textContent = `Pág. ${paginaActual} / ${totalPaginas}`;
+                                    if (prevBtn) prevBtn.disabled = !data.has_prev;
+                                    if (nextBtn) nextBtn.disabled = !data.has_next;
+                                    if (viewport) viewport.scrollTop = 0;
+                                } catch (err) {
+                                    console.error('Error cargando opiniones:', err);
+                                } finally {
+                                    if (viewport) viewport.classList.remove('is-loading');
+                                }
+                            }
+
+                            if (filterBar) {
+                                filterBar.querySelectorAll('.review-filter-pill').forEach(pill => {
+                                    pill.addEventListener('click', () => {
+                                        filterBar.querySelectorAll('.review-filter-pill').forEach(p => p.classList.remove('active'));
+                                        pill.classList.add('active');
+                                        filtroEstrella = pill.dataset.star || 'all';
+                                        cargarPaginaOpiniones(1);
+                                    });
+                                });
+                            }
+                            if (sortSelect) {
+                                sortSelect.addEventListener('change', () => {
+                                    ordenActual = sortSelect.value || 'recientes';
+                                    cargarPaginaOpiniones(1);
+                                });
+                            }
+                            if (prevBtn) {
+                                prevBtn.addEventListener('click', () => {
+                                    if (paginaActual > 1) cargarPaginaOpiniones(paginaActual - 1);
+                                });
+                            }
+                            if (nextBtn) {
+                                nextBtn.addEventListener('click', () => {
+                                    if (paginaActual < totalPaginas) cargarPaginaOpiniones(paginaActual + 1);
+                                });
+                            }
+                        }
+                    })();
+
+                    function cambiarTabPerfil(tab, abrirForm, hacerScroll) {
+                        const btnDet = document.getElementById('tab-btn-detalles');
+                        const btnOp = document.getElementById('tab-btn-opiniones');
+                        const panDet = document.getElementById('panel-detalles');
+                        const panOp = document.getElementById('panel-opiniones');
+                        if (!btnDet || !btnOp || !panDet || !panOp) return;
+
+                        const esOpiniones = (tab === 'opiniones');
+                        btnDet.classList.toggle('active', !esOpiniones);
+                        btnOp.classList.toggle('active', esOpiniones);
+                        btnDet.setAttribute('aria-selected', esOpiniones ? 'false' : 'true');
+                        btnOp.setAttribute('aria-selected', esOpiniones ? 'true' : 'false');
+
+                        panDet.classList.toggle('tab-hidden', esOpiniones);
+                        panOp.classList.toggle('tab-hidden', !esOpiniones);
+                        document.body.classList.toggle('opiniones-tab-active', esOpiniones);
+
+                        if (esOpiniones && abrirForm && typeof abrirFormularioOpinion === 'function') {
+                            abrirFormularioOpinion(true);
+                        }
+                        if (hacerScroll) {
+                            const tabsBar = document.getElementById('profile-tabs-bar');
+                            if (tabsBar) {
+                                tabsBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }
+                    }
+
+                    (function () {
+                        const tieneFlash = Boolean(document.querySelector('#comentarios .review-flash'));
+                        if (window.location.hash === '#comentarios' || tieneFlash) {
+                            cambiarTabPerfil('opiniones', false, false);
+                        }
+                    })();
+                </script>
+                </div> <!-- /#panel-opiniones -->
+
             </div>
 
             <div class="sidebar-column">
@@ -1616,7 +2734,7 @@
                     
                     {% if local['telefono'] %}
                     <a href="{{ wpp_url }}" target="_blank" class="btn-whatsapp">
-                        <svg class="social-icon-svg" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.585 1.961.935 2.796.935 3.183 0 5.769-2.587 5.77-5.766.001-3.187-2.575-5.77-5.772zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.072-2.029-.479-.988-.41-1.637-.996-2.096-1.58-.62-.789-1.004-1.748-1.004-2.736 0-1.144.593-1.708.804-1.939.21-.23.458-.288.612-.288.153 0 .306.002.436.012.137.01.32-.052.5.383.188.452.641 1.564.697 1.679.057.115.096.25.019.403-.076.153-.115.249-.23.383-.114.135-.24.3-.343.403-.115.115-.235.24-.101.47.134.23.596.983 1.28 1.592.88.784 1.623 1.026 1.853 1.14.23.115.383.172.44.269.058.096.058.556-.086.961zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.436 5.176L2 22l4.954-1.399C8.423 21.492 10.148 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+                        <svg class="social-icon-svg" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.585 1.961.935 2.796.935 3.183 0 5.769-2.587 5.77-5.766.001-3.187-2.575-5.77-5.77-5.722zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.072-2.029-.479-.988-.41-1.637-.996-2.096-1.58-.62-.789-1.004-1.748-1.004-2.736 0-1.144.593-1.708.804-1.939.21-.23.458-.288.612-.288.153 0 .306.002.436.012.137.01.32-.052.5.383.188.452.641 1.564.697 1.679.057.115.096.25.019.403-.076.153-.115.249-.23.383-.114.135-.24.3-.343.403-.115.115-.235.24-.101.47.134.23.596.983 1.28 1.592.88.784 1.623 1.026 1.853 1.14.23.115.383.172.44.269.058.096.058.556-.086.961zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.436 5.176L2 22l4.954-1.399C8.423 21.492 10.148 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
                         WhatsApp
                     </a>
 
@@ -1740,7 +2858,7 @@
             </button>
             {% if local['telefono'] %}
             <a href="{{ wpp_url }}" target="_blank" class="btn-mobile-wpp" title="WhatsApp">
-                <svg class="social-icon-svg" style="fill:#ffffff; width:18px; height:18px;" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.585 1.961.935 2.796.935 3.183 0 5.769-2.587 5.77-5.766.001-3.187-2.575-5.77-5.772zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.072-2.029-.479-.988-.41-1.637-.996-2.096-1.58-.62-.789-1.004-1.748-1.004-2.736 0-1.144.593-1.708.804-1.939.21-.23.458-.288.612-.288.153 0 .306.002.436.012.137.01.32-.052.5.383.188.452.641 1.564.697 1.679.057.115.096.25.019.403-.076.153-.115.249-.23.383-.114.135-.24.3-.343.403-.115.115-.235.24-.101.47.134.23.596.983 1.28 1.592.88.784 1.623 1.026 1.853 1.14.23.115.383.172.44.269.058.096.058.556-.086.961zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.436 5.176L2 22l4.954-1.399C8.423 21.492 10.148 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+                <svg class="social-icon-svg" style="fill:#ffffff; width:18px; height:18px;" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.585 1.961.935 2.796.935 3.183 0 5.769-2.587 5.77-5.766.001-3.187-2.575-5.77-5.77-5.722zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.072-2.029-.479-.988-.41-1.637-.996-2.096-1.58-.62-.789-1.004-1.748-1.004-2.736 0-1.144.593-1.708.804-1.939.21-.23.458-.288.612-.288.153 0 .306.002.436.012.137.01.32-.052.5.383.188.452.641 1.564.697 1.679.057.115.096.25.019.403-.076.153-.115.249-.23.383-.114.135-.24.3-.343.403-.115.115-.235.24-.101.47.134.23.596.983 1.28 1.592.88.784 1.623 1.026 1.853 1.14.23.115.383.172.44.269.058.096.058.556-.086.961zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.436 5.176L2 22l4.954-1.399C8.423 21.492 10.148 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
             </a>
             {% endif %}
         </div>
@@ -1788,201 +2906,6 @@
         <span class="lightbox-close">&times;</span>
         <img class="lightbox-content" id="lightbox-img" alt="Ampliación">
     </div>
-
-    <!-- ==========================================
-         BOTÓN Y VENTANA FLOTANTE DEL ASISTENTE IA (SPE UNACAR)
-         ========================================== -->
-    <div id="spe-ai-widget">
-        <!-- Botón redondo flotante -->
-        <button id="spe-ai-btn" title="Asistente Virtual SPE UNACAR" aria-label="Abrir asistente">
-            💬
-        </button>
-
-        <!-- Ventana de conversación -->
-        <div id="spe-ai-chatbox">
-            <div class="spe-ai-header">
-                <div class="spe-ai-header-info">
-                    <span class="spe-ai-status-dot"></span>
-                    <span>Asistente SPE UNACAR</span>
-                </div>
-                <button id="spe-ai-close" title="Cerrar chat">&times;</button>
-            </div>
-
-            <div id="spe-ai-messages">
-                <div class="spe-ai-msg spe-ai-bot">
-                    ¡Hola! Soy el asistente de <strong>SPE UNACAR</strong>. ¿Tienes alguna duda sobre los descuentos de <strong>{{ local['nombre'] }}</strong> o de cualquier otro comercio afiliado?
-                </div>
-            </div>
-
-            <form id="spe-ai-form">
-                <input type="text" id="spe-ai-input" placeholder="Pregunta sobre {{ local['nombre'] }}, trámites..." autocomplete="off" required>
-                <button type="submit" id="spe-ai-submit">➤</button>
-            </form>
-        </div>
-    </div>
-
-    <style>
-        /* Estilos del widget flotante */
-        #spe-ai-widget {
-            position: fixed;
-            bottom: 30px;
-            right: 25px;
-            z-index: 1200;
-            font-family: 'Inter', sans-serif;
-        }
-        #spe-ai-btn {
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            background-color: #003366;
-            color: #ffffff;
-            border: 2px solid #ffffff;
-            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.35);
-            font-size: 22px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease, background-color 0.2s ease;
-        }
-        #spe-ai-btn:hover {
-            background-color: #002244;
-            transform: scale(1.06);
-        }
-        #spe-ai-btn:active {
-            transform: scale(0.95);
-        }
-
-        /* Ventana del chat */
-        #spe-ai-chatbox {
-            display: none;
-            flex-direction: column;
-            position: fixed;
-            bottom: 95px;
-            right: 25px;
-            width: 340px;
-            height: 440px;
-            background: #ffffff;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-            z-index: 1300;
-        }
-        .spe-ai-header {
-            background-color: #003366;
-            color: #ffffff;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .spe-ai-header-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.85rem;
-            font-weight: 700;
-        }
-        .spe-ai-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #22c55e;
-        }
-        #spe-ai-close {
-            background: none;
-            border: none;
-            color: #ffffff;
-            font-size: 22px;
-            cursor: pointer;
-            line-height: 1;
-        }
-        #spe-ai-messages {
-            flex: 1;
-            padding: 14px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background-color: #f8fafc;
-        }
-        .spe-ai-msg {
-            max-width: 86%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            word-wrap: break-word;
-        }
-        .spe-ai-bot {
-            align-self: flex-start;
-            background-color: #ffffff;
-            color: #1e293b;
-            border: 1px solid #e2e8f0;
-            border-bottom-left-radius: 2px;
-        }
-        .spe-ai-bot strong {
-            color: #003366;
-            font-weight: 700;
-        }
-        .spe-ai-bot ul, .spe-ai-bot ol {
-            margin: 6px 0 6px 16px;
-            padding: 0;
-        }
-        .spe-ai-bot li {
-            margin-bottom: 4px;
-        }
-        .spe-ai-user {
-            align-self: flex-end;
-            background-color: #003366;
-            color: #ffffff;
-            border-bottom-right-radius: 2px;
-        }
-        #spe-ai-form {
-            display: flex;
-            padding: 8px;
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            gap: 6px;
-        }
-        #spe-ai-input {
-            flex: 1;
-            padding: 9px 12px;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            outline: none;
-        }
-        #spe-ai-input:focus {
-            border-color: #003366;
-        }
-        #spe-ai-submit {
-            background-color: #003366;
-            color: #ffffff;
-            border: none;
-            padding: 0 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-        }
-
-        /* Adaptación para pantallas de celular respetando la barra fija inferior */
-        @media (max-width: 768px) {
-            #spe-ai-widget {
-                bottom: 78px;
-                right: 15px;
-            }
-            #spe-ai-chatbox {
-                right: 10px;
-                left: 10px;
-                width: auto;
-                bottom: 78px;
-                height: 380px;
-            }
-        }
-    </style>
 
     <script>
         // Control del Menú Hamburguesa Móvil
@@ -2105,7 +3028,7 @@
 
         // Descargar vCard (.vcf)
         function descargarVCard(nombre, telefono) {
-            const vcardContent = `BEGIN:VCARD\nVERSION:3.0\nFN:${nombre}\nORG:${nombre}\nTEL;TYPE=CELL,VOICE:${telefono}\nNOTE:Convenio UniDescuentos SPE\nEND:VCARD`;
+            const vcardContent = `BEGIN:VCARD\nVERSION:3.0\nFN:${nombre}\nORG:${nombre}\nTEL;TYPE=CELL,VOICE:${telefono}\nNOTE:Convenio Membresía SPE\nEND:VCARD`;
             const blob = new Blob([vcardContent], { type: 'text/vcard;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2217,118 +3140,9 @@
                 textSpan.textContent = 'Cerrado en este momento';
             }
         });
-
-        // ==========================================
-        // LÓGICA DEL ASISTENTE VIRTUAL SPE UNACAR
-        // ==========================================
-        const speBtn = document.getElementById('spe-ai-btn');
-        const speBox = document.getElementById('spe-ai-chatbox');
-        const speClose = document.getElementById('spe-ai-close');
-        const speForm = document.getElementById('spe-ai-form');
-        const speInput = document.getElementById('spe-ai-input');
-        const speMsgs = document.getElementById('spe-ai-messages');
-
-        // Formateador robusto con corrección defensiva de asteriscos incompletos
-        function formatearTextoIA(texto) {
-            if (!texto) return '';
-            let html = texto
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            // Si hay un número impar de pares de asteriscos, se cierra automáticamente
-            let asteriscos = (html.match(/\*\*/g) || []).length;
-            if (asteriscos % 2 !== 0) {
-                html += '**';
-            }
-
-            // Convertir negritas (**texto**)
-            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-            // Separar por saltos de línea para estructurar listas
-            let lineas = html.split('\n');
-            let resultado = [];
-            let enLista = false;
-
-            lineas.forEach(linea => {
-                let limpia = linea.trim();
-                let matchLista = limpia.match(/^(\*|-|\d+\.)\s+(.+)/);
-
-                if (matchLista) {
-                    if (!enLista) {
-                        resultado.push('<ul>');
-                        enLista = true;
-                    }
-                    resultado.push(`<li>${matchLista[2]}</li>`);
-                } else {
-                    if (enLista) {
-                        resultado.push('</ul>');
-                        enLista = false;
-                    }
-                    if (limpia.length > 0) {
-                        resultado.push(`<p style="margin-bottom: 6px;">${limpia}</p>`);
-                    }
-                }
-            });
-
-            if (enLista) {
-                resultado.push('</ul>');
-            }
-
-            return resultado.join('');
-        }
-
-        // Abrir / Cerrar ventana
-        if (speBtn && speBox && speClose) {
-            speBtn.addEventListener('click', () => {
-                const estaVisible = speBox.style.display === 'flex';
-                speBox.style.display = estaVisible ? 'none' : 'flex';
-                if (!estaVisible && speInput) speInput.focus();
-            });
-
-            speClose.addEventListener('click', () => {
-                speBox.style.display = 'none';
-            });
-        }
-
-        // Enviar pregunta
-        if (speForm && speInput && speMsgs) {
-            speForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const texto = speInput.value.trim();
-                if (!texto) return;
-
-                // 1. Mostrar mensaje del usuario
-                const userBubble = document.createElement('div');
-                userBubble.className = 'spe-ai-msg spe-ai-user';
-                userBubble.textContent = texto;
-                speMsgs.appendChild(userBubble);
-                speInput.value = '';
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                // 2. Mostrar indicador de espera
-                const botBubble = document.createElement('div');
-                botBubble.className = 'spe-ai-msg spe-ai-bot';
-                botBubble.textContent = 'Consultando...';
-                speMsgs.appendChild(botBubble);
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                // 3. Consultar a Flask
-                try {
-                    const resp = await fetch('/api/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mensaje: texto })
-                    });
-                    const data = await resp.json();
-                    botBubble.innerHTML = formatearTextoIA(data.respuesta || 'No pude procesar la respuesta.');
-                } catch (err) {
-                    botBubble.textContent = 'Hubo un error de conexión con el servidor.';
-                }
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-            });
-        }
     </script>
+
+    {% include '_asistente_ia.html' %}
 
 </body>
 </html>

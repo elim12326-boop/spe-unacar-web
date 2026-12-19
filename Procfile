@@ -1,1 +1,1 @@
-web: gunicorn pageweb:app
+web: gunicorn pageweb:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120

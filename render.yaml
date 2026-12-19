@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: membresia-spe-unacar
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn pageweb:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: spe-data
+      mountPath: /var/data
+      sizeGB: 1

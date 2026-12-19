@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solicita tu Membresía - SPE Membership</title>
+    <title>Membresía SPE - UNACAR</title>
 
     <!-- FUENTES INSTITUCIONALES -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -141,9 +141,13 @@
             max-width: 1150px;
             width: 100%;
             display: grid;
-            grid-template-columns: 1fr 1.05fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
             gap: 50px;
             align-items: start;
+        }
+        .grid-container > * {
+            min-width: 0;
+            max-width: 100%;
         }
 
         /* ALERTAS FLASH */
@@ -287,6 +291,8 @@
 
         .form-input {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             padding: 12px 14px;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
@@ -520,11 +526,14 @@
             /* 2. FLUJO VERTICAL CON COMPENSACIÓN POR HEADER FIJO Y ESPACIO PARA BOTTOM BAR */
             .main-wrapper { 
                 margin-top: 65px; 
-                padding: 20px 1.25rem 80px 1.25rem; 
+                padding: 20px 1rem 85px 1rem;
+                width: 100%;
+                max-width: 100vw;
             }
             .grid-container { 
-                grid-template-columns: 1fr; 
+                grid-template-columns: minmax(0, 1fr); 
                 gap: 22px; 
+                width: 100%;
             }
 
             /* 3. TIPOGRAFÍA FLUIDA CLAMP */
@@ -692,6 +701,613 @@
                 }
             }
         }
+
+        /* ====== MEJORAS MEMBRESÍA SPE (TARJETA EN VIVO, PASOS, ESTATUS Y SUBIDA AMIGABLE) ====== */
+        .spe-card-preview-wrap {
+            margin-bottom: 22px;
+        }
+        .spe-card-preview-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .spe-live-pill {
+            background: #dcfce7;
+            color: #166534;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.64rem;
+            font-weight: 700;
+        }
+        .spe-card-preview {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 16px;
+            max-width: 278px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 14px 32px rgba(0, 31, 63, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+            border: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+        }
+        .spe-card-mosaic-top {
+            position: relative;
+            width: 100%;
+            height: 112px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .spe-card-mosaic-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .spe-card-photo-stage {
+            position: relative;
+            margin-top: -64px;
+            padding: 0 18px;
+            display: flex;
+            justify-content: center;
+            z-index: 2;
+        }
+        .spe-card-photo-cutout {
+            background: #ffffff;
+            padding: 10px 12px 6px 12px;
+            border-radius: 18px 18px 0 0;
+        }
+        .spe-card-photo {
+            width: 128px;
+            height: 152px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+            border: 1.5px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            overflow: hidden;
+            color: #64748b;
+            font-size: 2.2rem;
+        }
+        .spe-card-photo-hint {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #64748b;
+        }
+        .spe-card-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .spe-card-details {
+            padding: 8px 16px 6px 16px;
+            text-align: left;
+        }
+        .spe-card-name {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+            line-height: 1.25;
+            color: #004a99;
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+        .spe-card-id-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+        .spe-card-id-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #1e293b;
+            letter-spacing: 0.3px;
+        }
+        .spe-card-id-pill {
+            background: #000000;
+            color: #ffffff;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 2px 14px;
+            border-radius: 4px;
+            letter-spacing: 0.8px;
+            min-width: 82px;
+            text-align: center;
+        }
+        .spe-card-vigencia {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            color: #334155;
+            padding-left: 14px;
+            margin-bottom: 10px;
+        }
+        .spe-card-logo-lockup {
+            padding: 2px 14px 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .spe-card-logo-lockup img {
+            width: 100%;
+            max-width: 224px;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+        .spe-card-skyline {
+            width: 100%;
+            height: 28px;
+            display: block;
+            margin-top: auto;
+        }
+
+        /* 3 PASOS VISUALES */
+        .steps-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .step-mini-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 12px;
+            text-align: center;
+        }
+        .step-mini-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #003366;
+            color: #ffffff;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+        }
+        .step-mini-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+        .step-mini-desc {
+            font-size: 0.72rem;
+            color: #64748b;
+            line-height: 1.35;
+        }
+
+        /* PESTAÑAS DEL PANEL DERECHO (SOLICITAR / REIMPRESIÓN / CONSULTAR ESTATUS) */
+        .cred-tabs-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            background: #e2e8f0;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+        }
+        .reimp-cost-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1.5px solid #f59e0b;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        .reimp-cost-price {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.9rem;
+            line-height: 1;
+            color: #92400e;
+            background: #ffffff;
+            border: 1.5px solid #f59e0b;
+            border-radius: 10px;
+            padding: 6px 14px;
+            white-space: nowrap;
+        }
+        .cred-tab-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 10px 8px;
+            min-height: 42px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .cred-tab-btn.active {
+            background: #003366;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 51, 102, 0.22);
+        }
+        .cred-tab-panel.is-hidden { display: none; }
+
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        /* SUBIDA AMIGABLE CON VISTA PREVIA */
+        .upload-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            background: #f8fafc;
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease;
+            position: relative;
+        }
+        .upload-dropzone:hover {
+            border-color: #003366;
+            background: #eff6ff;
+        }
+        .upload-dropzone.has-file {
+            border-style: solid;
+            border-color: #16a34a;
+            background: #f0fdf4;
+        }
+        .upload-dropzone.has-error {
+            border-style: solid;
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+        .upload-native-input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .upload-content-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            pointer-events: none;
+        }
+        .upload-thumb {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: #003366;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .upload-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .upload-meta {
+            min-width: 0;
+            flex: 1;
+        }
+        .upload-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .upload-sub {
+            font-size: 0.74rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .upload-error-text {
+            display: none;
+            font-size: 0.76rem;
+            color: #dc2626;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        /* CONSULTA DE ESTATUS POR MATRÍCULA */
+        .status-search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .status-search-row .form-input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        .btn-check-status {
+            background: #003366;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 0 20px;
+            min-height: 46px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-check-status:hover { background: #002244; }
+        .status-result-box {
+            display: none;
+            border-radius: 14px;
+            padding: 18px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+        }
+        .status-result-box.visible { display: block; }
+        .status-result-box.st-activo { background: #f0fdf4; border-color: #86efac; }
+        .status-result-box.st-proceso { background: #eff6ff; border-color: #93c5fd; }
+        .status-result-box.st-inactivo { background: #fef2f2; border-color: #fca5a5; }
+        .status-result-box.st-vacio { background: #fffbeb; border-color: #fde68a; }
+        .status-badge-pill {
+            display: inline-block;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            background: #003366;
+            color: #ffffff;
+        }
+        .st-activo .status-badge-pill { background: #16a34a; }
+        .st-inactivo .status-badge-pill { background: #dc2626; }
+        .st-vacio .status-badge-pill { background: #d97706; }
+
+        /* AVISO INSTANTÁNEO DE MATRÍCULA DUPLICADA */
+        .matricula-dup-notice {
+            display: none;
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #fffbeb;
+            border: 1.5px solid #fcd34d;
+            color: #92400e;
+            font-size: 0.78rem;
+            line-height: 1.4;
+        }
+        .matricula-dup-notice.visible {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-dup-ver-estatus {
+            background: #003366;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 6px 11px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* TARJETA DE CONFIRMACIÓN TRAS ENVIAR SOLICITUD */
+        .confirm-success-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfeff 100%);
+            border: 1.5px solid #86efac;
+            border-radius: 16px;
+            padding: 20px 18px;
+            margin-bottom: 22px;
+        }
+        .confirm-success-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .confirm-success-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #16a34a;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .confirm-success-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.35rem;
+            text-transform: uppercase;
+            color: #166534;
+            line-height: 1.1;
+        }
+        .confirm-meta-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 14px 0;
+        }
+        .confirm-meta-chip {
+            background: #ffffff;
+            border: 1px solid #bbf7d0;
+            color: #14532d;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .confirm-actions-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-confirm-action {
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+            padding: 10px 14px;
+            border-radius: 9px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1.5px solid #003366;
+            background: #003366;
+            color: #ffffff;
+        }
+        .btn-confirm-action.outline {
+            background: #ffffff;
+            color: #003366;
+        }
+
+        /* CASILLA DE CONSENTIMIENTO / PRIVACIDAD */
+        .privacy-consent-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px 13px;
+            margin-bottom: 18px;
+            cursor: pointer;
+        }
+        .privacy-consent-box input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            accent-color: #003366;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .privacy-consent-text {
+            font-size: 0.78rem;
+            color: #334155;
+            line-height: 1.45;
+        }
+
+        /* ACORDEÓN DE PREGUNTAS FRECUENTES (FAQ) */
+        .faq-box {
+            margin-top: 18px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .faq-box h3 {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #003366;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+        }
+        .faq-item {
+            border-top: 1px solid #e2e8f0;
+            padding: 10px 0;
+        }
+        .faq-item:first-of-type {
+            border-top: none;
+            padding-top: 0;
+        }
+        .faq-item:last-of-type {
+            padding-bottom: 0;
+        }
+        .faq-item summary {
+            list-style: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after {
+            content: '+';
+            font-family: 'Space Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #003366;
+            flex-shrink: 0;
+        }
+        .faq-item[open] summary::after { content: '−'; }
+        .faq-answer {
+            font-size: 0.82rem;
+            color: #475569;
+            line-height: 1.5;
+            margin-top: 7px;
+        }
+
+        @media (max-width: 768px) {
+            .steps-mini-grid { grid-template-columns: 1fr; gap: 8px; }
+            .step-mini-card {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                text-align: left;
+                padding: 11px 13px;
+            }
+            .step-mini-num { margin-bottom: 0; flex-shrink: 0; }
+            .form-row-2 { grid-template-columns: 1fr; gap: 0; }
+            .form-input { font-size: 16px !important; }
+            .status-search-row { flex-direction: column; }
+            .btn-check-status { width: 100%; }
+            .spe-card-preview { max-width: 268px; }
+            .spe-card-name { font-size: 0.84rem; }
+            .cred-tab-btn { font-size: 0.68rem; }
+            .faq-box { padding: 16px; border-radius: 22px; }
+            .confirm-actions-row { flex-direction: column; }
+        }
     </style>
 </head>
 <body>
@@ -722,7 +1338,7 @@
             <a href="/directorio" class="nav-link">Directorio</a>
             <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer" class="nav-link">UNACAR</a>
             <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" class="nav-link">SPE</a>
-            <a href="/credencial" class="btn-get-card">Get Card</a>
+            <a href="/credencial" class="btn-get-card">Membresía</a>
         </nav>
     </header>
 
@@ -730,13 +1346,153 @@
     <main class="main-wrapper">
         <div class="grid-container">
             
-            <!-- COLUMNA IZQUIERDA: INFORMATIVA + REQUISITOS -->
+            <!-- COLUMNA IZQUIERDA: INFORMATIVA + VISTA PREVIA TARJETA + PASOS + REQUISITOS -->
             <div>
-                <p class="info-tag">SPE MEMBERSHIP NETWORK</p>
-                <h1 class="info-title">Solicita tu Membresía SPE</h1>
+                <p class="info-tag">MEMBRESÍA SPE · UNACAR</p>
+                <h1 class="info-title">Obtén tu Membresía SPE</h1>
                 <p class="info-desc">
-                    Tu pasaporte hacia el ahorro inteligente. Acceso ilimitado a convenios preferenciales y descuentos exclusivos para la comunidad universitaria en comercios locales de la isla.
+                    Tu pasaporte hacia el ahorro inteligente. Acceso a convenios preferenciales y descuentos exclusivos para estudiantes UNACAR en comercios aliados de Ciudad del Carmen.
                 </p>
+
+                <!-- VISTA PREVIA EN VIVO DE LA MEMBRESÍA SPE (DISEÑO OFICIAL) -->
+                <div class="spe-card-preview-wrap">
+                    <div class="spe-card-preview-label">
+                        <span>Vista previa de tu credencial</span>
+                        <span class="spe-live-pill">● EN VIVO</span>
+                    </div>
+                    <div class="spe-card-preview" aria-label="Vista previa interactiva de tu Membresía SPE">
+                        <!-- Mosaico azul SPE superior -->
+                        <div class="spe-card-mosaic-top" aria-hidden="true">
+                            <svg class="spe-card-mosaic-svg" viewBox="0 0 280 112" preserveAspectRatio="none">
+                                <!-- Fila 0 -->
+                                <rect x="0" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="26" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="52" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="82" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="108" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="128" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="148" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="168" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="188" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="208" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="228" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="248" y="0" width="10" height="8" fill="#004a99"/>
+                                <rect x="268" y="0" width="12" height="8" fill="#004a99"/>
+                                <!-- Fila 1 -->
+                                <rect x="10" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="72" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="98" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="118" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="138" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="158" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="178" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="198" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="218" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="238" y="8" width="10" height="10" fill="#004a99"/>
+                                <rect x="258" y="8" width="10" height="10" fill="#004a99"/>
+                                <!-- Fila 2 -->
+                                <rect x="26" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="52" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="82" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="108" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="128" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="148" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="168" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="188" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="208" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="228" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="248" y="18" width="10" height="10" fill="#004a99"/>
+                                <rect x="268" y="18" width="12" height="10" fill="#004a99"/>
+                                <!-- Fila 3 -->
+                                <rect x="0" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="18" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="62" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="98" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="118" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="138" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="158" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="178" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="198" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="218" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="238" y="28" width="10" height="10" fill="#004a99"/>
+                                <rect x="258" y="28" width="10" height="10" fill="#004a99"/>
+                                <!-- Fila 4 -->
+                                <rect x="0" y="42" width="10" height="10" fill="#004a99"/>
+                                <rect x="248" y="38" width="10" height="10" fill="#004a99"/>
+                                <rect x="268" y="38" width="12" height="10" fill="#004a99"/>
+                                <rect x="258" y="48" width="10" height="10" fill="#004a99"/>
+                                <!-- Laterales junto al marco de foto -->
+                                <rect x="18" y="58" width="10" height="10" fill="#004a99"/>
+                                <rect x="18" y="76" width="10" height="10" fill="#004a99"/>
+                                <rect x="248" y="58" width="10" height="10" fill="#004a99"/>
+                                <rect x="268" y="58" width="12" height="10" fill="#004a99"/>
+                                <rect x="258" y="68" width="10" height="10" fill="#004a99"/>
+                                <rect x="248" y="78" width="10" height="10" fill="#004a99"/>
+                                <rect x="268" y="78" width="12" height="10" fill="#004a99"/>
+                                <!-- Líneas azules dobles laterales -->
+                                <rect x="0" y="94" width="32" height="6" fill="#004a99"/>
+                                <rect x="0" y="104" width="32" height="2.5" fill="#004a99"/>
+                                <rect x="248" y="94" width="32" height="6" fill="#004a99"/>
+                                <rect x="248" y="104" width="32" height="2.5" fill="#004a99"/>
+                            </svg>
+                        </div>
+
+                        <!-- Foto vertical centrada (se actualiza en vivo) -->
+                        <div class="spe-card-photo-stage">
+                            <div class="spe-card-photo-cutout">
+                                <div class="spe-card-photo" id="preview-card-photo">
+                                    <span>👤</span>
+                                    <span class="spe-card-photo-hint">Tu foto</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Datos en vivo: Nombre + IDSPE + Vigencia -->
+                        <div class="spe-card-details">
+                            <div class="spe-card-name" id="preview-card-name">TU NOMBRE AQUÍ</div>
+                            <div class="spe-card-id-row">
+                                <span class="spe-card-id-label">IDSPE</span>
+                                <span class="spe-card-id-pill" id="preview-card-matricula">------</span>
+                            </div>
+                            <div class="spe-card-vigencia">Vigencia: Noviembre 2027</div>
+                        </div>
+
+                        <!-- Logo oficial SPE UNACAR -->
+                        <div class="spe-card-logo-lockup">
+                            <img src="{{ url_for('static', filename='logo.png') }}" alt="SPE International · Universidad Autónoma Del Carmen SPE Student Chapter">
+                        </div>
+
+                        <!-- Silueta petrolera inferior -->
+                        <svg class="spe-card-skyline" viewBox="0 0 280 28" preserveAspectRatio="none" aria-hidden="true">
+                            <path fill="#262626" d="M0,28 L0,25 L6,25 L6,18 L12,18 L12,15 L15,15 L15,10 L17,10 L17,15 L23,15 L23,18 L28,18 L28,25 L34,25 L34,23 L48,23 L52,6 L54,6 L58,23 L65,23 L65,25 L75,25 L75,18 L82,18 L82,15 L92,15 L92,19 L100,19 L100,25 L114,25 L114,17 L122,17 L122,14 L126,14 L126,9 L128,9 L128,14 L135,14 L135,25 L146,25 L146,18 L156,18 L156,15 L160,15 L160,8 L162,8 L162,15 L169,15 L169,25 L182,25 L182,21 L188,21 L188,18 L196,18 L196,21 L204,21 L204,25 L214,25 L214,19 L228,19 L228,25 L240,25 L240,18 L252,18 L252,21 L260,21 L260,25 L270,25 L272,11 L274,11 L276,25 L280,25 L280,28 Z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 3 PASOS VISUALES -->
+                <div class="steps-mini-grid">
+                    <div class="step-mini-card">
+                        <span class="step-mini-num">1</span>
+                        <div>
+                            <div class="step-mini-title">Regístrate</div>
+                            <div class="step-mini-desc">Llena tus datos y sube tu foto</div>
+                        </div>
+                    </div>
+                    <div class="step-mini-card">
+                        <span class="step-mini-num">2</span>
+                        <div>
+                            <div class="step-mini-title">Validamos</div>
+                            <div class="step-mini-desc">Verificamos tu inscripción</div>
+                        </div>
+                    </div>
+                    <div class="step-mini-card">
+                        <span class="step-mini-num">3</span>
+                        <div>
+                            <div class="step-mini-title">Ahorra</div>
+                            <div class="step-mini-desc">Presenta tu Membresía SPE</div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- REQUISITOS ESTILIZADOS CON CHECKS VERDES -->
                 <div class="requirements-box">
@@ -744,11 +1500,11 @@
                     <ul class="req-list">
                         <li class="req-item">
                             <span class="check-badge">✓</span>
-                            <span>Comprobante de inscripción o reinscripción vigente.</span>
+                            <span>Comprobante de inscripción o credencial institucional vigente.</span>
                         </li>
                         <li class="req-item">
                             <span class="check-badge">✓</span>
-                            <span>Fotografía infantil o de rostro clara y reciente.</span>
+                            <span>Fotografía de rostro clara y reciente (JPG o PNG).</span>
                         </li>
                         <li class="req-item">
                             <span class="check-badge">✓</span>
@@ -756,155 +1512,371 @@
                         </li>
                     </ul>
                 </div>
+
+                <!-- PREGUNTAS FRECUENTES (ACORDEÓN COMPACTO) -->
+                <div class="faq-box">
+                    <h3>¿Dudas sobre tu Membresía SPE?</h3>
+                    <details class="faq-item">
+                        <summary>¿Cómo obtengo y cuándo recibo mi credencial?</summary>
+                        <p class="faq-answer">Una vez enviada tu solicitud, el equipo de SPE UNACAR valida tus documentos y te avisará cuando esté lista para recogerla. También puedes revisar el avance en cualquier momento en la pestaña <strong>Consultar Estatus</strong>.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>¿Cómo uso mi Membresía SPE en los comercios?</summary>
+                        <p class="faq-answer">Solo presenta tu Membresía SPE vigente en caja antes de pagar en cualquiera de los comercios aliados del directorio para aplicar tu beneficio estudiantil.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>¿Qué características debe tener mi foto de rostro?</summary>
+                        <p class="faq-answer">De frente, bien iluminada y con el rostro descubierto (sin gorra ni lentes oscuros). Si tu foto del celular es muy pesada, el sistema la optimiza automáticamente al seleccionarla.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>¿Qué hago si perdí o se dañó mi Membresía SPE?</summary>
+                        <p class="faq-answer">Puedes solicitar una reposición en la pestaña <strong>🔄 Reimpresión</strong> ingresando tu matrícula. El costo de reimpresión es de <strong>$70 MXN</strong> y puedes conservar tu foto anterior o subir una nueva.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>¿Qué pasa con mis datos y documentos?</summary>
+                        <p class="faq-answer">Tu fotografía y comprobante escolar se utilizan exclusivamente para validar tu estatus universitario e imprimir tu Membresía SPE; no se comparten con terceros.</p>
+                    </details>
+                </div>
             </div>
 
-            <!-- COLUMNA DERECHA: FORMULARIO ENLAZADO CON EL BACKEND -->
+            <!-- COLUMNA DERECHA: SOLICITAR MEMBRESÍA / REIMPRESIÓN / CONSULTAR ESTATUS -->
             <div class="form-card">
-                <h2 class="form-header-title">Registro de Membresía</h2>
+                <div class="cred-tabs-bar" role="tablist" aria-label="Opciones de Membresía SPE">
+                    <button type="button" id="cred-tab-solicitar" class="cred-tab-btn active" role="tab" aria-selected="true" onclick="cambiarTabMembresia('solicitar')">
+                        📝 Solicitar
+                    </button>
+                    <button type="button" id="cred-tab-reimpresion" class="cred-tab-btn" role="tab" aria-selected="false" onclick="cambiarTabMembresia('reimpresion')">
+                        🔄 Reimpresión
+                    </button>
+                    <button type="button" id="cred-tab-estatus" class="cred-tab-btn" role="tab" aria-selected="false" onclick="cambiarTabMembresia('estatus')">
+                        🔍 Estatus
+                    </button>
+                </div>
 
-                <!-- RETROALIMENTACIÓN FLASH DE FLASK -->
+                <!-- RETROALIMENTACIÓN FLASH DE FLASK (VISIBLE EN TODAS LAS PESTAÑAS) -->
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
                         <div class="flash-container">
                             {% for category, message in messages %}
+                                {% if not ((confirmacion_solicitud or confirmacion_reimpresion) and category == 'success') %}
                                 <div class="flash-alert flash-{{ category }}">
                                     {% if category == 'success' %}✓{% elif category == 'danger' %}✕{% else %}⚠{% endif %}
                                     <span>{{ message }}</span>
                                 </div>
+                                {% endif %}
                             {% endfor %}
                         </div>
                     {% endif %}
                 {% endwith %}
-                
-                <form action="/credencial" method="POST" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label for="nombre">Nombre completo <span class="required-asterisk">*</span></label>
-                        <input type="text" id="nombre" name="nombre" class="form-input" placeholder="Elim Poot Carrillo" required>
-                    </div>
 
-                    <div class="form-group">
-                        <label for="matricula">Matrícula / ID <span class="required-asterisk">*</span></label>
-                        <input type="text" id="matricula" name="matricula" class="form-input" placeholder="123456" required>
-                    </div>
+                <!-- PANEL 1: FORMULARIO DE SOLICITUD -->
+                <div id="cred-panel-solicitar" class="cred-tab-panel">
+                    <h2 class="form-header-title">Registro de Membresía</h2>
 
-                    <div class="form-group">
-                        <label for="correo">Correo Universitario <span class="required-asterisk">*</span></label>
-                        <input type="email" id="correo" name="correo" class="form-input" placeholder="123456@mail.unacar.mx" required>
-                    </div>
-
-                    <!-- CAMPO DE NÚMERO DE TELÉFONO -->
-                    <div class="form-group">
-                        <label for="telefono">Número de teléfono <span class="required-asterisk">*</span></label>
-                        <input type="tel" id="telefono" name="telefono" class="form-input" placeholder="938 000 0000" required>
-                    </div>
-
-                    <!-- MENÚ DESPLEGABLE: CARRERA UNACAR -->
-                    <div class="form-group">
-                        <label for="carrera">Carrera <span class="required-asterisk">*</span></label>
-                        <select id="carrera" name="carrera" class="form-input" required>
-                            <option value="" disabled selected>Selecciona tu carrera...</option>
-                            
-                            <optgroup label="Facultad de Química">
-                                <option value="Ingeniería Petrolera">Ingeniería Petrolera</option>
-                                <option value="Ingeniería Química">Ingeniería Química</option>
-                                <option value="Ingeniería Geológica">Ingeniería Geológica</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ingeniería">
-                                <option value="Ingeniería Mecánica">Ingeniería Mecánica</option>
-                                <option value="Ingeniería Mecatrónica">Ingeniería Mecatrónica</option>
-                                <option value="Ingeniería Civil">Ingeniería Civil</option>
-                                <option value="Ingeniería Geofísica">Ingeniería Geofísica</option>
-                                <option value="Ingeniería en Energía">Ingeniería en Energía</option>
-                                <option value="Licenciatura en Arquitectura Sustentable">Licenciatura en Arquitectura Sustentable</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ciencias de la Información">
-                                <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
-                                <option value="Ingeniería en Computación">Ingeniería en Computación</option>
-                                <option value="Ingeniería en Diseño Multimedia">Ingeniería en Diseño Multimedia</option>
-                                <option value="Ingeniería en Tecnologías de Cómputo y Comunicaciones">Ingeniería en Tecnologías de Cómputo y Comunicaciones</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ciencias de la Salud">
-                                <option value="Licenciatura en Medicina">Licenciatura en Medicina</option>
-                                <option value="Licenciatura en Enfermería">Licenciatura en Enfermería</option>
-                                <option value="Licenciatura en Nutrición">Licenciatura en Nutrición</option>
-                                <option value="Licenciatura en Fisioterapia">Licenciatura en Fisioterapia</option>
-                                <option value="Licenciatura en Psicología Clínica">Licenciatura en Psicología Clínica</option>
-                                <option value="Licenciatura en Educación Física y Deporte">Licenciatura en Educación Física y Deporte</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ciencias Naturales">
-                                <option value="Licenciatura en Biología Marina">Licenciatura en Biología Marina</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ciencias Económicas y Administrativas">
-                                <option value="Licenciatura en Administración de Empresas">Licenciatura en Administración de Empresas</option>
-                                <option value="Licenciatura en Contaduría">Licenciatura en Contaduría</option>
-                                <option value="Licenciatura en Negocios Internacionales">Licenciatura en Negocios Internacionales</option>
-                                <option value="Licenciatura en Mercadotecnia">Licenciatura en Mercadotecnia</option>
-                                <option value="Licenciatura en Administración Turística">Licenciatura en Administración Turística</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Derecho">
-                                <option value="Licenciatura en Derecho">Licenciatura en Derecho</option>
-                                <option value="Licenciatura en Criminología y Criminalística">Licenciatura en Criminología y Criminalística</option>
-                            </optgroup>
-
-                            <optgroup label="Facultad de Ciencias Educativas">
-                                <option value="Licenciatura en Educación">Licenciatura en Educación</option>
-                                <option value="Licenciatura en Lengua Inglesa">Licenciatura en Lengua Inglesa</option>
-                                <option value="Licenciatura en Comunicación y Gestión Cultural">Licenciatura en Comunicación y Gestión Cultural</option>
-                            </optgroup>
-                        </select>
-                    </div>
-
-                    <!-- MENÚ DESPLEGABLE: SEMESTRE -->
-                    <div class="form-group">
-                        <label for="semestre">Semestre <span class="required-asterisk">*</span></label>
-                        <select id="semestre" name="semestre" class="form-input" required>
-                            <option value="" disabled selected>Selecciona tu semestre...</option>
-                            <option value="1.º Semestre">1.º Semestre</option>
-                            <option value="2.º Semestre">2.º Semestre</option>
-                            <option value="3.º Semestre">3.er Semestre</option>
-                            <option value="4.º Semestre">4.º Semestre</option>
-                            <option value="5.º Semestre">5.º Semestre</option>
-                            <option value="6.º Semestre">6.º Semestre</option>
-                            <option value="7.º Semestre">7.º Semestre</option>
-                            <option value="8.º Semestre">8.º Semestre</option>
-                            <option value="9.º Semestre">9.º Semestre</option>
-                            <option value="10.º Semestre">10.º Semestre</option>
-                            <option value="Egresado / En trámite">Egresado / En trámite</option>
-                        </select>
-                    </div>
-
-                    <!-- LEYENDA INFORMATIVA PARA LOS ARCHIVOS REQUERIDOS -->
-                    <div class="info-files-legend">
-                        <span>ℹ</span>
-                        <span>Los siguientes archivos son obligatorios para la validación y correcta impresión de tu credencial física SPE.</span>
-                    </div>
-
-                    <!-- CAMPOS FILE REQUERIDOS CONECTADOS A FLASK -->
-                    <div class="form-group">
-                        <label for="foto">Foto de rostro (Para credencial SPE) <span class="required-asterisk">*</span></label>
-                        <div class="file-upload-box">
-                            <input type="file" id="foto" name="foto" accept="image/*" class="file-input" required>
+                    {% if confirmacion_solicitud %}
+                    <div class="confirm-success-card" id="solicitud-confirmada-card" role="status">
+                        <div class="confirm-success-head">
+                            <span class="confirm-success-icon">✓</span>
+                            <div>
+                                <div class="confirm-success-title">¡Solicitud recibida!</div>
+                                <div style="font-size:0.82rem; color:#166534;">Tu trámite de Membresía SPE ya está en revisión.</div>
+                            </div>
+                        </div>
+                        <div class="confirm-meta-grid">
+                            <span class="confirm-meta-chip">👤 {{ confirmacion_solicitud.nombre }}</span>
+                            <span class="confirm-meta-chip">ID: {{ confirmacion_solicitud.matricula }}</span>
+                            <span class="confirm-meta-chip">📅 {{ confirmacion_solicitud.fecha }}</span>
+                        </div>
+                        <div class="confirm-actions-row">
+                            <button type="button" class="btn-confirm-action" onclick="irAConsultarMatricula('{{ confirmacion_solicitud.matricula }}')">
+                                🔍 Consultar mi estatus
+                            </button>
+                            <a href="/directorio" class="btn-confirm-action outline">
+                                🏪 Explorar directorio →
+                            </a>
                         </div>
                     </div>
+                    {% endif %}
+                    
+                    <form id="cred-solicitud-form" action="/credencial" method="POST" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="nombre">Nombre completo <span class="required-asterisk">*</span></label>
+                            <input type="text" id="nombre" name="nombre" class="form-input" placeholder="Ej. María Fernanda López" autocomplete="name" required>
+                        </div>
 
-                    <div class="form-group">
-                        <label for="credencial">Credencial institucional digital / fisica <span class="required-asterisk">*</span></label>
-                        <div class="file-upload-box">
-                            <input type="file" id="credencial" name="credencial" accept="image/*,.pdf" class="file-input" required>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="matricula">Matrícula / ID <span class="required-asterisk">*</span></label>
+                                <input type="text" id="matricula" name="matricula" class="form-input" placeholder="Ej. 210458" required>
+                                <div id="matricula-dup-notice" class="matricula-dup-notice" role="status">
+                                    <span id="matricula-dup-text">Esta matrícula ya está registrada.</span>
+                                    <button type="button" class="btn-dup-ver-estatus" onclick="irAConsultarMatricula(document.getElementById('matricula').value)">Ver mi estatus →</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="telefono">Teléfono / WhatsApp <span class="required-asterisk">*</span></label>
+                                <input type="tel" id="telefono" name="telefono" class="form-input" placeholder="938 000 0000" autocomplete="tel" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="correo">Correo Universitario <span class="required-asterisk">*</span></label>
+                            <input type="email" id="correo" name="correo" class="form-input" placeholder="matricula@mail.unacar.mx" autocomplete="email" required>
+                        </div>
+
+                        <!-- MENÚ DESPLEGABLE: CARRERA UNACAR -->
+                        <div class="form-group">
+                            <label for="carrera">Carrera <span class="required-asterisk">*</span></label>
+                            <select id="carrera" name="carrera" class="form-input" required>
+                                <option value="" disabled selected>Selecciona tu carrera...</option>
+                                
+                                <optgroup label="Facultad de Química">
+                                    <option value="Ingeniería Petrolera">Ingeniería Petrolera</option>
+                                    <option value="Ingeniería Química">Ingeniería Química</option>
+                                    <option value="Ingeniería Geológica">Ingeniería Geológica</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ingeniería">
+                                    <option value="Ingeniería Mecánica">Ingeniería Mecánica</option>
+                                    <option value="Ingeniería Mecatrónica">Ingeniería Mecatrónica</option>
+                                    <option value="Ingeniería Civil">Ingeniería Civil</option>
+                                    <option value="Ingeniería Geofísica">Ingeniería Geofísica</option>
+                                    <option value="Ingeniería en Energía">Ingeniería en Energía</option>
+                                    <option value="Licenciatura en Arquitectura Sustentable">Licenciatura en Arquitectura Sustentable</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ciencias de la Información">
+                                    <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
+                                    <option value="Ingeniería en Computación">Ingeniería en Computación</option>
+                                    <option value="Ingeniería en Diseño Multimedia">Ingeniería en Diseño Multimedia</option>
+                                    <option value="Ingeniería en Tecnologías de Cómputo y Comunicaciones">Ingeniería en Tecnologías de Cómputo y Comunicaciones</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ciencias de la Salud">
+                                    <option value="Licenciatura en Medicina">Licenciatura en Medicina</option>
+                                    <option value="Licenciatura en Enfermería">Licenciatura en Enfermería</option>
+                                    <option value="Licenciatura en Nutrición">Licenciatura en Nutrición</option>
+                                    <option value="Licenciatura en Fisioterapia">Licenciatura en Fisioterapia</option>
+                                    <option value="Licenciatura en Psicología Clínica">Licenciatura en Psicología Clínica</option>
+                                    <option value="Licenciatura en Educación Física y Deporte">Licenciatura en Educación Física y Deporte</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ciencias Naturales">
+                                    <option value="Licenciatura en Biología Marina">Licenciatura en Biología Marina</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ciencias Económicas y Administrativas">
+                                    <option value="Licenciatura en Administración de Empresas">Licenciatura en Administración de Empresas</option>
+                                    <option value="Licenciatura en Contaduría">Licenciatura en Contaduría</option>
+                                    <option value="Licenciatura en Negocios Internacionales">Licenciatura en Negocios Internacionales</option>
+                                    <option value="Licenciatura en Mercadotecnia">Licenciatura en Mercadotecnia</option>
+                                    <option value="Licenciatura en Administración Turística">Licenciatura en Administración Turística</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Derecho">
+                                    <option value="Licenciatura en Derecho">Licenciatura en Derecho</option>
+                                    <option value="Licenciatura en Criminología y Criminalística">Licenciatura en Criminología y Criminalística</option>
+                                </optgroup>
+
+                                <optgroup label="Facultad de Ciencias Educativas">
+                                    <option value="Licenciatura en Educación">Licenciatura en Educación</option>
+                                    <option value="Licenciatura en Lengua Inglesa">Licenciatura en Lengua Inglesa</option>
+                                    <option value="Licenciatura en Comunicación y Gestión Cultural">Licenciatura en Comunicación y Gestión Cultural</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <!-- MENÚ DESPLEGABLE: SEMESTRE -->
+                        <div class="form-group">
+                            <label for="semestre">Semestre <span class="required-asterisk">*</span></label>
+                            <select id="semestre" name="semestre" class="form-input" required>
+                                <option value="" disabled selected>Selecciona tu semestre...</option>
+                                <option value="1.º Semestre">1.º Semestre</option>
+                                <option value="2.º Semestre">2.º Semestre</option>
+                                <option value="3.º Semestre">3.er Semestre</option>
+                                <option value="4.º Semestre">4.º Semestre</option>
+                                <option value="5.º Semestre">5.º Semestre</option>
+                                <option value="6.º Semestre">6.º Semestre</option>
+                                <option value="7.º Semestre">7.º Semestre</option>
+                                <option value="8.º Semestre">8.º Semestre</option>
+                                <option value="9.º Semestre">9.º Semestre</option>
+                                <option value="10.º Semestre">10.º Semestre</option>
+                                <option value="Egresado / En trámite">Egresado / En trámite</option>
+                            </select>
+                        </div>
+
+                        <!-- LEYENDA INFORMATIVA PARA LOS ARCHIVOS REQUERIDOS -->
+                        <div class="info-files-legend">
+                            <span>ℹ</span>
+                            <span>Los siguientes archivos son obligatorios para validar e imprimir tu Membresía SPE (máx. 8 MB por archivo).</span>
+                        </div>
+
+                        <!-- SUBIDA AMIGABLE: FOTO DE ROSTRO CON VISTA PREVIA -->
+                        <div class="form-group">
+                            <label for="foto">Foto de rostro (Para tu Membresía SPE) <span class="required-asterisk">*</span></label>
+                            <div class="upload-dropzone" id="dropzone-foto">
+                                <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/jpg" class="upload-native-input" required>
+                                <div class="upload-content-row">
+                                    <div class="upload-thumb" id="thumb-foto">📷</div>
+                                    <div class="upload-meta">
+                                        <div class="upload-title" id="title-foto">Toca para subir tu foto de rostro</div>
+                                        <div class="upload-sub" id="sub-foto">JPG o PNG · Se reflejará en la vista previa</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="upload-error-text" id="err-foto"></div>
+                        </div>
+
+                        <!-- SUBIDA AMIGABLE: CREDENCIAL INSTITUCIONAL -->
+                        <div class="form-group">
+                            <label for="credencial">Credencial institucional o comprobante <span class="required-asterisk">*</span></label>
+                            <div class="upload-dropzone" id="dropzone-credencial">
+                                <input type="file" id="credencial" name="credencial" accept="image/jpeg,image/png,image/jpg,.pdf" class="upload-native-input" required>
+                                <div class="upload-content-row">
+                                    <div class="upload-thumb" id="thumb-credencial">🪪</div>
+                                    <div class="upload-meta">
+                                        <div class="upload-title" id="title-credencial">Toca para subir tu credencial o comprobante</div>
+                                        <div class="upload-sub" id="sub-credencial">Foto (JPG/PNG) o archivo PDF</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="upload-error-text" id="err-credencial"></div>
+                        </div>
+
+                        <!-- CASILLA DE CONSENTIMIENTO / PRIVACIDAD -->
+                        <label class="privacy-consent-box" for="acepto_privacidad">
+                            <input type="checkbox" id="acepto_privacidad" name="acepto_privacidad" value="1" required>
+                            <span class="privacy-consent-text">
+                                <strong>Aviso de privacidad:</strong> Autorizo el uso de mis datos escolares y fotografía exclusivamente para validar e imprimir mi <strong>Membresía SPE UNACAR</strong>.
+                            </span>
+                        </label>
+
+                        <!-- BOTÓN OFICIAL DE ENVÍO -->
+                        <button type="submit" id="btn-submit-solicitud" class="btn-submit">
+                            SOLICITAR MEMBRESÍA →
+                        </button>
+                    </form>
+                </div>
+
+                <!-- PANEL 2: SOLICITAR REIMPRESIÓN ($70 MXN) -->
+                <div id="cred-panel-reimpresion" class="cred-tab-panel is-hidden">
+                    <h2 class="form-header-title">Reimpresión de Credencial</h2>
+
+                    {% if confirmacion_reimpresion %}
+                    <div class="confirm-success-card" id="reimpresion-confirmada-card" role="status">
+                        <div class="confirm-success-head">
+                            <span class="confirm-success-icon">✓</span>
+                            <div>
+                                <div class="confirm-success-title">¡Reimpresión solicitada!</div>
+                                <div style="font-size:0.82rem; color:#166534;">El equipo SPE UNACAR se pondrá en contacto contigo para confirmar tu reposición.</div>
+                            </div>
+                        </div>
+                        <div class="confirm-meta-grid">
+                            <span class="confirm-meta-chip">👤 {{ confirmacion_reimpresion.nombre }}</span>
+                            <span class="confirm-meta-chip">ID: {{ confirmacion_reimpresion.matricula }}</span>
+                            <span class="confirm-meta-chip">💵 {{ confirmacion_reimpresion.costo }}</span>
+                            <span class="confirm-meta-chip">📌 {{ confirmacion_reimpresion.motivo }}</span>
+                        </div>
+                        <div class="confirm-actions-row">
+                            <button type="button" class="btn-confirm-action" onclick="irAConsultarMatricula('{{ confirmacion_reimpresion.matricula }}')">
+                                🔍 Ver mi estatus
+                            </button>
                         </div>
                     </div>
+                    {% endif %}
 
-                    <!-- BOTÓN OFICIAL DE ENVÍO -->
-                    <button type="submit" class="btn-submit">
-                        SOLICITAR CREDENCIAL →
-                    </button>
-                </form>
+                    <div class="reimp-cost-banner">
+                        <div style="flex:1; min-width:180px;">
+                            <div style="font-family:'Space Mono',monospace; font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#92400e; margin-bottom:3px;">
+                                🔄 Reposición por extravío o daño
+                            </div>
+                            <div style="font-size:0.82rem; color:#78350f; line-height:1.4;">
+                                Si perdiste o se dañó tu Membresía SPE física, solicita una nueva impresión. El costo se cubre al confirmar o recoger tu credencial.
+                            </div>
+                        </div>
+                        <div class="reimp-cost-price">$70 MXN</div>
+                    </div>
+
+                    <form id="cred-reimpresion-form" action="{{ url_for('solicitar_reimpresion') }}" method="POST" enctype="multipart/form-data">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="reimp_matricula">Matrícula / ID <span class="required-asterisk">*</span></label>
+                                <input type="text" id="reimp_matricula" name="matricula" class="form-input" placeholder="Ej. 210458" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="reimp_telefono">Teléfono / WhatsApp <span class="required-asterisk">*</span></label>
+                                <input type="tel" id="reimp_telefono" name="telefono" class="form-input" placeholder="938 000 0000" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reimp_nombre">Nombre completo <span class="required-asterisk">*</span></label>
+                            <input type="text" id="reimp_nombre" name="nombre" class="form-input" placeholder="Ej. María Fernanda López" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reimp_motivo">Motivo de reimpresión <span class="required-asterisk">*</span></label>
+                            <select id="reimp_motivo" name="motivo" class="form-input" required>
+                                <option value="Extravío">Extravío / Pérdida</option>
+                                <option value="Daño o desgaste">Daño físico o desgaste</option>
+                                <option value="Robo">Robo</option>
+                                <option value="Actualización de foto">Actualización de fotografía</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="foto_nueva">Nueva foto de rostro (Opcional)</label>
+                            <div class="upload-dropzone" id="dropzone-foto_nueva">
+                                <input type="file" id="foto_nueva" name="foto_nueva" accept="image/jpeg,image/png,image/jpg" class="upload-native-input">
+                                <div class="upload-content-row">
+                                    <div class="upload-thumb" id="thumb-foto_nueva">📷</div>
+                                    <div class="upload-meta">
+                                        <div class="upload-title" id="title-foto_nueva">Opcional: sube una foto nueva</div>
+                                        <div class="upload-sub" id="sub-foto_nueva">Déjalo vacío si deseas conservar tu foto anterior</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="upload-error-text" id="err-foto_nueva"></div>
+                        </div>
+
+                        <label class="privacy-consent-box" for="acepto_costo_reimpresion">
+                            <input type="checkbox" id="acepto_costo_reimpresion" name="acepto_costo_reimpresion" value="1" required>
+                            <span class="privacy-consent-text">
+                                Confirmo mi solicitud de reposición y entiendo que el costo de reimpresión de la Membresía SPE es de <strong>$70 MXN</strong>.
+                            </span>
+                        </label>
+
+                        <button type="submit" id="btn-submit-reimpresion" class="btn-submit">
+                            SOLICITAR REIMPRESIÓN ($70 MXN) →
+                        </button>
+                    </form>
+                </div>
+
+                <!-- PANEL 3: CONSULTAR ESTATUS POR MATRÍCULA -->
+                <div id="cred-panel-estatus" class="cred-tab-panel is-hidden">
+                    <h2 class="form-header-title">Consulta tu Estatus</h2>
+                    <p style="font-size:0.88rem; color:#475569; line-height:1.5; margin-bottom:18px;">
+                        ¿Ya enviaste tu solicitud o quieres confirmar si tu <strong>Membresía SPE</strong> está activa? Ingresa tu matrícula para consultarlo al instante.
+                    </p>
+
+                    <form id="form-consultar-estatus" onsubmit="consultarEstatusMembresia(event)">
+                        <div class="status-search-row">
+                            <input type="text" id="estatus-matricula-input" class="form-input" placeholder="Ingresa tu matrícula (ej. 210458)" maxlength="30" required>
+                            <button type="submit" id="btn-check-status" class="btn-check-status">Consultar →</button>
+                        </div>
+                    </form>
+
+                    <div id="status-result-box" class="status-result-box" role="status" aria-live="polite">
+                        <span id="status-badge-pill" class="status-badge-pill"></span>
+                        <h3 id="status-result-title" style="font-size:1.05rem; color:#0f172a; margin-bottom:6px;"></h3>
+                        <p id="status-result-meta" style="font-family:'Space Mono',monospace; font-size:0.76rem; color:#475569; margin-bottom:10px;"></p>
+                        <p id="status-result-msg" style="font-size:0.88rem; color:#1e293b; line-height:1.5; margin:0;"></p>
+                        <button type="button" id="btn-ir-solicitar" style="display:none; margin-top:14px; background:#003366; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-family:'Space Mono',monospace; font-size:0.75rem; font-weight:700; text-transform:uppercase; cursor:pointer;" onclick="cambiarTabMembresia('solicitar')">
+                            Solicitar mi Membresía ahora →
+                        </button>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -944,202 +1916,7 @@
         </a>
     </nav>
 
-    <!-- ==========================================
-         BOTÓN Y VENTANA FLOTANTE DEL ASISTENTE IA (SPE UNACAR)
-         ========================================== -->
-    <div id="spe-ai-widget">
-        <!-- Botón redondo flotante -->
-        <button id="spe-ai-btn" title="Asistente Virtual SPE UNACAR" aria-label="Abrir asistente">
-            💬
-        </button>
-
-        <!-- Ventana de conversación -->
-        <div id="spe-ai-chatbox">
-            <div class="spe-ai-header">
-                <div class="spe-ai-header-info">
-                    <span class="spe-ai-status-dot"></span>
-                    <span>Asistente SPE UNACAR</span>
-                </div>
-                <button id="spe-ai-close" title="Cerrar chat">&times;</button>
-            </div>
-
-            <div id="spe-ai-messages">
-                <div class="spe-ai-msg spe-ai-bot">
-                    ¡Hola! Soy el asistente de <strong>SPE UNACAR</strong>. ¿Tienes alguna duda sobre los descuentos de los comercios afiliados o cómo tramitar tu membresía?
-                </div>
-            </div>
-
-            <form id="spe-ai-form">
-                <input type="text" id="spe-ai-input" placeholder="Pregunta sobre locales, trámites..." autocomplete="off" required>
-                <button type="submit" id="spe-ai-submit">➤</button>
-            </form>
-        </div>
-    </div>
-
-    <style>
-        /* Estilos del widget flotante */
-        #spe-ai-widget {
-            position: fixed;
-            bottom: 30px;
-            right: 25px;
-            z-index: 1200;
-            font-family: 'Inter', sans-serif;
-        }
-        #spe-ai-btn {
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            background-color: #003366;
-            color: #ffffff;
-            border: 2px solid #ffffff;
-            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.35);
-            font-size: 22px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.2s ease, background-color 0.2s ease;
-        }
-        #spe-ai-btn:hover {
-            background-color: #002244;
-            transform: scale(1.06);
-        }
-        #spe-ai-btn:active {
-            transform: scale(0.95);
-        }
-
-        /* Ventana del chat */
-        #spe-ai-chatbox {
-            display: none;
-            flex-direction: column;
-            position: fixed;
-            bottom: 95px;
-            right: 25px;
-            width: 340px;
-            height: 440px;
-            background: #ffffff;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-            z-index: 1300;
-        }
-        .spe-ai-header {
-            background-color: #003366;
-            color: #ffffff;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .spe-ai-header-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.85rem;
-            font-weight: 700;
-        }
-        .spe-ai-status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #22c55e;
-        }
-        #spe-ai-close {
-            background: none;
-            border: none;
-            color: #ffffff;
-            font-size: 22px;
-            cursor: pointer;
-            line-height: 1;
-        }
-        #spe-ai-messages {
-            flex: 1;
-            padding: 14px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background-color: #f8fafc;
-        }
-        .spe-ai-msg {
-            max-width: 86%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            word-wrap: break-word;
-        }
-        .spe-ai-bot {
-            align-self: flex-start;
-            background-color: #ffffff;
-            color: #1e293b;
-            border: 1px solid #e2e8f0;
-            border-bottom-left-radius: 2px;
-        }
-        .spe-ai-bot strong {
-            color: #003366;
-            font-weight: 700;
-        }
-        .spe-ai-bot ul, .spe-ai-bot ol {
-            margin: 6px 0 6px 16px;
-            padding: 0;
-        }
-        .spe-ai-bot li {
-            margin-bottom: 4px;
-        }
-        .spe-ai-user {
-            align-self: flex-end;
-            background-color: #003366;
-            color: #ffffff;
-            border-bottom-right-radius: 2px;
-        }
-        #spe-ai-form {
-            display: flex;
-            padding: 8px;
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            gap: 6px;
-        }
-        #spe-ai-input {
-            flex: 1;
-            padding: 9px 12px;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            outline: none;
-        }
-        #spe-ai-input:focus {
-            border-color: #003366;
-        }
-        #spe-ai-submit {
-            background-color: #003366;
-            color: #ffffff;
-            border: none;
-            padding: 0 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-        }
-
-        /* Adaptación para pantallas de celular */
-        @media (max-width: 768px) {
-            #spe-ai-widget {
-                bottom: 70px;
-                right: 15px;
-            }
-            #spe-ai-chatbox {
-                right: 10px;
-                left: 10px;
-                width: auto;
-                bottom: 70px;
-                height: 390px;
-            }
-        }
-    </style>
-
-    <!-- SCRIPTS EXCLUSIVOS MÓVILES + ASISTENTE IA -->
+    <!-- SCRIPTS EXCLUSIVOS MÓVILES -->
     <script>
         // 1. Control del Menú Hamburguesa Móvil
         const credHamburgerBtn = document.getElementById('cred-hamburger-btn');
@@ -1174,115 +1951,379 @@
             }
         }, { passive: true });
 
-        // 3. LÓGICA DEL ASISTENTE VIRTUAL SPE UNACAR
-        const speBtn = document.getElementById('spe-ai-btn');
-        const speBox = document.getElementById('spe-ai-chatbox');
-        const speClose = document.getElementById('spe-ai-close');
-        const speForm = document.getElementById('spe-ai-form');
-        const speInput = document.getElementById('spe-ai-input');
-        const speMsgs = document.getElementById('spe-ai-messages');
+        // 3. Cambio de pestañas (Solicitar / Reimpresión / Consultar Estatus)
+        function cambiarTabMembresia(tab) {
+            const tabs = {
+                solicitar: { btn: document.getElementById('cred-tab-solicitar'), panel: document.getElementById('cred-panel-solicitar') },
+                reimpresion: { btn: document.getElementById('cred-tab-reimpresion'), panel: document.getElementById('cred-panel-reimpresion') },
+                estatus: { btn: document.getElementById('cred-tab-estatus'), panel: document.getElementById('cred-panel-estatus') }
+            };
+            const destino = tabs[tab] ? tab : 'solicitar';
+            Object.keys(tabs).forEach((key) => {
+                const item = tabs[key];
+                if (!item.btn || !item.panel) return;
+                const activo = (key === destino);
+                item.btn.classList.toggle('active', activo);
+                item.btn.setAttribute('aria-selected', activo ? 'true' : 'false');
+                item.panel.classList.toggle('is-hidden', !activo);
+            });
 
-        // Formateador limpio de texto para respuestas amigables
-        function formatearTextoIA(texto) {
-            if (!texto) return '';
-            let html = texto
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
+            if (destino === 'estatus') {
+                const inp = document.getElementById('estatus-matricula-input');
+                if (inp) setTimeout(() => inp.focus(), 80);
+            } else if (destino === 'reimpresion') {
+                const inp = document.getElementById('reimp_matricula');
+                if (inp) setTimeout(() => inp.focus(), 80);
+            }
+        }
 
-            // Si hay un número impar de pares de asteriscos, se cierra automáticamente
-            let asteriscos = (html.match(/\*\*/g) || []).length;
-            if (asteriscos % 2 !== 0) {
-                html += '**';
+        document.addEventListener('DOMContentLoaded', () => {
+            const tieneConfReimp = Boolean(document.getElementById('reimpresion-confirmada-card'));
+            if (window.location.hash === '#reimpresion' || tieneConfReimp) {
+                cambiarTabMembresia('reimpresion');
+            } else if (window.location.hash === '#estatus') {
+                cambiarTabMembresia('estatus');
+            }
+        });
+
+        function irAConsultarMatricula(matricula) {
+            cambiarTabMembresia('estatus');
+            const inp = document.getElementById('estatus-matricula-input');
+            const form = document.getElementById('form-consultar-estatus');
+            if (inp) {
+                inp.value = (matricula || '').trim().replace(/\s+/g, '');
+                if (inp.value && form) {
+                    consultarEstatusMembresia({ preventDefault: function () {} });
+                }
+            }
+        }
+
+        // 4. Vista previa en vivo + detección de matrícula duplicada + compresión automática de fotos
+        (function () {
+            const nombreIn = document.getElementById('nombre');
+            const matIn = document.getElementById('matricula');
+            const prevName = document.getElementById('preview-card-name');
+            const prevMat = document.getElementById('preview-card-matricula');
+            const prevPhoto = document.getElementById('preview-card-photo');
+            const dupNotice = document.getElementById('matricula-dup-notice');
+            const dupText = document.getElementById('matricula-dup-text');
+
+            if (nombreIn && prevName) {
+                nombreIn.addEventListener('input', () => {
+                    const v = nombreIn.value.trim();
+                    prevName.textContent = v ? v.toUpperCase() : 'TU NOMBRE AQUÍ';
+                });
             }
 
-            // Convertir negritas (**texto**)
-            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-            // Separar por saltos de línea para estructurar listas
-            let lineas = html.split('\n');
-            let resultado = [];
-            let enLista = false;
-
-            lineas.forEach(linea => {
-                let limpia = linea.trim();
-                let matchLista = limpia.match(/^(\*|-|\d+\.)\s+(.+)/);
-
-                if (matchLista) {
-                    if (!enLista) {
-                        resultado.push('<ul>');
-                        enLista = true;
+            let dupTimer = null;
+            if (matIn && prevMat) {
+                matIn.addEventListener('input', () => {
+                    const v = matIn.value.trim().replace(/\s+/g, '');
+                    prevMat.textContent = v ? v : '------';
+                    if (dupNotice) dupNotice.classList.remove('visible');
+                    clearTimeout(dupTimer);
+                    if (v.length >= 4) {
+                        dupTimer = setTimeout(async () => {
+                            try {
+                                const res = await fetch(`/api/membresia/estatus?matricula=${encodeURIComponent(v)}`);
+                                if (!res.ok) return;
+                                const data = await res.json();
+                                if (data.encontrado && dupNotice && dupText) {
+                                    dupText.textContent = data.estado_tipo === 'socio_activo'
+                                        ? 'ℹ Esta matrícula ya tiene una Membresía SPE ACTIVA.'
+                                        : 'ℹ Esta matrícula ya tiene una solicitud registrada.';
+                                    dupNotice.classList.add('visible');
+                                }
+                            } catch (_) {}
+                        }, 500);
                     }
-                    resultado.push(`<li>${matchLista[2]}</li>`);
+                });
+            }
+
+            function formatBytes(bytes) {
+                if (bytes < 1024) return `${bytes} B`;
+                if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+                return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+            }
+
+            function comprimirImagenSiNecesario(file, maxDim, maxBytes) {
+                return new Promise((resolve) => {
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (ext === 'pdf' || !file.type.startsWith('image/')) {
+                        resolve({ file, optimizada: false, originalSize: file.size });
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onerror = () => resolve({ file, optimizada: false, originalSize: file.size });
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onerror = () => resolve({ file, optimizada: false, originalSize: file.size });
+                        img.onload = () => {
+                            const necesitaResize = img.width > maxDim || img.height > maxDim;
+                            const necesitaPeso = file.size > maxBytes;
+                            if (!necesitaResize && !necesitaPeso) {
+                                resolve({ file, optimizada: false, originalSize: file.size, dataUrl: ev.target.result });
+                                return;
+                            }
+                            let w = img.width;
+                            let h = img.height;
+                            if (necesitaResize) {
+                                if (w >= h) {
+                                    h = Math.round((h * maxDim) / w);
+                                    w = maxDim;
+                                } else {
+                                    w = Math.round((w * maxDim) / h);
+                                    h = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) {
+                                resolve({ file, optimizada: false, originalSize: file.size, dataUrl: ev.target.result });
+                                return;
+                            }
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            canvas.toBlob((blob) => {
+                                if (!blob || blob.size >= file.size) {
+                                    resolve({ file, optimizada: false, originalSize: file.size, dataUrl: ev.target.result });
+                                    return;
+                                }
+                                const baseName = file.name.replace(/\.[^.]+$/, '');
+                                const nuevoArchivo = new File([blob], `${baseName}.jpg`, {
+                                    type: 'image/jpeg',
+                                    lastModified: Date.now()
+                                });
+                                resolve({
+                                    file: nuevoArchivo,
+                                    optimizada: true,
+                                    originalSize: file.size,
+                                    dataUrl: canvas.toDataURL('image/jpeg', 0.85)
+                                });
+                            }, 'image/jpeg', 0.85);
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function configurarUploader(inputId, opts) {
+                const input = document.getElementById(inputId);
+                const zone = document.getElementById(`dropzone-${inputId}`);
+                const thumb = document.getElementById(`thumb-${inputId}`);
+                const title = document.getElementById(`title-${inputId}`);
+                const sub = document.getElementById(`sub-${inputId}`);
+                const errEl = document.getElementById(`err-${inputId}`);
+                if (!input || !zone || !thumb || !title || !sub || !errEl) return;
+
+                input.addEventListener('change', async () => {
+                    const file = input.files && input.files[0];
+                    errEl.style.display = 'none';
+                    errEl.textContent = '';
+                    zone.classList.remove('has-error', 'has-file');
+
+                    if (!file) {
+                        thumb.textContent = opts.defaultIcon;
+                        title.textContent = opts.defaultTitle;
+                        sub.textContent = opts.defaultSub;
+                        if (opts.syncCardPhoto && prevPhoto) prevPhoto.innerHTML = '<span>👤</span><span class="spe-card-photo-hint">Tu foto</span>';
+                        return;
+                    }
+
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (!opts.allowedExts.includes(ext)) {
+                        zone.classList.add('has-error');
+                        errEl.textContent = `Formato .${ext || '?'} no permitido. Usa ${opts.allowedLabel}.`;
+                        errEl.style.display = 'block';
+                        input.value = '';
+                        return;
+                    }
+                    if (ext === 'pdf' && file.size > 8 * 1024 * 1024) {
+                        zone.classList.add('has-error');
+                        errEl.textContent = 'El PDF supera el límite de 8 MB. Elige uno más ligero.';
+                        errEl.style.display = 'block';
+                        input.value = '';
+                        return;
+                    }
+                    if (file.size > 25 * 1024 * 1024) {
+                        zone.classList.add('has-error');
+                        errEl.textContent = 'La imagen es demasiado pesada (máx. 25 MB antes de optimizar).';
+                        errEl.style.display = 'block';
+                        input.value = '';
+                        return;
+                    }
+
+                    title.textContent = file.name;
+                    sub.textContent = 'Optimizando archivo...';
+
+                    const resultado = await comprimirImagenSiNecesario(file, 1600, 1.4 * 1024 * 1024);
+                    let archivoFinal = resultado.file;
+
+                    if (resultado.optimizada && typeof DataTransfer !== 'undefined') {
+                        try {
+                            const dt = new DataTransfer();
+                            dt.items.add(archivoFinal);
+                            input.files = dt.files;
+                        } catch (_) {}
+                    }
+
+                    if (archivoFinal.size > 8 * 1024 * 1024) {
+                        zone.classList.add('has-error');
+                        errEl.textContent = 'Incluso optimizado supera los 8 MB. Prueba con otra foto.';
+                        errEl.style.display = 'block';
+                        input.value = '';
+                        return;
+                    }
+
+                    zone.classList.add('has-file');
+                    title.textContent = archivoFinal.name;
+                    sub.textContent = resultado.optimizada
+                        ? `✓ Optimizada (${formatBytes(resultado.originalSize)} → ${formatBytes(archivoFinal.size)}) · Toca para cambiar`
+                        : `✓ Listo (${formatBytes(archivoFinal.size)}) · Toca para cambiar`;
+
+                    if (ext === 'pdf') {
+                        thumb.textContent = '📄';
+                    } else if (resultado.dataUrl) {
+                        thumb.innerHTML = '';
+                        const img = document.createElement('img');
+                        img.src = resultado.dataUrl;
+                        img.alt = 'Vista previa';
+                        thumb.appendChild(img);
+
+                        if (opts.syncCardPhoto && prevPhoto) {
+                            prevPhoto.innerHTML = '';
+                            const cImg = document.createElement('img');
+                            cImg.src = resultado.dataUrl;
+                            cImg.alt = 'Foto de socio';
+                            prevPhoto.appendChild(cImg);
+                        }
+                    }
+                });
+            }
+
+            configurarUploader('foto', {
+                defaultIcon: '📷',
+                defaultTitle: 'Toca para subir tu foto de rostro',
+                defaultSub: 'JPG o PNG · Se reflejará en la vista previa',
+                allowedExts: ['jpg', 'jpeg', 'png'],
+                allowedLabel: 'JPG o PNG',
+                syncCardPhoto: true
+            });
+
+            configurarUploader('credencial', {
+                defaultIcon: '🪪',
+                defaultTitle: 'Toca para subir tu credencial o comprobante',
+                defaultSub: 'Foto (JPG/PNG) o archivo PDF',
+                allowedExts: ['jpg', 'jpeg', 'png', 'pdf'],
+                allowedLabel: 'JPG, PNG o PDF',
+                syncCardPhoto: false
+            });
+
+            configurarUploader('foto_nueva', {
+                defaultIcon: '📷',
+                defaultTitle: 'Opcional: sube una foto nueva',
+                defaultSub: 'Déjalo vacío si deseas conservar tu foto anterior',
+                allowedExts: ['jpg', 'jpeg', 'png'],
+                allowedLabel: 'JPG o PNG',
+                syncCardPhoto: true
+            });
+
+            // Evitar doble envío en ambos formularios
+            const solForm = document.getElementById('cred-solicitud-form');
+            const submitBtn = document.getElementById('btn-submit-solicitud');
+            if (solForm && submitBtn) {
+                solForm.addEventListener('submit', () => {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'ENVIANDO SOLICITUD...';
+                    submitBtn.style.opacity = '0.75';
+                });
+            }
+            const reimpForm = document.getElementById('cred-reimpresion-form');
+            const reimpBtn = document.getElementById('btn-submit-reimpresion');
+            if (reimpForm && reimpBtn) {
+                reimpForm.addEventListener('submit', () => {
+                    reimpBtn.disabled = true;
+                    reimpBtn.textContent = 'ENVIANDO REIMPRESIÓN...';
+                    reimpBtn.style.opacity = '0.75';
+                });
+            }
+        })();
+
+        // 5. Consulta instantánea de estatus por matrícula
+        async function consultarEstatusMembresia(event) {
+            event.preventDefault();
+            const inp = document.getElementById('estatus-matricula-input');
+            const btn = document.getElementById('btn-check-status');
+            const box = document.getElementById('status-result-box');
+            const pill = document.getElementById('status-badge-pill');
+            const titleEl = document.getElementById('status-result-title');
+            const metaEl = document.getElementById('status-result-meta');
+            const msgEl = document.getElementById('status-result-msg');
+            const irSolBtn = document.getElementById('btn-ir-solicitar');
+            if (!inp || !box) return;
+
+            const matricula = inp.value.trim().replace(/\s+/g, '');
+            if (!matricula) return;
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Buscando...';
+            }
+
+            try {
+                const res = await fetch(`/api/membresia/estatus?matricula=${encodeURIComponent(matricula)}`);
+                const data = await res.json();
+
+                box.className = 'status-result-box visible';
+                if (irSolBtn) irSolBtn.style.display = 'none';
+
+                if (data.estado_tipo === 'socio_activo') {
+                    box.classList.add('st-activo');
+                    pill.textContent = `✓ MEMBRESÍA ${data.estatus || 'ACTIVA'}`;
+                    titleEl.textContent = data.nombre || 'Socio SPE';
+                    metaEl.textContent = `Matrícula: ${data.matricula} · ${data.carrera || 'UNACAR'} · Vigencia: ${data.vigencia || 'Vigente'}`;
+                    msgEl.textContent = data.mensaje || '';
+                } else if (data.estado_tipo === 'socio_inactivo') {
+                    box.classList.add('st-inactivo');
+                    pill.textContent = `✕ MEMBRESÍA ${data.estatus || 'INACTIVA'}`;
+                    titleEl.textContent = data.nombre || 'Socio SPE';
+                    metaEl.textContent = `Matrícula: ${data.matricula} · ${data.carrera || 'UNACAR'}`;
+                    msgEl.textContent = data.mensaje || '';
+                } else if (data.estado_tipo === 'solicitud') {
+                    box.classList.add('st-proceso');
+                    pill.textContent = `⏳ SOLICITUD: ${data.estatus || 'PENDIENTE'}`;
+                    titleEl.textContent = data.nombre || 'Solicitante SPE';
+                    metaEl.textContent = `Matrícula: ${data.matricula} · ${data.carrera || 'UNACAR'}${data.fecha_registro ? ' · Registrada: ' + data.fecha_registro : ''}`;
+                    msgEl.textContent = data.mensaje || '';
                 } else {
-                    if (enLista) {
-                        resultado.push('</ul>');
-                        enLista = false;
-                    }
-                    if (limpia.length > 0) {
-                        resultado.push(`<p style="margin-bottom: 6px;">${limpia}</p>`);
-                    }
+                    box.classList.add('st-vacio');
+                    pill.textContent = 'ℹ SIN REGISTRO';
+                    titleEl.textContent = `Matrícula ${matricula} no encontrada`;
+                    metaEl.textContent = '';
+                    msgEl.textContent = data.mensaje || 'No encontramos un registro con esa matrícula.';
+                    if (irSolBtn) irSolBtn.style.display = 'inline-block';
                 }
-            });
-
-            if (enLista) {
-                resultado.push('</ul>');
+            } catch (err) {
+                box.className = 'status-result-box visible st-inactivo';
+                pill.textContent = '⚠ ERROR';
+                titleEl.textContent = 'No se pudo consultar en este momento';
+                metaEl.textContent = '';
+                msgEl.textContent = 'Verifica tu conexión e intenta nuevamente.';
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Consultar →';
+                }
             }
-
-            return resultado.join('');
-        }
-
-        // Abrir / Cerrar ventana
-        if (speBtn && speBox && speClose) {
-            speBtn.addEventListener('click', () => {
-                const estaVisible = speBox.style.display === 'flex';
-                speBox.style.display = estaVisible ? 'none' : 'flex';
-                if (!estaVisible && speInput) speInput.focus();
-            });
-
-            speClose.addEventListener('click', () => {
-                speBox.style.display = 'none';
-            });
-        }
-
-        // Enviar pregunta
-        if (speForm && speInput && speMsgs) {
-            speForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const texto = speInput.value.trim();
-                if (!texto) return;
-
-                // 1. Mostrar mensaje del usuario
-                const userBubble = document.createElement('div');
-                userBubble.className = 'spe-ai-msg spe-ai-user';
-                userBubble.textContent = texto;
-                speMsgs.appendChild(userBubble);
-                speInput.value = '';
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                // 2. Mostrar indicador de espera
-                const botBubble = document.createElement('div');
-                botBubble.className = 'spe-ai-msg spe-ai-bot';
-                botBubble.textContent = 'Consultando...';
-                speMsgs.appendChild(botBubble);
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-
-                // 3. Consultar a Flask
-                try {
-                    const resp = await fetch('/api/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mensaje: texto })
-                    });
-                    const data = await resp.json();
-                    botBubble.innerHTML = formatearTextoIA(data.respuesta || 'No pude procesar la respuesta.');
-                } catch (err) {
-                    botBubble.textContent = 'Hubo un error de conexión con el servidor.';
-                }
-                speMsgs.scrollTop = speMsgs.scrollHeight;
-            });
         }
     </script>
+
+    {% include '_asistente_ia.html' %}
 
 </body>
 </html>
