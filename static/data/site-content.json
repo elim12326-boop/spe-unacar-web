@@ -1,0 +1,20 @@
+{
+  "texts": {},
+  "images": {},
+  "galleries": {},
+  "custom_activities": [],
+  "hidden_activities": [],
+  "links": {},
+  "custom_items": {
+    "equipo::team::vicepresidencia": [
+      {
+        "id": "tm_1797871002409",
+        "role": "OFFICER",
+        "name": "Elim",
+        "area": "Funciones dentro del equipo de trabajo",
+        "mail": "correo@mail.unacar.mx",
+        "photo": ""
+      }
+    ]
+  }
+}

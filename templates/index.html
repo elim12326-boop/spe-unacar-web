@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membresía SPE - Convenios y Beneficios UNACAR</title>
+    <link rel="icon" type="image/png" href="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <link rel="apple-touch-icon" href="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#051B36">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Membresía SPE UNACAR">
+    <meta property="og:title" content="Membresía SPE — Beneficios y Convenios Exclusivos UNACAR">
+    <meta property="og:description" content="Descubre descuentos y promociones locales exclusivos para estudiantes con tu Membresía SPE UNACAR.">
+    <meta property="og:image" content="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- Tipografías: Anton (Display), Space Mono (Metadatos) e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #ffffff; color: #000000; font-family: 'Inter', sans-serif; overflow-x: hidden; width: 100%; }
+
+        .mono-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #444444;
+        }
+
+        /* 1. SECCIÓN HERO (100vh) */
+        .hero-section {
+            min-height: 100vh;
+            width: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-image: linear-gradient(to right, #ffffff 38%, rgba(255, 255, 255, 0.75) 55%, rgba(255, 255, 255, 0) 80%), url("{{ url_for('static', filename='ferry.jpg') }}");
+            background-size: cover;
+            background-position: center right;
+            overflow: hidden;
+        }
+
+        /* Logo sobrepuesto - POSICIÓN EXACTA ORIGINAL PARA ESCRITORIO CON SOMBRA LIMPIA */
+        .hero-watermark-logo {
+            position: absolute;
+            left: 36%;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 480px;
+            width: 32vw;
+            height: auto;
+            z-index: 4;
+            opacity: 0.95;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+            transition: transform 0.2s ease;
+        }
+        .hero-watermark-logo:hover {
+            transform: translateY(-50%) scale(1.02);
+        }
+
+        /* Navegación Superior de Escritorio integrada sin franja blanca */
+        .navbar-overlay { 
+            padding: 20px 60px 14px 45px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            z-index: 20; 
+            background: transparent; 
+            position: relative; 
+        }
+        
+        /* Logo UNACAR a gran escala con nitidez original */
+        .hero-unacar-link {
+            display: inline-block;
+            text-decoration: none;
+        }
+        .hero-unacar-logo {
+            height: 155px;
+            width: auto;
+            max-height: 155px;
+            object-fit: contain;
+            display: block;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+            transition: transform 0.2s ease;
+        }
+        .hero-unacar-logo:hover {
+            transform: scale(1.02);
+        }
+
+        /* Contenedor móvil para el logo SPE (oculto en escritorio) */
+        .mobile-spe-logo-box {
+            display: none;
+        }
+
+        .nav-links { 
+            display: flex; 
+            gap: 28px; 
+            align-items: center; 
+        }
+        .nav-links a { 
+            text-decoration: none; 
+            font-family: 'Space Mono', monospace; 
+            font-size: 11px; 
+            font-weight: 700; 
+            color: #000000; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            transition: color 0.2s; 
+        }
+        .nav-links a:hover { 
+            color: #003366; 
+        }
+        .btn-card { 
+            background: #003366; 
+            color: #ffffff !important; 
+            padding: 10px 22px; 
+            border-radius: 0px; 
+            transition: background 0.2s; 
+            white-space: nowrap; 
+        }
+        .btn-card:hover { background: #002244; }
+
+        /* Fila de controles móvil (oculta en escritorio) */
+        .mobile-nav-controls {
+            display: none;
+        }
+
+        /* Botón de Menú Hamburguesa (oculto en desktop) */
+        .btn-hamburger {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            z-index: 30;
+        }
+        .btn-hamburger span {
+            display: block;
+            width: 26px;
+            height: 3px;
+            margin: 5px 0;
+            background-color: #003366;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        /* Contenido Central Hero */
+        .hero-content {
+            padding: 0 60px;
+            max-width: 650px;
+            z-index: 5;
+            margin-top: -20px;
+        }
+
+        .hero-tag-container { margin-bottom: 15px; }
+
+        .hero-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 6.2rem;
+            line-height: 0.88;
+            text-transform: uppercase;
+            color: #000000;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+        }
+        .hero-title .accent-blue { color: #003366; display: block; }
+
+        .hero-description {
+            font-size: 0.95rem;
+            color: #444444;
+            max-width: 440px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+
+        /* Botón CTA Principal */
+        .btn-cta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #003366;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 18px 24px;
+            border-radius: 0px;
+            width: 280px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.25);
+        }
+        .btn-cta:hover { background-color: #000000; transform: translateY(-2px); }
+        .btn-cta .arrow { font-size: 16px; font-weight: bold; }
+
+        .hero-footer-overlay {
+            padding: 20px 60px 45px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 7;
+        }
+
+        /* Separador Orgánico SVG */
+        .hero-wave-divider {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: auto;
+            line-height: 0;
+            z-index: 6;
+            pointer-events: none;
+        }
+        .hero-wave-divider svg {
+            position: relative;
+            display: block;
+            width: 100%;
+            height: 48px;
+        }
+
+        /* 2. SECCIÓN ¿CÓMO FUNCIONA? */
+        .how-section {
+            padding: 80px 60px 90px 60px;
+            background-color: #ffffff;
+            text-align: center;
+            border-top: none;
+            position: relative;
+            z-index: 5;
+        }
+        .how-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 3.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 60px;
+            color: #000000;
+        }
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .step-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .step-icon-wrapper {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: #f0f4f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            color: #003366;
+        }
+        .step-icon-wrapper svg {
+            width: 32px;
+            height: 32px;
+            stroke: #003366;
+        }
+        .step-card-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+            color: #000000;
+        }
+        .step-card-desc {
+            font-size: 0.9rem;
+            color: #555555;
+            line-height: 1.6;
+            max-width: 300px;
+        }
+
+        /* 3. SECCIÓN BANNER AZUL / CTA */
+        .cta-banner {
+            background-color: #003366;
+            color: #ffffff;
+            padding: 100px 40px;
+            text-align: center;
+            position: relative;
+        }
+        .cta-banner h2 {
+            font-family: 'Anton', sans-serif;
+            font-size: 3.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+        .cta-banner p {
+            font-size: 1.05rem;
+            max-width: 650px;
+            margin: 0 auto 35px auto;
+            line-height: 1.6;
+            color: #e0e8f0;
+        }
+        .btn-orange-cta {
+            display: inline-block;
+            background-color: #ff6600;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 18px 38px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(255, 102, 0, 0.35);
+            transition: all 0.25s ease;
+        }
+        .btn-orange-cta:hover {
+            background-color: #ff5500;
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(255, 102, 0, 0.55);
+        }
+
+        /* 4. FOOTER */
+        .footer {
+            background-color: #f4f4f4;
+            padding: 50px 60px;
+            border-top: 1px solid #000000;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        .footer-brand {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.4rem;
+            color: #000000;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .footer-copy {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: #666666;
+            max-width: 350px;
+            line-height: 1.5;
+        }
+        .footer-links-group {
+            display: flex;
+            gap: 60px;
+        }
+        .footer-links-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .footer-links-column a {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: #000000;
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .footer-links-column a:hover {
+            color: #003366;
+        }
+
+        /* BARRA INFERIOR FLOTANTE (OCULTA EN ESCRITORIO) */
+        .mobile-bottom-nav {
+            display: none;
+        }
+
+        /* ========================================================
+           AJUSTES RESPONSIVOS EXCLUSIVOS PARA MÓVILES (MAX-WIDTH: 768PX)
+           ======================================================== */
+        @media screen and (max-width: 768px) {
+            .navbar-overlay { 
+                position: fixed; 
+                top: 0; 
+                left: 0; 
+                width: 100%; 
+                padding: 10px 1.25rem 8px 1.25rem; 
+                display: flex; 
+                flex-direction: column; 
+                gap: 8px; 
+                background: rgba(255, 255, 255, 0.98); 
+                backdrop-filter: blur(8px); 
+                -webkit-backdrop-filter: blur(8px); 
+                border-bottom: 1px solid #e2e8f0; 
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); 
+                z-index: 100; 
+                transition: transform 0.3s ease; 
+            }
+            .navbar-overlay.header-hidden {
+                transform: translateY(-100%);
+            }
+
+            .mobile-logos-row {
+                display: flex;
+                width: 100%;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .hero-unacar-link {
+                display: flex;
+                align-items: center;
+            }
+            .hero-unacar-logo { 
+                height: 42px; 
+                max-height: 42px; 
+                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25)); 
+            }
+
+            .mobile-spe-logo-box {
+                display: flex;
+                align-items: center;
+            }
+            .mobile-spe-logo-img {
+                height: 38px;
+                width: auto;
+                object-fit: contain;
+                display: block;
+                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
+            }
+
+            .mobile-nav-controls {
+                display: flex;
+                width: 100%;
+                justify-content: space-between;
+                align-items: center;
+                border-top: 1px solid #f1f5f9;
+                padding-top: 6px;
+            }
+            .btn-hamburger {
+                display: block;
+                min-width: 44px;
+                min-height: 36px;
+                padding: 4px 6px;
+            }
+            .btn-hamburger span {
+                margin: 4px 0;
+            }
+            .mobile-get-card-direct {
+                display: inline-block;
+                background: #003366;
+                color: #ffffff;
+                text-decoration: none;
+                font-family: 'Space Mono', monospace;
+                font-size: 0.72rem;
+                font-weight: 700;
+                letter-spacing: 1px;
+                padding: 6px 14px;
+                border-radius: 4px;
+                white-space: nowrap;
+            }
+
+            .hero-watermark-logo {
+                display: none;
+            }
+
+            .nav-links {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background-color: #ffffff;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+                padding: 20px 1.25rem 24px 1.25rem;
+                gap: 16px;
+                border-bottom: 2px solid #003366;
+                z-index: 50;
+            }
+            .nav-links.active {
+                display: flex;
+            }
+            .nav-links a {
+                font-size: 0.85rem;
+                letter-spacing: 1px;
+                text-align: center;
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .btn-card {
+                min-height: 46px;
+                font-size: 0.8rem;
+                text-align: center;
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .btn-cta:hover,
+            .btn-orange-cta:hover,
+            .btn-card:hover,
+            .mobile-get-card-direct:hover {
+                transform: none;
+            }
+            .btn-cta:active,
+            .btn-orange-cta:active,
+            .btn-card:active,
+            .mobile-get-card-direct:active {
+                transform: scale(0.97);
+            }
+
+            .hero-section {
+                min-height: auto;
+                padding-top: 105px;
+                background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.88) 60%, rgba(255, 255, 255, 0.98) 100%), url("{{ url_for('static', filename='ferry.jpg') }}");
+                background-position: center;
+            }
+            .hero-content {
+                padding: 24px 1.25rem 20px 1.25rem;
+                margin-top: 0;
+                max-width: 100%;
+                animation: mobileFadeIn 0.5s ease-out;
+            }
+            .hero-title { 
+                font-size: clamp(2.3rem, 9.5vw, 3.4rem);
+                line-height: 0.98;
+                margin-bottom: 16px;
+                word-wrap: break-word;
+            }
+            .hero-description {
+                font-size: 0.92rem;
+                line-height: 1.55;
+                max-width: 100%;
+                margin-bottom: 24px;
+                color: #222222;
+            }
+            .btn-cta {
+                width: 100%;
+                min-height: 50px;
+                padding: 14px 20px;
+                justify-content: center;
+                gap: 12px;
+            }
+            .hero-footer-overlay {
+                padding: 16px 1.25rem 24px 1.25rem;
+                justify-content: center;
+                text-align: center;
+            }
+            .hero-wave-divider {
+                display: none;
+            }
+
+            .how-section {
+                padding: 44px 1.25rem;
+                margin-top: 0;
+            }
+            .how-title {
+                font-size: clamp(1.9rem, 7vw, 2.4rem);
+                margin-bottom: 26px;
+            }
+            .steps-grid { 
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .step-card {
+                padding: 24px 16px;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 22px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+                animation: mobileFadeIn 0.6s ease-out;
+            }
+            .step-icon-wrapper {
+                background-color: #ffffff;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+                margin-bottom: 16px;
+            }
+            .step-card-title {
+                font-size: 1.35rem;
+                margin-bottom: 6px;
+            }
+
+            .cta-banner {
+                padding: 48px 1.25rem;
+                border-radius: 22px;
+                margin: 0 1.25rem 30px 1.25rem;
+            }
+            .cta-banner h2 {
+                font-size: clamp(2rem, 8vw, 2.7rem);
+                margin-bottom: 12px;
+                line-height: 1.1;
+            }
+            .cta-banner p {
+                font-size: 0.92rem;
+                margin-bottom: 22px;
+            }
+            .btn-orange-cta {
+                width: 100%;
+                min-height: 48px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 14px 22px;
+                font-size: 0.76rem;
+            }
+            .footer { 
+                flex-direction: column; 
+                padding: 30px 1.25rem 80px 1.25rem; 
+                gap: 24px; 
+            }
+            .footer-links-group {
+                gap: 32px;
+            }
+
+            .mobile-bottom-nav {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 56px;
+                background: #ffffff;
+                border-top: 1px solid #e2e8f0;
+                box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+                z-index: 100;
+                justify-content: space-around;
+                align-items: center;
+            }
+            .mobile-bottom-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-decoration: none;
+                color: #555555;
+                font-family: 'Space Mono', monospace;
+                font-size: 9px;
+                letter-spacing: 0.5px;
+                flex: 1;
+                height: 100%;
+                gap: 3px;
+                transition: color 0.15s;
+            }
+            .mobile-bottom-item svg {
+                width: 20px;
+                height: 20px;
+                stroke: currentColor;
+            }
+            .mobile-bottom-item.active,
+            .mobile-bottom-item:active {
+                color: #003366;
+                font-weight: 700;
+            }
+
+            @keyframes mobileFadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(5px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+        }
+
+        /* ====== MEJORAS INICIO (BUSCADOR HERO, CATEGORÍAS, DESTACADOS Y PORTAL COMERCIOS) ====== */
+        .hero-search-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 450px;
+            width: 100%;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 5px 6px 5px 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 20px rgba(0, 31, 63, 0.1);
+        }
+        .hero-search-form:focus-within {
+            border-color: #003366;
+        }
+        .hero-search-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            color: #0f172a;
+            background: transparent;
+        }
+        .hero-search-btn {
+            background: #003366;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            padding: 10px 16px;
+            min-height: 40px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+        .hero-search-btn:hover { background: #002244; }
+
+        .hero-cta-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-cta-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #ffffff;
+            color: #003366;
+            border: 2px solid #003366;
+            padding: 13px 22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .btn-cta-secondary:hover {
+            background: #003366;
+            color: #ffffff;
+        }
+
+        /* SECCIÓN COMERCIOS DESTACADOS + CATEGORÍAS */
+        .featured-section {
+            padding: 58px 20px 18px 20px;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+        .featured-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .featured-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: #003366;
+            margin-bottom: 4px;
+        }
+        .featured-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.3rem;
+            text-transform: uppercase;
+            color: #000000;
+            line-height: 1.05;
+        }
+        .featured-all-link {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #003366;
+            text-decoration: none;
+            border-bottom: 2px solid #003366;
+            padding-bottom: 2px;
+        }
+        .featured-all-link:hover { opacity: 0.75; }
+
+        .home-cats-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+        .home-cat-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.16s ease;
+        }
+        .home-cat-chip:hover {
+            background: #003366;
+            border-color: #003366;
+            color: #ffffff;
+        }
+
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .featured-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .featured-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 26px rgba(0, 51, 102, 0.12);
+        }
+        .featured-card-media {
+            position: relative;
+            height: 168px;
+            background: #002244;
+            overflow: hidden;
+        }
+        .featured-card-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .featured-discount-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #003366;
+            color: #ffffff;
+            font-family: 'Anton', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            padding: 4px 11px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+        .featured-rating-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fde047;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+        .featured-card-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+        .featured-card-cat {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0a4d8c;
+        }
+        .featured-card-name {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.35rem;
+            text-transform: uppercase;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+        .featured-card-addr {
+            font-size: 0.82rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .featured-card-cta {
+            margin-top: auto;
+            padding-top: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #003366;
+            text-transform: uppercase;
+        }
+
+        /* SECCIÓN PARA COMERCIOS + PORTAL */
+        .merchant-invite-section {
+            max-width: 1140px;
+            margin: 10px auto 55px auto;
+            padding: 0 20px;
+        }
+        .merchant-invite-box {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 18px;
+            padding: 26px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .merchant-invite-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.65rem;
+            text-transform: uppercase;
+            color: #003366;
+            margin-bottom: 4px;
+        }
+        .merchant-invite-desc {
+            font-size: 0.88rem;
+            color: #475569;
+            max-width: 580px;
+            line-height: 1.5;
+        }
+        .btn-merchant-portal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #003366;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 12px 20px;
+            min-height: 46px;
+            border-radius: 10px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+        .btn-merchant-portal:hover { background: #002244; }
+
+        .cta-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-cta-ghost {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 13px 22px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            color: #ffffff;
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .btn-cta-ghost:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        @media (max-width: 768px) {
+            .hero-search-form { max-width: 100%; }
+            .hero-search-input { font-size: 16px; }
+            .hero-cta-row { flex-direction: column; align-items: stretch; }
+            .hero-cta-row .btn-cta,
+            .hero-cta-row .btn-cta-secondary { width: 100%; text-align: center; justify-content: center; }
+
+            .featured-section { padding: 34px 16px 8px 16px; }
+            .featured-title { font-size: 1.85rem; }
+            .home-cats-bar {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 6px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .home-cats-bar::-webkit-scrollbar { display: none; }
+            .home-cat-chip { flex: 0 0 auto; }
+
+            .featured-grid {
+                display: flex;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                gap: 14px;
+                padding-bottom: 10px;
+                -webkit-overflow-scrolling: touch;
+            }
+            .featured-card {
+                flex: 0 0 262px;
+                width: 262px;
+                scroll-snap-align: start;
+            }
+            .merchant-invite-section { padding: 0 16px; margin-bottom: 36px; }
+            .merchant-invite-box { padding: 20px 16px; }
+            .btn-merchant-portal { width: 100%; }
+            .cta-actions-row { flex-direction: column; }
+            .cta-actions-row a { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. SECCIÓN HERO -->
+    <section class="hero-section">
+        
+        <!-- LOGO WATERMARK CENTRAL CON ENLACE OFICIAL A SPE (ESCRITORIO) -->
+        <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" title="Visitar Society of Petroleum Engineers (SPE) Oficial">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE" class="hero-watermark-logo">
+        </a>
+
+        <nav class="navbar-overlay" id="navbar-overlay">
+            
+            <!-- FILA 1: LOGOS INSTITUCIONALES CON ENLACES OFICIALES -->
+            <div class="mobile-logos-row">
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer" class="hero-unacar-link" title="Visitar Universidad Autónoma del Carmen (UNACAR) Oficial">
+                    <img src="{{ url_for('static', filename='unacar.png') }}" alt="Logo UNACAR" class="hero-unacar-logo">
+                </a>
+                
+                <div class="mobile-spe-logo-box">
+                    <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" title="Visitar Society of Petroleum Engineers (SPE) Oficial">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE" class="mobile-spe-logo-img">
+                    </a>
+                </div>
+            </div>
+
+            <!-- FILA 2: CONTROLES MÓVILES (HAMBURGUESA + GET CARD DIRECTO) -->
+            <div class="mobile-nav-controls">
+                <button class="btn-hamburger" id="hamburger-btn" aria-label="Abrir menú de navegación">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <a href="/credencial" class="mobile-get-card-direct">MEMBRESÍA</a>
+            </div>
+
+            <!-- Menú de Enlaces con Accesos Oficiales a UNACAR y SPE -->
+            <div class="nav-links" id="nav-links">
+                <a href="/">← Portal SPE</a>
+                <a href="/convenios" style="color: #003366; text-decoration: underline; text-underline-offset: 4px;">Convenios</a>
+                <a href="/directorio">Directorio</a>
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
+                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer">SPE</a>
+                <a href="/credencial" class="btn-card">Membresía</a>
+            </div>
+        </nav>
+
+        <div class="hero-content">
+            <div class="hero-tag-container">
+                <span class="mono-text">MEMBRESÍA SPE // BENEFICIOS EXCLUSIVOS UNACAR</span>
+            </div>
+
+            <h1 class="hero-title">
+                AHORRA EN
+                <span class="accent-blue">GRANDE.</span>
+            </h1>
+
+            <p class="hero-description">
+                Beneficios directos y descuentos locales diseñados para estudiantes UNACAR. Presenta tu Membresía SPE oficial y activa tus promociones al instante.
+            </p>
+
+            <form action="/directorio" method="GET" class="hero-search-form" role="search" aria-label="Buscar comercios con descuento SPE">
+                <input type="search" name="q" class="hero-search-input" placeholder="¿Qué buscas hoy? Ej. celulares, uñas, café...">
+                <button type="submit" class="hero-search-btn">Buscar</button>
+            </form>
+
+            <div class="hero-cta-row">
+                <a href="/directorio" class="btn-cta">
+                    EXPLORAR DIRECTORIO <span class="arrow">↗</span>
+                </a>
+                <a href="/credencial" class="btn-cta-secondary">
+                    OBTENER MEMBRESÍA
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-footer-overlay">
+            <span class="mono-text">SPE STUDENT CHAPTER // CIUDAD DEL CARMEN</span>
+        </div>
+
+        <!-- Separador SVG -->
+        <div class="hero-wave-divider">
+            <svg viewBox="0 0 1440 60" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0,0 C320,50 640,60 960,30 C1200,8 1360,35 1440,55 L1440,60 L0,60 Z" fill="#ffffff"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- 1.5 COMERCIOS DESTACADOS + CATEGORÍAS EN VIVO -->
+    {% if locales_destacados and locales_destacados|length > 0 %}
+    <section class="featured-section" aria-label="Comercios destacados">
+        <div class="featured-head">
+            <div>
+                <div class="featured-eyebrow">CONVENIOS ACTIVOS EN CIUDAD DEL CARMEN</div>
+                <h2 class="featured-title">Comercios Destacados</h2>
+            </div>
+            <a href="/directorio" class="featured-all-link">Ver todo el directorio →</a>
+        </div>
+
+        {% if categorias_home and categorias_home|length > 0 %}
+        <div class="home-cats-bar" aria-label="Explorar por categoría">
+            <a href="/directorio" class="home-cat-chip">✨ Todas</a>
+            {% for cat in categorias_home %}
+            <a href="{{ url_for('directorio', categoria=cat) }}" class="home-cat-chip">🏷️ {{ cat }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="featured-grid">
+            {% for loc in locales_destacados %}
+            {% set img_card = loc['foto_portada'] or loc['foto'] or loc['foto_perfil'] %}
+            <a href="{{ url_for('perfil', local_id=loc['id']) }}" class="featured-card">
+                <div class="featured-card-media">
+                    {% if img_card %}
+                    <img src="{{ url_for('static', filename='fotos/' + img_card) }}" alt="{{ loc['nombre'] }}" loading="lazy">
+                    {% else %}
+                    <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-family:'Space Mono',monospace; font-size:0.75rem;">MEMBRESÍA SPE</div>
+                    {% endif %}
+                    {% if loc['descuento'] %}
+                    <span class="featured-discount-badge">{{ loc['descuento'] }}</span>
+                    {% endif %}
+                    {% if loc['total_resenas'] and loc['total_resenas'] > 0 %}
+                    <span class="featured-rating-badge">★ {{ loc['promedio_cal'] }} ({{ loc['total_resenas'] }})</span>
+                    {% endif %}
+                </div>
+                <div class="featured-card-body">
+                    <span class="featured-card-cat">{{ loc['categoria'] or 'Comercio aliado' }}</span>
+                    <h3 class="featured-card-name">{{ loc['nombre'] }}</h3>
+                    {% if loc['direccion'] %}
+                    <div class="featured-card-addr">📍 {{ loc['direccion'] }}</div>
+                    {% endif %}
+                    <span class="featured-card-cta">Ver beneficio →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 2. SECCIÓN ¿CÓMO FUNCIONA? -->
+    <section class="how-section">
+        <h2 class="how-title">¿Cómo funciona?</h2>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-icon-wrapper">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="9" x2="10" y2="9"/><line x1="6" y1="13" x2="14" y2="13"/><circle cx="17" cy="9" r="1.5"/></svg>
+                </div>
+                <h3 class="step-card-title">1. Solicita tu Membresía</h3>
+                <p class="step-card-desc">Regístrate en línea con tus datos escolares y fotografía para tramitar tu Membresía SPE oficial.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-icon-wrapper">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <h3 class="step-card-title">2. Visita comercios</h3>
+                <p class="step-card-desc">Explora el directorio por categoría o pregúntale al asistente IA qué descuentos hay disponibles.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-icon-wrapper">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 0.6-3.8 1.5C14.2 5.6 12.9 5 11.5 5 8.5 5 6 7.5 6 10.5c0 1.2 0.4 2.3 1.1 3.2L5 18h4l1.5-2h3l1.5 2h4l-2.1-4.2c0.7-0.9 1.1-2 1.1-3.3 0-3-2.5-5.5-5.5-5.5z"/><circle cx="10" cy="9" r="1"/></svg>
+                </div>
+                <h3 class="step-card-title">3. Ahorra al instante</h3>
+                <p class="step-card-desc">Muestra tu Membresía SPE física vigente al pagar y recibe el descuento directamente en tu cuenta.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2.5 BLOQUE PARA COMERCIOS AFILIADOS -->
+    <section class="merchant-invite-section">
+        <div class="merchant-invite-box">
+            <div>
+                <h3 class="merchant-invite-title">¿Eres un comercio aliado SPE?</h3>
+                <p class="merchant-invite-desc">
+                    Actualiza tus promociones, horarios, fotos, revisa las visitas a tu perfil y responde las opiniones de los estudiantes desde tu panel exclusivo.
+                </p>
+            </div>
+            <a href="{{ url_for('comercio_login') }}" class="btn-merchant-portal">
+                🏪 Portal de Comercios →
+            </a>
+        </div>
+    </section>
+
+    <!-- 3. BANNER CTA AZUL -->
+    <section class="cta-banner">
+        <h2>Comienza a ahorrar hoy.</h2>
+        <p>Únete a la comunidad estudiantil UNACAR que ya disfruta de beneficios exclusivos en comercios locales con su Membresía SPE.</p>
+        <div class="cta-actions-row">
+            <a href="/credencial" class="btn-orange-cta">Solicitar mi Membresía SPE</a>
+            <a href="/credencial#estatus" class="btn-cta-ghost">🔍 Consultar mi estatus</a>
+        </div>
+    </section>
+
+    <!-- 4. FOOTER -->
+    <footer class="footer">
+        <div>
+            <div class="footer-brand">Membresía SPE · UNACAR</div>
+            <p class="footer-copy">© 2026 SPE Student Chapter UNACAR. Beneficios exclusivos para la comunidad estudiantil.</p>
+        </div>
+        <div class="footer-links-group">
+            <div class="footer-links-column">
+                <a href="/directorio">Directorio</a>
+                <a href="/credencial">Solicitar Membresía</a>
+                <a href="/credencial#estatus">Consultar Estatus</a>
+                <a href="{{ url_for('comercio_login') }}">Portal de Comercios</a>
+            </div>
+            <div class="footer-links-column">
+                <a href="/aviso-privacidad">Aviso de Privacidad</a>
+                <a href="/terminos">Términos y Condiciones</a>
+                <a href="/cookies">Política de Cookies</a>
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer">UNACAR</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 5. BARRA DE NAVEGACIÓN FLOTANTE INFERIOR (SÓLO CELULARES) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>PORTAL SPE</span>
+        </a>
+        <a href="/convenios" class="mobile-bottom-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            <span>CONVENIOS</span>
+        </a>
+        <a href="/directorio" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            <span>DIRECTORIO</span>
+        </a>
+        <a href="/credencial" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2" stroke-width="2"/><line x1="7" y1="8" x2="17" y2="8" stroke-width="2"/><line x1="7" y1="12" x2="13" y2="12" stroke-width="2"/></svg>
+            <span>MEMBRESÍA</span>
+        </a>
+    </nav>
+
+    <!-- SCRIPTS EXCLUSIVOS MÓVILES -->
+    <script>
+        const hamburgerBtn = document.getElementById('hamburger-btn');
+        const navLinks = document.getElementById('nav-links');
+
+        if (hamburgerBtn && navLinks) {
+            hamburgerBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+            });
+            document.addEventListener('click', (e) => {
+                if (!hamburgerBtn.contains(e.target) && !navLinks.contains(e.target)) {
+                    navLinks.classList.remove('active');
+                }
+            });
+        }
+
+        let lastScrollY = window.scrollY;
+        const navbar = document.getElementById('navbar-overlay');
+
+        window.addEventListener('scroll', () => {
+            if (window.innerWidth <= 768 && navbar) {
+                const currentScrollY = window.scrollY;
+                if (currentScrollY > lastScrollY && currentScrollY > 70) {
+                    navbar.classList.add('header-hidden');
+                    if (navLinks) navLinks.classList.remove('active');
+                } else {
+                    navbar.classList.remove('header-hidden');
+                }
+                lastScrollY = currentScrollY;
+            }
+        }, { passive: true });
+    </script>
+
+    {% include '_asistente_ia.html' %}
+    {% include '_legal_banner.html' %}
+
+</body>
+</html>

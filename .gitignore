@@ -1,0 +1,16 @@
+# Credenciales privadas, bases de datos y archivos de usuarios (NUNCA subir a GitHub)
+.env
+private/
+Respaldos_SPE/
+spe_database.db
+*.db
+*.sqlite*
+!seed/spe_seed.db
+/uploads/
+static/fotos/uploads/1797856688_bed550cb_WhatsApp_Image_2026-12-02_at_16_22_13_2.jpg
+EXCEL/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+Thumbs.db

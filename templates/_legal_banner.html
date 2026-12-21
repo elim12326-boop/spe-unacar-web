@@ -1,0 +1,84 @@
+<!-- AVISO DISCRETO DE COOKIES TÉCNICAS (MEMBRESÍA SPE) -->
+<style>
+    .spe-cookie-banner {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        max-width: 420px;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+        z-index: 9990;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+    .spe-cookie-banner.visible { display: flex; }
+    .spe-cookie-banner a {
+        color: #93c5fd;
+        text-decoration: underline;
+        font-weight: 600;
+    }
+    .spe-cookie-btn {
+        background: #003366;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 8px;
+        padding: 8px 13px;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .spe-cookie-btn:hover { background: #0a4d8c; }
+    @media (max-width: 768px) {
+        .spe-cookie-banner {
+            left: 10px;
+            right: 10px;
+            bottom: 66px;
+            max-width: none;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .spe-cookie-btn { width: 100%; text-align: center; }
+    }
+</style>
+
+<div id="spe-cookie-banner" class="spe-cookie-banner" role="dialog" aria-label="Aviso de cookies">
+    <div>
+        🍪 Usamos únicamente cookies técnicas esenciales para el funcionamiento y seguridad de <strong>Membresía SPE</strong>.
+        Consulta nuestra <a href="/cookies">Política de Cookies</a> y <a href="/aviso-privacidad">Aviso de Privacidad</a>.
+    </div>
+    <button type="button" id="spe-cookie-accept" class="spe-cookie-btn">Entendido</button>
+</div>
+
+<script>
+    (function () {
+        const KEY = 'spe_cookies_ack_2026';
+        const banner = document.getElementById('spe-cookie-banner');
+        const btn = document.getElementById('spe-cookie-accept');
+        if (!banner || !btn) return;
+        try {
+            if (!localStorage.getItem(KEY)) {
+                banner.classList.add('visible');
+            }
+            btn.addEventListener('click', () => {
+                localStorage.setItem(KEY, '1');
+                banner.classList.remove('visible');
+            });
+        } catch (_) {
+            banner.classList.remove('visible');
+        }
+    })();
+</script>

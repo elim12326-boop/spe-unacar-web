@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directorio de Comercios - SPE UNACAR</title>
+    <link rel="icon" type="image/png" href="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <link rel="apple-touch-icon" href="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#051B36">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Membresía SPE UNACAR">
+    <meta property="og:title" content="Directorio de Comercios Afiliados | SPE UNACAR">
+    <meta property="og:description" content="Explora todos los establecimientos con convenios y descuentos vigentes para la comunidad SPE UNACAR.">
+    <meta property="og:image" content="/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png">
+    <meta name="twitter:card" content="summary_large_image">
+    
+    <!-- FUENTES ORIGINALES -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background-color: #f1f5f9; 
+            color: #000000; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden; 
+            width: 100%;
+        }
+
+        /* CABECERA CONTINUA EN AZUL INSTITUCIONAL */
+        .unified-header {
+            background-color: #003366;
+            color: #ffffff;
+            width: 100%;
+            border-bottom: 2px solid #002244;
+            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.15);
+            position: relative;
+        }
+
+        /* NAVBAR SUPERIOR COMPACTO */
+        .navbar {
+            padding: 14px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        /* RECUADRO MÁS BLANCO DETRÁS DE LOS LOGOS PARA CONTRASTE PERFECTO */
+        .header-logos {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 8px 18px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        }
+        .header-logo-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: transform 0.2s ease;
+        }
+        .header-logo-link:hover {
+            transform: scale(1.03);
+        }
+        .header-logo-img {
+            height: 80px;
+            width: auto;
+            max-height: 80px;
+            object-fit: contain;
+            display: block;
+        }
+        .header-logo-divider {
+            height: 50px;
+            width: 1.5px;
+            background-color: #cbd5e1;
+        }
+        
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+        .nav-link {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: color 0.2s ease;
+        }
+        .nav-link:hover { 
+            color: #d0e4ff; 
+        }
+        .nav-link.active-link {
+            color: #ffffff;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+        
+        /* BOTÓN GET CARD ORIGINAL */
+        .btn-get-card {
+            background-color: #002244;
+            color: #ffffff;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 10px 24px;
+            border-radius: 0;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            display: inline-block;
+            transition: background 0.2s ease, transform 0.1s ease;
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+        }
+        .btn-get-card:hover { 
+            background-color: #001122; 
+            border-color: #ffffff;
+        }
+
+        /* Botón Hamburguesa (oculto en desktop) */
+        .btn-hamburger {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            z-index: 30;
+        }
+        .btn-hamburger span {
+            display: block;
+            width: 26px;
+            height: 3px;
+            margin: 5px 0;
+            background-color: #ffffff;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        /* FRANJA PRINCIPAL DE TÍTULO */
+        .page-header-grid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 20px 35px 20px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .sub-header-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            color: #d0e4ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 0 0 8px 0;
+            padding: 0;
+            line-height: 1;
+        }
+        .header-title {
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(2.3rem, 6vw, 4rem);
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin: 0;
+            padding: 0;
+            line-height: 1.1;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        /* LAYOUT PRINCIPAL */
+        .main-layout {
+            display: flex;
+            gap: 40px;
+            padding: 35px 60px 60px 60px;
+            align-items: flex-start;
+        }
+
+        /* BOTÓN TOGGLE FILTROS MÓVIL (oculto en desktop) */
+        .btn-toggle-filters {
+            display: none;
+            width: 100%;
+            background-color: #ffffff;
+            color: #003366;
+            border: 1.5px solid #003366;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        /* PANEL LATERAL DE FILTROS */
+        .sidebar-filters {
+            width: 260px;
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 25px;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .filter-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.8rem;
+            color: #003366;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+        }
+        .filter-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .filter-item a {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #000000;
+            text-decoration: none;
+            text-transform: uppercase;
+            display: block;
+            transition: color 0.2s;
+        }
+        .filter-item a:hover, .filter-item.active a {
+            color: #003366;
+            text-decoration: underline;
+        }
+
+        /* ÁREA DE CONTENIDO DERECHA */
+        .content-area {
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        /* BARRA SUPERIOR: BUSCADOR + CONTADOR */
+        .top-bar-tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .search-form {
+            display: flex;
+            flex: 1;
+            max-width: 500px;
+            width: 100%;
+        }
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1.5px solid #000000;
+            border-right: none;
+            border-radius: 6px 0 0 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            background: #ffffff;
+            min-width: 0;
+        }
+        .btn-search {
+            background: #003366;
+            color: #ffffff;
+            border: 1.5px solid #003366;
+            border-radius: 0 6px 6px 0;
+            padding: 0 22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .btn-search:hover { background: #002244; border-color: #002244; }
+
+        .counter-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #000000;
+            letter-spacing: 0.5px;
+        }
+
+        /* GRID DE LOCALES */
+        .directory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 28px;
+            align-items: stretch;
+        }
+
+        /* TARJETA EN BLANCO PURO CON RELIEVE Y BORDE SUTIL */
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            transition: transform 0.2s ease, box-shadow 0.3s ease;
+            height: 100%;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* FOTO DE PORTADA CON ZOOM SCALE-105 AL HOVER */
+        .card-header-img {
+            position: relative;
+            width: 100%;
+            height: 170px;
+            background-color: #f0f0f0;
+            border-top-left-radius: 17px;
+            border-top-right-radius: 17px;
+            overflow: hidden;
+        }
+        .card-header-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+        .card:hover .card-header-img img {
+            transform: scale(1.05);
+        }
+
+        /* BADGE DE DESCUENTO DESTACADO */
+        .discount-tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: #003366;
+            color: #ffffff;
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            z-index: 2;
+        }
+
+        /* BADGE DE NUEVO CONVENIO */
+        .badge-new-convenio {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            color: #ffffff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 2;
+            letter-spacing: 0.5px;
+        }
+
+        /* LOGO FLOTANTE COMO CÍRCULO COMPLETO CON RELIEVE Y BORDE GRUESO */
+        .card-avatar-badge {
+            position: absolute;
+            top: 135px;
+            left: 20px;
+            width: 70px;
+            height: 70px;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 4px solid #ffffff;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            z-index: 10;
+        }
+        .card-avatar-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .card-avatar-placeholder {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #003366;
+        }
+
+        /* CUERPO DE LA TARJETA */
+        .card-body {
+            padding: 44px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            justify-content: space-between;
+            background: #ffffff;
+            border-bottom-left-radius: 17px;
+            border-bottom-right-radius: 17px;
+        }
+
+        .badge-cat {
+            display: inline-block;
+            align-self: flex-start;
+            border: 1px solid #003366;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            background: #e8f0fe;
+            color: #003366;
+        }
+
+        .card-title {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.6rem;
+            text-transform: uppercase;
+            line-height: 1.1;
+            margin-bottom: 6px;
+        }
+
+        .card-location {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            color: #555555;
+            margin-bottom: 10px;
+        }
+
+        /* RECORTE A 2 LÍNEAS */
+        .card-desc {
+            font-size: 0.85rem;
+            color: #333333;
+            margin-bottom: 20px;
+            line-height: 1.4em;
+            height: 2.8em;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* BOTÓN ANCLADO AL FONDO */
+        .btn-card {
+            display: block;
+            text-align: center;
+            background: #003366;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: none;
+            transition: background 0.2s;
+            margin-top: auto;
+        }
+        .btn-card:hover { background: #002244; }
+
+        /* SKELETON LOADER */
+        .skeleton-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 28px;
+            margin-bottom: 20px;
+        }
+        .skeleton-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            background: #ffffff;
+            overflow: hidden;
+            position: relative;
+            height: 380px;
+        }
+        .skeleton-shimmer {
+            animation: skeleton-pulse 1.5s infinite ease-in-out;
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+        }
+        @keyframes skeleton-pulse {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .skeleton-img {
+            width: 100%;
+            height: 170px;
+        }
+        .skeleton-avatar {
+            position: absolute;
+            top: 135px;
+            left: 20px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid #ffffff;
+            z-index: 10;
+        }
+        .skeleton-body {
+            padding: 44px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .skeleton-line {
+            height: 12px;
+            border-radius: 6px;
+        }
+        .skeleton-line.w-40 { width: 40%; }
+        .skeleton-line.w-70 { width: 70%; height: 20px; }
+        .skeleton-line.w-90 { width: 90%; }
+        .skeleton-btn {
+            height: 38px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        /* BOTÓN FLOTANTE "VOLVER ARRIBA" */
+        .btn-scroll-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: #003366;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.2s ease;
+        }
+        .btn-scroll-top.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .btn-scroll-top:hover {
+            transform: translateY(-3px);
+            background-color: #002244;
+        }
+
+        /* BARRA INFERIOR FLOTANTE (OCULTA EN ESCRITORIO) */
+        .mobile-bottom-nav {
+            display: none;
+        }
+
+        /* ========================================================
+           AJUSTES RESPONSIVOS EXCLUSIVOS PARA MÓVILES (MAX-WIDTH: 768PX)
+           ======================================================== */
+        @media screen and (max-width: 768px) {
+            /* 1. SMART STICKY HEADER MÓVIL */
+            .unified-header {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                z-index: 100;
+                transition: transform 0.3s ease;
+                box-shadow: 0 4px 15px rgba(0, 51, 102, 0.2);
+            }
+            .unified-header.header-hidden {
+                transform: translateY(-100%);
+            }
+
+            .navbar { 
+                padding: 10px 1.25rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            /* RECUADRO MÁS BLANCO EN MÓVIL */
+            .header-logos {
+                gap: 10px;
+                padding: 5px 12px;
+                border-radius: 10px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+            }
+            .header-logo-img { 
+                height: 38px; 
+                max-height: 38px; 
+            }
+            .header-logo-divider { 
+                height: 24px; 
+                background-color: #cbd5e1;
+            }
+
+            .btn-hamburger {
+                display: block;
+                min-width: 44px;
+                min-height: 44px;
+            }
+
+            .nav-menu {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background-color: #003366;
+                padding: 18px 1.25rem 24px 1.25rem;
+                gap: 16px;
+                border-top: 1px solid rgba(255, 255, 255, 0.15);
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+                z-index: 50;
+            }
+            .nav-menu.active {
+                display: flex;
+            }
+            .nav-link {
+                font-size: 0.82rem;
+                text-align: center;
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .btn-get-card {
+                width: 100%;
+                min-height: 46px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+            }
+
+            /* FRANJA DE TÍTULO MÓVIL CON CLAMP */
+            .page-header-grid {
+                padding: 12px 1.25rem 18px 1.25rem;
+            }
+            .sub-header-title {
+                font-size: 0.7rem;
+                letter-spacing: 1.5px;
+                margin-bottom: 4px;
+            }
+            .header-title {
+                font-size: clamp(1.8rem, 6.8vw, 2.6rem);
+                line-height: 1.05;
+            }
+
+            /* 2. LAYOUT MÓVIL CON COMPENSACIÓN POR HEADER FIJO */
+            .main-layout { 
+                margin-top: 135px;
+                padding: 18px 1.25rem 80px 1.25rem;
+                flex-direction: column; 
+                gap: 16px;
+            }
+
+            /* 3. BOTÓN ACORDEÓN PARA FILTROS */
+            .btn-toggle-filters {
+                display: flex;
+                min-height: 46px;
+                border-radius: 12px;
+            }
+            .sidebar-filters {
+                display: none;
+                width: 100%;
+                padding: 18px 16px;
+                border-radius: 18px;
+                margin-bottom: 10px;
+                animation: mobileFadeIn 0.3s ease-out;
+            }
+            .sidebar-filters.active {
+                display: block;
+            }
+            .filter-title {
+                display: none;
+            }
+            .filter-item a {
+                min-height: 40px;
+                display: flex;
+                align-items: center;
+            }
+
+            /* 4. BUSCADOR Y CONTADOR TÁCTILES */
+            .top-bar-tools {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .search-form {
+                max-width: 100%;
+                width: 100%;
+            }
+            .search-input {
+                padding: 12px 14px;
+                min-height: 46px;
+                font-size: 0.88rem;
+                border-radius: 10px 0 0 10px;
+            }
+            .btn-search {
+                min-height: 46px;
+                padding: 0 18px;
+                font-size: 0.76rem;
+                border-radius: 0 10px 10px 0;
+            }
+            .counter-text {
+                font-size: 0.72rem;
+                text-align: right;
+            }
+
+            /* 5. MODERN SOFT ROUNDED UI EN TARJETAS DE LOCALES (rounded-2xl) */
+            .directory-grid,
+            .skeleton-grid {
+                grid-template-columns: 1fr;
+                gap: 22px;
+            }
+            .card {
+                border-radius: 22px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+                animation: mobileFadeIn 0.5s ease-out;
+            }
+            .card-header-img,
+            .skeleton-img {
+                height: 165px;
+                border-top-left-radius: 21px;
+                border-top-right-radius: 21px;
+            }
+            .card-avatar-badge,
+            .skeleton-avatar {
+                top: 130px;
+                left: 16px;
+                width: 64px;
+                height: 64px;
+            }
+            .card-body,
+            .skeleton-body {
+                padding: 38px 16px 16px 16px;
+                border-bottom-left-radius: 21px;
+                border-bottom-right-radius: 21px;
+            }
+            .card-title {
+                font-size: 1.45rem;
+                margin-bottom: 4px;
+            }
+            .card-location {
+                font-size: 0.74rem;
+                margin-bottom: 8px;
+            }
+            .card-desc {
+                font-size: 0.82rem;
+                margin-bottom: 16px;
+            }
+
+            /* TOUCH TARGETS Y ELIMINACIÓN DE HOVERS FANTASMA */
+            .card:hover {
+                transform: none;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+            }
+            .card-header-img img {
+                transition: none;
+            }
+            .card:hover .card-header-img img {
+                transform: none;
+            }
+            .btn-card {
+                width: 100%;
+                min-height: 46px;
+                border-radius: 12px;
+                font-size: 0.76rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .btn-card:hover,
+            .btn-search:hover,
+            .btn-toggle-filters:hover {
+                transform: none;
+            }
+            .btn-card:active,
+            .btn-search:active,
+            .btn-toggle-filters:active,
+            .btn-get-card:active {
+                transform: scale(0.97);
+            }
+
+            /* BOTÓN VOLVER ARRIBA ELEVADO */
+            .btn-scroll-top { 
+                bottom: 70px; 
+                right: 20px; 
+                width: 44px; 
+                height: 44px; 
+                font-size: 18px; 
+            }
+
+            /* 6. BARRA INFERIOR DE ACCESO RÁPIDO (BOTTOM BAR) */
+            .mobile-bottom-nav {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 56px;
+                background: #ffffff;
+                border-top: 1px solid #e2e8f0;
+                box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+                z-index: 100;
+                justify-content: space-around;
+                align-items: center;
+            }
+            .mobile-bottom-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-decoration: none;
+                color: #555555;
+                font-family: 'Space Mono', monospace;
+                font-size: 9px;
+                letter-spacing: 0.5px;
+                flex: 1;
+                height: 100%;
+                gap: 3px;
+                transition: color 0.15s;
+            }
+            .mobile-bottom-item svg {
+                width: 20px;
+                height: 20px;
+                stroke: currentColor;
+            }
+            .mobile-bottom-item.active,
+            .mobile-bottom-item:active {
+                color: #003366;
+                font-weight: 700;
+            }
+
+            @keyframes mobileFadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(5px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CABECERA CONTINUA EN AZUL INSTITUCIONAL -->
+    <header class="unified-header" id="unified-header">
+        
+        <nav class="navbar">
+            <!-- LOGOS INSTITUCIONALES EN RECUADRO MÁS BLANCO, PERFECTAMENTE CENTRADOS -->
+            <div class="header-logos">
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer" class="header-logo-link" title="Universidad Autónoma del Carmen (UNACAR) Oficial">
+                    <img src="{{ url_for('static', filename='unacar.png') }}" alt="Logo UNACAR" class="header-logo-img">
+                </a>
+                <div class="header-logo-divider"></div>
+                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" class="header-logo-link" title="Society of Petroleum Engineers (SPE) Oficial">
+                    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE" class="header-logo-img">
+                </a>
+            </div>
+
+            <!-- Botón Hamburguesa Móvil (☰) -->
+            <button class="btn-hamburger" id="nav-toggle-btn" aria-label="Abrir menú de navegación">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <!-- Menú de Enlaces con Accesos Oficiales UNACAR y SPE -->
+            <div class="nav-menu" id="nav-menu-panel">
+                <a href="/" class="nav-link">← Portal SPE</a>
+                <a href="/convenios" class="nav-link">Convenios</a>
+                <a href="/directorio" class="nav-link active-link">Directorio</a>
+                <a href="https://www.unacar.mx/" target="_blank" rel="noopener noreferrer" class="nav-link">UNACAR</a>
+                <a href="https://www.spe.org/" target="_blank" rel="noopener noreferrer" class="nav-link">SPE</a>
+                <a href="/credencial" class="btn-get-card">MEMBRESÍA</a>
+            </div>
+        </nav>
+
+        <!-- FRANJA PRINCIPAL DE TÍTULO -->
+        <div class="page-header-grid">
+            <p class="sub-header-title">SPE Membership Network</p>
+            <h1 class="header-title">Directorio de Locales</h1>
+        </div>
+
+    </header>
+
+    <!-- ESTRUCTURA PRINCIPAL -->
+    <div class="main-layout">
+        
+        <!-- BOTÓN DESPLEGABLE DE FILTROS PARA MÓVIL (ACORDEÓN) -->
+        <button type="button" class="btn-toggle-filters" id="btn-toggle-filters">
+            <span>Filtrar por categoría</span>
+            <span id="filters-icon">▾</span>
+        </button>
+
+        <!-- SIDEBAR FILTROS -->
+        <aside class="sidebar-filters" id="sidebar-filters-box">
+            <h2 class="filter-title">Filtros</h2>
+            <ul class="filter-list">
+                <li class="filter-item {% if not selected_categoria %}active{% endif %}">
+                    <a href="/directorio">Todas las Categorías</a>
+                </li>
+                {% for cat in categorias %}
+                <li class="filter-item {% if selected_categoria == cat %}active{% endif %}">
+                    <a href="/directorio?categoria={{ cat }}">{{ cat }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </aside>
+
+        <!-- CONTENIDO Y GRID DE COMERCIOS -->
+        <main class="content-area">
+            
+            <!-- BUSCADOR Y CONTADOR -->
+            <div class="top-bar-tools">
+                <form method="GET" action="/directorio" class="search-form" id="search-form" onsubmit="return false;">
+                    {% if selected_categoria %}
+                    <input type="hidden" name="categoria" value="{{ selected_categoria }}">
+                    {% endif %}
+                    <input type="text" id="live-search-input" name="q" value="{{ search_query if search_query else '' }}" placeholder="Buscar por comercio o palabra clave..." class="search-input" autocomplete="off">
+                    <button type="button" class="btn-search" onclick="ejecutarFiltroEnVivo()">Buscar</button>
+                </form>
+
+                <div class="counter-text" id="counter-display">
+                    {{ locales|length }} Locales Encontrados
+                </div>
+            </div>
+
+            <!-- SKELETON LOADER PLACEHOLDER -->
+            <div id="skeleton-container" class="skeleton-grid">
+                {% for i in range(6) %}
+                <div class="skeleton-card">
+                    <div class="skeleton-img skeleton-shimmer"></div>
+                    <div class="skeleton-avatar skeleton-shimmer"></div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line w-40 skeleton-shimmer"></div>
+                        <div class="skeleton-line w-70 skeleton-shimmer"></div>
+                        <div class="skeleton-line w-90 skeleton-shimmer"></div>
+                        <div class="skeleton-btn skeleton-shimmer"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- TARJETAS REALES CON AVATAR EN RELIEVE -->
+            <div class="directory-grid" id="directory-grid" style="display: none;">
+                {% for l in locales %}
+                <div class="card local-card-item" 
+                     data-nombre="{{ (l['nombre'] or '')|lower }}"
+                     data-categoria="{{ (l['categoria'] or '')|lower }}"
+                     data-direccion="{{ (l['direccion'] or '')|lower }}"
+                     data-desc="{{ (l['descripcion'] or '')|lower }}">
+                    
+                    <!-- PARTE SUPERIOR: FOTO PORTADA + DESCUENTO + BADGE NUEVO -->
+                    <div class="card-header-img">
+                        {% if l['foto_portada'] %}
+                        <img src="{{ url_for('static', filename='fotos/' + l['foto_portada']) }}" alt="{{ l['nombre'] }}" loading="lazy">
+                        {% elif l['foto'] %}
+                        <img src="{{ url_for('static', filename='fotos/' + l['foto']) }}" alt="{{ l['nombre'] }}" loading="lazy">
+                        {% else %}
+                        <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#888; font-family:'Space Mono', monospace; font-size:0.75rem;">SIN IMAGEN</div>
+                        {% endif %}
+
+                        {% if l['descuento'] %}
+                        <span class="discount-tag">
+                            {{ l['descuento'] }}{% if 'OFF' not in l['descuento'].upper() %} OFF{% endif %}
+                        </span>
+                        {% endif %}
+
+                        <!-- BADGE DE NUEVO CONVENIO -->
+                        {% if l['es_nuevo'] %}
+                        <span class="badge-new-convenio">✨ NUEVO</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- AVATAR CIRCULAR FLOTANTE EN RELIEVE -->
+                    <div class="card-avatar-badge">
+                        {% if l['foto_perfil'] %}
+                        <img src="{{ url_for('static', filename='fotos/' + l['foto_perfil']) }}" alt="Logo {{ l['nombre'] }}" loading="lazy">
+                        {% elif l['foto'] %}
+                        <img src="{{ url_for('static', filename='fotos/' + l['foto']) }}" alt="Logo {{ l['nombre'] }}" loading="lazy">
+                        {% else %}
+                        <span class="card-avatar-placeholder">{{ l['nombre'][0] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- CUERPO DE TARJETA COMPACTO CON BORDES SUAVES -->
+                    <div class="card-body">
+                        <div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                                <span class="badge-cat" style="margin-bottom:0;">{{ l['categoria'] }}</span>
+                                {% if l['total_comentarios'] > 0 %}
+                                <span style="font-family:'Space Mono',monospace; font-size:0.72rem; font-weight:700; color:#92400e; background:#fef9c3; border:1px solid #fde047; padding:2px 8px; border-radius:999px;">
+                                    ★ {{ l['promedio_calificacion'] }} ({{ l['total_comentarios'] }})
+                                </span>
+                                {% endif %}
+                            </div>
+                            <h2 class="card-title">{{ l['nombre'] }}</h2>
+                            
+                            {% if l['direccion'] %}
+                            <p class="card-location">📍 {{ l['direccion'] }}</p>
+                            {% endif %}
+
+                            <p class="card-desc">{{ l['descripcion'] if l['descripcion'] else '' }}</p>
+                        </div>
+
+                        <a href="{{ url_for('perfil', local_id=l['id']) }}" class="btn-card">Ver Detalles</a>
+                    </div>
+                </div>
+                {% else %}
+                <p style="font-family: 'Space Mono', monospace; color: #666;" id="empty-state-msg">No se encontraron locales registrados.</p>
+                {% endfor %}
+            </div>
+
+            <p style="font-family: 'Space Mono', monospace; color: #666; display: none; margin-top: 20px;" id="no-live-results">
+                No se encontraron locales que coincidan con la búsqueda.
+            </p>
+
+        </main>
+    </div>
+
+    <!-- BOTÓN FLOTANTE VOLVER ARRIBA -->
+    <button type="button" class="btn-scroll-top" id="btn-scroll-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Volver arriba">
+        ↑
+    </button>
+
+    <!-- BARRA DE NAVEGACIÓN FLOTANTE INFERIOR (SÓLO CELULARES) -->
+    <nav class="mobile-bottom-nav">
+        <a href="/" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>PORTAL SPE</span>
+        </a>
+        <a href="/convenios" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            <span>CONVENIOS</span>
+        </a>
+        <a href="/directorio" class="mobile-bottom-item active">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            <span>DIRECTORIO</span>
+        </a>
+        <a href="/credencial" class="mobile-bottom-item">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2" stroke-width="2"/><line x1="7" y1="8" x2="17" y2="8" stroke-width="2"/><line x1="7" y1="12" x2="13" y2="12" stroke-width="2"/></svg>
+            <span>MEMBRESÍA</span>
+        </a>
+    </nav>
+
+    <script>
+        // 1. Control del Menú Hamburguesa Móvil
+        const navToggleBtn = document.getElementById('nav-toggle-btn');
+        const navMenuPanel = document.getElementById('nav-menu-panel');
+
+        if (navToggleBtn && navMenuPanel) {
+            navToggleBtn.addEventListener('click', () => {
+                navMenuPanel.classList.toggle('active');
+            });
+            document.addEventListener('click', (e) => {
+                if (!navToggleBtn.contains(e.target) && !navMenuPanel.contains(e.target)) {
+                    navMenuPanel.classList.remove('active');
+                }
+            });
+        }
+
+        // 2. Smart Sticky Header (Ocultamiento inteligente al hacer scroll en móvil)
+        let lastScrollY = window.scrollY;
+        const unifiedHeader = document.getElementById('unified-header');
+
+        window.addEventListener('scroll', () => {
+            if (window.innerWidth <= 768 && unifiedHeader) {
+                const currentScrollY = window.scrollY;
+                if (currentScrollY > lastScrollY && currentScrollY > 80) {
+                    unifiedHeader.classList.add('header-hidden');
+                    if (navMenuPanel) navMenuPanel.classList.remove('active');
+                } else {
+                    unifiedHeader.classList.remove('header-hidden');
+                }
+                lastScrollY = currentScrollY;
+            }
+        }, { passive: true });
+
+        // 3. Control del Acordeón de Filtros Móvil
+        const btnToggleFilters = document.getElementById('btn-toggle-filters');
+        const sidebarFiltersBox = document.getElementById('sidebar-filters-box');
+        const filtersIcon = document.getElementById('filters-icon');
+
+        if (btnToggleFilters && sidebarFiltersBox) {
+            btnToggleFilters.addEventListener('click', () => {
+                const isActive = sidebarFiltersBox.classList.toggle('active');
+                if (filtersIcon) {
+                    filtersIcon.textContent = isActive ? '▴' : '▾';
+                }
+            });
+        }
+
+        // 4. Quitar Skeleton Loader una vez cargados los recursos
+        window.addEventListener('load', () => {
+            const skeleton = document.getElementById('skeleton-container');
+            const grid = document.getElementById('directory-grid');
+            if (skeleton && grid) {
+                skeleton.style.display = 'none';
+                grid.style.display = 'grid';
+            }
+        });
+
+        // 5. Live Search con Debounce de 300 ms
+        const searchInput = document.getElementById('live-search-input');
+        const counterDisplay = document.getElementById('counter-display');
+        const noResultsMsg = document.getElementById('no-live-results');
+        let debounceTimer;
+
+        function normalizarTexto(texto) {
+            return (texto || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        }
+
+        function ejecutarFiltroEnVivo() {
+            const query = normalizarTexto(searchInput.value.trim());
+            const cards = document.querySelectorAll('.local-card-item');
+            let visibles = 0;
+
+            cards.forEach(card => {
+                const nombre = normalizarTexto(card.getAttribute('data-nombre'));
+                const categoria = normalizarTexto(card.getAttribute('data-categoria'));
+                const direccion = normalizarTexto(card.getAttribute('data-direccion'));
+                const desc = normalizarTexto(card.getAttribute('data-desc'));
+
+                if (!query || nombre.includes(query) || categoria.includes(query) || direccion.includes(query) || desc.includes(query)) {
+                    card.style.display = 'flex';
+                    visibles++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            if (counterDisplay) {
+                counterDisplay.textContent = `${visibles} Locales Encontrados`;
+            }
+
+            if (noResultsMsg) {
+                noResultsMsg.style.display = (visibles === 0 && cards.length > 0) ? 'block' : 'none';
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(ejecutarFiltroEnVivo, 300);
+            });
+        }
+
+        // 6. Control de visibilidad del Botón "Volver arriba"
+        const btnScrollTop = document.getElementById('btn-scroll-top');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                btnScrollTop.classList.add('visible');
+            } else {
+                btnScrollTop.classList.remove('visible');
+            }
+        });
+    </script>
+
+    {% include '_asistente_ia.html' %}
+    {% include '_legal_banner.html' %}
+
+</body>
+</html>
