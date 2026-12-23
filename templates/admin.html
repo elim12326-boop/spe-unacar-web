@@ -1744,6 +1744,12 @@
         <div class="admin-navbar-actions">
             {% if is_superadmin %}
             <a href="{{ url_for('descargar_respaldo_completo') }}" class="nav-action-btn" style="background:#0f172a; color:#ffc72c; border-color:#ffc72c;" title="Descargar copia completa de la base de datos y contenido del portal">⬇ Respaldo (.zip)</a>
+            <form action="{{ url_for('importar_respaldo_completo') }}" method="POST" enctype="multipart/form-data" style="display:inline;" id="form-import-zip">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="file" name="archivo_respaldo" id="input-import-zip" accept=".zip" style="display:none;" onchange="if(this.files.length && confirm('¿Importar este respaldo (.zip) y reemplazar los datos actuales?')) document.getElementById('form-import-zip').submit(); else this.value='';">
+                <button type="button" class="nav-action-btn" style="background:#1e3a8a; color:#ffffff; border-color:#38bdf8; cursor:pointer;" onclick="document.getElementById('input-import-zip').click();" title="Cargar un archivo Respaldo (.zip) recibido del equipo">📥 Importar (.zip)</button>
+            </form>
+            <button type="button" class="nav-action-btn" style="background:#065f46; color:#ffffff; border-color:#34d399; cursor:pointer;" onclick="abrirModalMerge()" title="Fusionar paquetes .zip de varios compañeros sin sobrescribir el trabajo de otros">🔄 Cargar Actualizaciones</button>
             {% endif %}
             {% if permisos.perm_exportar_excel %}
             <a href="{{ url_for('exportar_excel') }}" class="nav-action-btn nav-btn-excel">⬇ Exportar Excel</a>
@@ -3123,6 +3129,111 @@
         {% endif %}
 
     </div>
+
+    <!-- MODAL CARGAR ACTUALIZACIONES (FUSIÓN INTELIGENTE MULTI-EQUIPO) -->
+    <div id="merge-modal" class="doc-modal-backdrop" role="dialog" aria-modal="true" onclick="if (event.target === this) cerrarModalMerge();">
+        <div class="doc-modal" style="max-width: 680px;">
+            <div class="doc-modal-header">
+                <div>
+                    <div class="doc-modal-title">🔄 Cargar Actualizaciones (Fusión Inteligente)</div>
+                    <div class="doc-modal-sub">Combina paquetes .zip de distintos integrantes sin borrar el trabajo de los demás</div>
+                </div>
+                <button type="button" class="doc-modal-close" onclick="cerrarModalMerge()">✕</button>
+            </div>
+            <div style="padding: 18px 20px; max-height: 75vh; overflow-y: auto;">
+                <p style="font-size:0.84rem; color:#475569; margin:0 0 12px 0; line-height:1.5;">
+                    Selecciona el archivo <code>.zip</code> que te envió un integrante de tu equipo. Primero verás exactamente qué comercios, textos y fotos se agregarán o actualizarán antes de confirmar.
+                </p>
+                <input type="file" id="merge-zip-input" accept=".zip" style="width:100%; padding:10px; border:1.5px dashed #0d4c92; border-radius:8px; background:#f8fafc; margin-bottom:14px;">
+                <div id="merge-preview-box" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px; font-size:0.84rem; line-height:1.55;"></div>
+                <div id="merge-error-box" style="display:none; background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5; border-radius:8px; padding:10px 12px; font-size:0.82rem; margin-top:10px;"></div>
+                <div style="display:flex; gap:10px; margin-top:16px;">
+                    <button type="button" class="btn-edit" style="flex:1; padding:11px;" onclick="cerrarModalMerge()">Cancelar</button>
+                    <button type="button" id="btn-merge-confirm" class="btn-submit" style="flex:1.6; margin-top:0; display:none;" onclick="confirmarMergeZip()">✅ Confirmar y Fusionar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let _mergeSelectedFile = null;
+        function abrirModalMerge() {
+            _mergeSelectedFile = null;
+            const inp = document.getElementById('merge-zip-input');
+            if (inp) inp.value = '';
+            document.getElementById('merge-preview-box').style.display = 'none';
+            document.getElementById('merge-error-box').style.display = 'none';
+            document.getElementById('btn-merge-confirm').style.display = 'none';
+            document.getElementById('merge-modal').classList.add('open');
+        }
+        function cerrarModalMerge() {
+            document.getElementById('merge-modal').classList.remove('open');
+        }
+        document.getElementById('merge-zip-input')?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            const prev = document.getElementById('merge-preview-box');
+            const err = document.getElementById('merge-error-box');
+            const btn = document.getElementById('btn-merge-confirm');
+            prev.style.display = 'none';
+            err.style.display = 'none';
+            btn.style.display = 'none';
+            if (!file) return;
+            _mergeSelectedFile = file;
+            prev.style.display = 'block';
+            prev.innerHTML = '⏳ Analizando cambios del paquete <strong>' + file.name + '</strong>...';
+            try {
+                const fd = new FormData();
+                fd.append('archivo_zip', file);
+                const res = await fetch('/api/admin/merge-preview', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || 'Error al analizar');
+                const r = data.resumen;
+                const total = r.comercios_nuevos.length + r.comercios_actualizados.length + r.portal_textos.length + r.portal_cuadros + r.portal_actividades + r.fotos_nuevas;
+                if (total === 0) {
+                    prev.innerHTML = 'ℹ️ <strong>Sin cambios nuevos:</strong> este paquete no contiene datos ni fotos distintas a lo que ya tienes guardado.';
+                    return;
+                }
+                let html = '<strong style="color:#051b36;">Resumen de cambios que aplicará este paquete:</strong><ul style="margin:8px 0 0 18px; padding:0;">';
+                if (r.comercios_nuevos.length) {
+                    html += `<li><strong>🏪 ${r.comercios_nuevos.length} comercio(s) nuevo(s):</strong> ` + r.comercios_nuevos.map(c => `${c.nombre} (${c.descuento || 'SPE'}, ${c.fotos} fotos, ${c.especiales} esp.)`).join(' · ') + '</li>';
+                }
+                if (r.comercios_actualizados.length) {
+                    html += `<li><strong>✏️ ${r.comercios_actualizados.length} comercio(s) existente(s) con cambios:</strong> ` + r.comercios_actualizados.map(c => `${c.nombre}`).join(', ') + '</li>';
+                }
+                if (r.portal_textos.length) html += `<li><strong>🏛️ ${r.portal_textos.length} texto(s) del Portal SPE</strong> modificados.</li>`;
+                if (r.portal_cuadros) html += `<li><strong>➕ ${r.portal_cuadros} cuadro(s) / integrante(s) / red(es)</strong> nuevos en el Portal.</li>`;
+                if (r.portal_actividades) html += `<li><strong>📸 ${r.portal_actividades} actividad(es) nueva(s)</strong> en Actividades.</li>`;
+                if (r.fotos_nuevas) html += `<li><strong>🖼️ ${r.fotos_nuevas} foto(s) nueva(s)</strong> se copiarán sin borrar las existentes.</li>`;
+                html += '</ul>';
+                prev.innerHTML = html;
+                btn.style.display = 'inline-flex';
+            } catch (ex) {
+                prev.style.display = 'none';
+                err.textContent = ex.message || 'No se pudo leer el archivo .zip';
+                err.style.display = 'block';
+            }
+        });
+        async function confirmarMergeZip() {
+            if (!_mergeSelectedFile) return;
+            const btn = document.getElementById('btn-merge-confirm');
+            const err = document.getElementById('merge-error-box');
+            btn.disabled = true;
+            btn.textContent = 'Fusionando...';
+            try {
+                const fd = new FormData();
+                fd.append('archivo_zip', _mergeSelectedFile);
+                const res = await fetch('/api/admin/merge-apply', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || 'No se pudo fusionar');
+                window.location.reload();
+            } catch (ex) {
+                btn.disabled = false;
+                btn.textContent = '✅ Confirmar y Fusionar Cambios';
+                err.textContent = ex.message || 'Error al aplicar la fusión';
+                err.style.display = 'block';
+            }
+        }
+    </script>
 
     <!-- MODAL VISOR DE DOCUMENTOS DE SOLICITUD -->
     <div id="doc-modal" class="doc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title" onclick="if (event.target === this) cerrarVisorDocs();">

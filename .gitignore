@@ -2,6 +2,7 @@
 .env
 private/
 Respaldos_SPE/
+app_nativa/
 spe_database.db
 *.db
 *.sqlite*

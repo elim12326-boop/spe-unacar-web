@@ -2587,10 +2587,19 @@ def descargar_respaldo_completo():
     buf = BytesIO()
     ts = datetime.now().strftime('%Y%m%d_%H%M')
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-        if os.path.isfile(DB_PATH):
-            zf.write(DB_PATH, arcname='spe_database.db')
+        if os.path.isfile(DB_NAME):
+            zf.write(DB_NAME, arcname='spe_database.db')
         if _PORTAL_CONTENT_FILE.is_file():
-            zf.write(str(_PORTAL_CONTENT_FILE), arcname='site-content.json')
+            zf.write(str(_PORTAL_CONTENT_FILE), arcname='static/data/site-content.json')
+        if os.path.isdir(UPLOAD_FOLDER):
+            for fname in os.listdir(UPLOAD_FOLDER):
+                fpath = os.path.join(UPLOAD_FOLDER, fname)
+                if os.path.isfile(fpath):
+                    zf.write(fpath, arcname=f'static/fotos/{fname}')
+        if _PORTAL_UPLOADS_DIR.is_dir():
+            for pfile in _PORTAL_UPLOADS_DIR.iterdir():
+                if pfile.is_file():
+                    zf.write(str(pfile), arcname=f'static/fotos/uploads/{pfile.name}')
     buf.seek(0)
     _registrar_auditoria("Respaldo completo", f"Descarga de Respaldo_SPE_UNACAR_{ts}.zip")
     return send_file(
@@ -2599,6 +2608,273 @@ def descargar_respaldo_completo():
         as_attachment=True,
         download_name=f'Respaldo_SPE_UNACAR_{ts}.zip'
     )
+
+@app.route('/admin/importar-respaldo', methods=['POST'])
+@admin_required
+def importar_respaldo_completo():
+    if not session.get("admin_is_superadmin"):
+        flash("Solo el Patriarca puede importar un respaldo completo.", "danger")
+        return redirect(url_for('admin'))
+    if not _validar_csrf():
+        flash("Token de seguridad inválido. Recarga e intenta de nuevo.", "danger")
+        return redirect(url_for('admin'))
+    archivo = request.files.get('archivo_respaldo')
+    if not archivo or not archivo.filename or not archivo.filename.lower().endswith('.zip'):
+        flash("Selecciona un archivo de respaldo válido (.zip).", "warning")
+        return redirect(url_for('admin'))
+    _portal_ensure_storage()
+    importados = 0
+    try:
+        with zipfile.ZipFile(archivo.stream, 'r') as zf:
+            for info in zf.infolist():
+                if info.is_dir():
+                    continue
+                name = info.filename.replace("\\", "/").lstrip("/")
+                if ".." in name:
+                    continue
+                if name in ('spe_database.db', 'seed/spe_seed.db'):
+                    with zf.open(info) as src, open(DB_NAME, 'wb') as out:
+                        out.write(src.read())
+                    importados += 1
+                elif name in ('site-content.json', 'static/data/site-content.json'):
+                    with zf.open(info) as src, open(str(_PORTAL_CONTENT_FILE), 'wb') as out:
+                        out.write(src.read())
+                    importados += 1
+                elif name.startswith('static/fotos/uploads/'):
+                    fname = secure_filename(os.path.basename(name))
+                    if fname:
+                        with zf.open(info) as src, open(str(_PORTAL_UPLOADS_DIR / fname), 'wb') as out:
+                            out.write(src.read())
+                        importados += 1
+                elif name.startswith('static/fotos/'):
+                    rel = name[len('static/fotos/'):]
+                    if '/' not in rel:
+                        fname = secure_filename(rel)
+                        if fname:
+                            with zf.open(info) as src, open(os.path.join(UPLOAD_FOLDER, fname), 'wb') as out:
+                                out.write(src.read())
+                            importados += 1
+        _registrar_auditoria("Importar respaldo", f"Importó {importados} archivo(s) desde {secure_filename(archivo.filename)}")
+        flash(f"✓ Respaldo importado correctamente ({importados} archivos actualizados).", "success")
+    except Exception as exc:
+        flash(f"No se pudo importar el respaldo: {exc}", "danger")
+    return redirect(url_for('admin'))
+
+
+def _procesar_merge_zip(zip_bytes, aplicar=False):
+    """Analiza (aplicar=False) o fusiona (aplicar=True) un paquete .zip sin sobrescribir el trabajo de otros."""
+    import tempfile
+    _portal_ensure_storage()
+    resumen = {
+        "comercios_nuevos": [],
+        "comercios_actualizados": [],
+        "portal_textos": [],
+        "portal_cuadros": 0,
+        "portal_actividades": 0,
+        "fotos_nuevas": 0,
+    }
+    cols_local = (
+        'categoria', 'descuento', 'direccion', 'descripcion', 'condiciones',
+        'horarios', 'telefono', 'facebook', 'instagram', 'tiktok',
+        'enlace_citas', 'mapa_url', 'precio', 'servicios', 'foto_portada', 'foto',
+        'archivo_menu', 'titulo_especiales'
+    )
+
+    with zipfile.ZipFile(BytesIO(zip_bytes), 'r') as zf:
+        names = [info.filename.replace("\\", "/").lstrip("/") for info in zf.infolist() if not info.is_dir()]
+
+        # 1. Fotos nuevas
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            name = info.filename.replace("\\", "/").lstrip("/")
+            if ".." in name:
+                continue
+            if name.startswith('static/fotos/uploads/'):
+                fname = secure_filename(os.path.basename(name))
+                if fname:
+                    dst = _PORTAL_UPLOADS_DIR / fname
+                    if not dst.exists():
+                        resumen["fotos_nuevas"] += 1
+                        if aplicar:
+                            with zf.open(info) as src, open(str(dst), 'wb') as out:
+                                out.write(src.read())
+            elif name.startswith('static/fotos/'):
+                rel = name[len('static/fotos/'):]
+                if '/' not in rel:
+                    fname = secure_filename(rel)
+                    if fname:
+                        dst = os.path.join(UPLOAD_FOLDER, fname)
+                        if not os.path.exists(dst):
+                            resumen["fotos_nuevas"] += 1
+                            if aplicar:
+                                with zf.open(info) as src, open(dst, 'wb') as out:
+                                    out.write(src.read())
+
+        # 2. Portal SPE (site-content.json)
+        json_entry = next((n for n in names if n in ('static/data/site-content.json', 'site-content.json')), None)
+        if json_entry:
+            inc = _portal_json.loads(zf.read(json_entry).decode('utf-8'))
+            cur = _portal_json.loads(_PORTAL_CONTENT_FILE.read_text(encoding='utf-8'))
+            for sec in ('texts', 'images', 'galleries', 'links', 'custom_items'):
+                cur.setdefault(sec, {})
+            cur.setdefault('custom_activities', [])
+            cur.setdefault('hidden_activities', [])
+
+            for k, v in (inc.get('texts') or {}).items():
+                if isinstance(k, str) and isinstance(v, str) and cur['texts'].get(k) != v:
+                    resumen["portal_textos"].append({"clave": k, "nuevo": v[:80]})
+                    if aplicar:
+                        cur['texts'][k] = v
+
+            for sec in ('images', 'galleries', 'links'):
+                for k, v in (inc.get(sec) or {}).items():
+                    if cur[sec].get(k) != v:
+                        if aplicar:
+                            cur[sec][k] = v
+
+            for list_key, items in (inc.get('custom_items') or {}).items():
+                if not isinstance(items, list):
+                    continue
+                cur_list = cur['custom_items'].get(list_key) or []
+                cur_by_id = {x.get('id'): x for x in cur_list if isinstance(x, dict) and x.get('id')}
+                for item in items:
+                    if not isinstance(item, dict) or not item.get('id'):
+                        continue
+                    if item['id'] not in cur_by_id:
+                        resumen["portal_cuadros"] += 1
+                        if aplicar:
+                            cur_list.append(item)
+                    elif cur_by_id[item['id']] != item and aplicar:
+                        cur_by_id[item['id']].update(item)
+                if aplicar:
+                    cur['custom_items'][list_key] = cur_list
+
+            cur_act_ids = {a.get('id') for a in cur['custom_activities'] if isinstance(a, dict)}
+            for act in (inc.get('custom_activities') or []):
+                if isinstance(act, dict) and act.get('id') and act['id'] not in cur_act_ids:
+                    resumen["portal_actividades"] += 1
+                    if aplicar:
+                        cur['custom_activities'].append(act)
+
+            if aplicar:
+                tmp_json = _PORTAL_CONTENT_FILE.with_suffix(".tmp")
+                tmp_json.write_text(_portal_json.dumps(cur, ensure_ascii=False, indent=2), encoding='utf-8')
+                os.replace(tmp_json, _PORTAL_CONTENT_FILE)
+
+        # 3. Comercios (locales + fotos_locales + especiales_locales)
+        db_entry = next((n for n in names if n in ('spe_database.db', 'seed/spe_seed.db')), None)
+        if db_entry:
+            with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as tf:
+                tf.write(zf.read(db_entry))
+                tmp_db_path = tf.name
+            try:
+                src_conn = sqlite3.connect(tmp_db_path)
+                src_conn.row_factory = sqlite3.Row
+                dst_conn = get_db_connection()
+                try:
+                    existing_rows = dst_conn.execute('SELECT * FROM locales').fetchall()
+                    existing_by_name = {
+                        _normalizar_busqueda(r['nombre']): dict(r)
+                        for r in existing_rows if r['nombre']
+                    }
+                    src_locales = src_conn.execute('SELECT * FROM locales').fetchall()
+                    for sl in src_locales:
+                        sl_d = dict(sl)
+                        norm = _normalizar_busqueda(sl_d.get('nombre', ''))
+                        if not norm:
+                            continue
+                        src_fotos = src_conn.execute('SELECT foto FROM fotos_locales WHERE local_id = ?', (sl_d['id'],)).fetchall()
+                        src_esps = src_conn.execute('SELECT titulo, descripcion, precio, foto, terminos FROM especiales_locales WHERE local_id = ?', (sl_d['id'],)).fetchall()
+
+                        if norm not in existing_by_name:
+                            resumen["comercios_nuevos"].append({
+                                "nombre": sl_d.get('nombre', ''),
+                                "categoria": sl_d.get('categoria', ''),
+                                "descuento": sl_d.get('descuento', ''),
+                                "fotos": len(src_fotos),
+                                "especiales": len(src_esps),
+                            })
+                            if aplicar:
+                                cols_ins = ['nombre'] + [c for c in cols_local if c in sl_d]
+                                vals_ins = [sl_d.get(c) for c in cols_ins]
+                                placeholders = ', '.join('?' for _ in cols_ins)
+                                cur_ins = dst_conn.cursor()
+                                cur_ins.execute(
+                                    f"INSERT INTO locales ({', '.join(cols_ins)}) VALUES ({placeholders})",
+                                    vals_ins
+                                )
+                                new_id = cur_ins.lastrowid
+                                for frow in src_fotos:
+                                    dst_conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (new_id, frow['foto']))
+                                for erow in src_esps:
+                                    dst_conn.execute(
+                                        'INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos) VALUES (?, ?, ?, ?, ?, ?)',
+                                        (new_id, erow['titulo'], erow['descripcion'], erow['precio'], erow['foto'], erow['terminos'])
+                                    )
+                        else:
+                            ex = existing_by_name[norm]
+                            cambios = []
+                            updates = {}
+                            for c in cols_local:
+                                if c in sl_d and (sl_d.get(c) or '') != (ex.get(c) or '') and (sl_d.get(c) or '') != '':
+                                    cambios.append(f"{c}: '{ex.get(c) or ''}' → '{sl_d.get(c)}'")
+                                    updates[c] = sl_d.get(c)
+                            if cambios:
+                                resumen["comercios_actualizados"].append({
+                                    "nombre": sl_d.get('nombre', ''),
+                                    "cambios": cambios[:5],
+                                })
+                                if aplicar:
+                                    set_sql = ', '.join(f"{k} = ?" for k in updates.keys())
+                                    dst_conn.execute(
+                                        f"UPDATE locales SET {set_sql} WHERE id = ?",
+                                        list(updates.values()) + [ex['id']]
+                                    )
+                    if aplicar:
+                        dst_conn.commit()
+                finally:
+                    dst_conn.close()
+                    src_conn.close()
+            finally:
+                try:
+                    os.remove(tmp_db_path)
+                except OSError:
+                    pass
+
+    return resumen
+
+
+@app.route('/api/admin/merge-preview', methods=['POST'])
+def api_admin_merge_preview():
+    if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
+        return jsonify({"error": "Solo el Patriarca puede cargar actualizaciones."}), 401
+    archivo = request.files.get('archivo_zip')
+    if not archivo or not archivo.filename or not archivo.filename.lower().endswith('.zip'):
+        return jsonify({"error": "Selecciona un archivo .zip válido."}), 400
+    try:
+        resumen = _procesar_merge_zip(archivo.read(), aplicar=False)
+        return jsonify({"ok": True, "resumen": resumen})
+    except Exception as exc:
+        return jsonify({"error": f"No se pudo analizar el paquete: {exc}"}), 400
+
+
+@app.route('/api/admin/merge-apply', methods=['POST'])
+def api_admin_merge_apply():
+    if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
+        return jsonify({"error": "Solo el Patriarca puede aplicar actualizaciones."}), 401
+    archivo = request.files.get('archivo_zip')
+    if not archivo or not archivo.filename or not archivo.filename.lower().endswith('.zip'):
+        return jsonify({"error": "Selecciona un archivo .zip válido."}), 400
+    try:
+        resumen = _procesar_merge_zip(archivo.read(), aplicar=True)
+        _registrar_auditoria(
+            "Cargar Actualizaciones",
+            f"Fusionó {len(resumen['comercios_nuevos'])} nuevo(s), {len(resumen['comercios_actualizados'])} editado(s), {len(resumen['portal_textos'])} texto(s), {resumen['fotos_nuevas']} foto(s)"
+        )
+        return jsonify({"ok": True, "resumen": resumen})
+    except Exception as exc:
+        return jsonify({"error": f"No se pudo aplicar la actualización: {exc}"}), 400
 
 def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
     """Convierte y redimensiona una imagen (respetando orientación EXIF) para incrustarla en Excel."""
