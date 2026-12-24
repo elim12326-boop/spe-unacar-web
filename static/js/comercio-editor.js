@@ -145,12 +145,12 @@
             .spe-ce-btn-ghost:hover { background: rgba(255, 255, 255, 0.24); }
             .spe-ce-cam-btn {
                 position: absolute;
-                bottom: 14px;
+                top: 14px;
                 right: 14px;
-                z-index: 30;
-                background: rgba(5, 27, 54, 0.88);
+                z-index: 60;
+                background: rgba(5, 27, 54, 0.92);
                 color: #ffffff;
-                border: 1px solid rgba(255, 199, 44, 0.7);
+                border: 1.5px solid rgba(255, 199, 44, 0.85);
                 border-radius: 9999px;
                 padding: 7px 14px;
                 font-size: 0.74rem;

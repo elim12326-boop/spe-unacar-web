@@ -2676,7 +2676,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
     cols_local = (
         'categoria', 'descuento', 'direccion', 'descripcion', 'condiciones',
         'horarios', 'telefono', 'facebook', 'instagram', 'tiktok',
-        'enlace_citas', 'mapa_url', 'precio', 'servicios', 'foto_portada', 'foto',
+        'enlace_citas', 'mapa_url', 'precio', 'servicios', 'foto_portada', 'foto_perfil', 'foto',
         'archivo_menu', 'titulo_especiales'
     )
 
@@ -2778,6 +2778,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         _normalizar_busqueda(r['nombre']): dict(r)
                         for r in existing_rows if r['nombre']
                     }
+                    existing_by_id = {r['id']: dict(r) for r in existing_rows}
                     src_locales = src_conn.execute('SELECT * FROM locales').fetchall()
                     for sl in src_locales:
                         sl_d = dict(sl)
@@ -2787,7 +2788,17 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         src_fotos = src_conn.execute('SELECT foto FROM fotos_locales WHERE local_id = ?', (sl_d['id'],)).fetchall()
                         src_esps = src_conn.execute('SELECT titulo, descripcion, precio, foto, terminos FROM especiales_locales WHERE local_id = ?', (sl_d['id'],)).fetchall()
 
-                        if norm not in existing_by_name:
+                        ex = existing_by_name.get(norm)
+                        if ex is None and sl_d.get('id') in existing_by_id:
+                            cand = existing_by_id[sl_d['id']]
+                            for fp in ('foto_portada', 'foto_perfil', 'foto', 'direccion', 'telefono'):
+                                v1 = (sl_d.get(fp) or '').strip()
+                                v2 = (cand.get(fp) or '').strip()
+                                if v1 and v2 and _normalizar_busqueda(v1) == _normalizar_busqueda(v2):
+                                    ex = cand
+                                    break
+
+                        if ex is None:
                             resumen["comercios_nuevos"].append({
                                 "nombre": sl_d.get('nombre', ''),
                                 "categoria": sl_d.get('categoria', ''),
@@ -2813,24 +2824,43 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                         (new_id, erow['titulo'], erow['descripcion'], erow['precio'], erow['foto'], erow['terminos'])
                                     )
                         else:
-                            ex = existing_by_name[norm]
                             cambios = []
                             updates = {}
-                            for c in cols_local:
+                            for c in ('nombre',) + cols_local:
                                 if c in sl_d and (sl_d.get(c) or '') != (ex.get(c) or '') and (sl_d.get(c) or '') != '':
                                     cambios.append(f"{c}: '{ex.get(c) or ''}' → '{sl_d.get(c)}'")
                                     updates[c] = sl_d.get(c)
+
+                            # También detectar fotos de galería y especiales nuevos en comercios existentes
+                            ex_fotos = {r['foto'] for r in dst_conn.execute('SELECT foto FROM fotos_locales WHERE local_id = ?', (ex['id'],)).fetchall()}
+                            nuevas_fotos = [f['foto'] for f in src_fotos if f['foto'] and f['foto'] not in ex_fotos]
+                            if nuevas_fotos:
+                                cambios.append(f"+{len(nuevas_fotos)} foto(s) galería")
+
+                            ex_esps = {_normalizar_busqueda(r['titulo']) for r in dst_conn.execute('SELECT titulo FROM especiales_locales WHERE local_id = ?', (ex['id'],)).fetchall() if r['titulo']}
+                            nuevos_esps = [e for e in src_esps if e['titulo'] and _normalizar_busqueda(e['titulo']) not in ex_esps]
+                            if nuevos_esps:
+                                cambios.append(f"+{len(nuevos_esps)} especial(es)")
+
                             if cambios:
                                 resumen["comercios_actualizados"].append({
                                     "nombre": sl_d.get('nombre', ''),
                                     "cambios": cambios[:5],
                                 })
                                 if aplicar:
-                                    set_sql = ', '.join(f"{k} = ?" for k in updates.keys())
-                                    dst_conn.execute(
-                                        f"UPDATE locales SET {set_sql} WHERE id = ?",
-                                        list(updates.values()) + [ex['id']]
-                                    )
+                                    if updates:
+                                        set_sql = ', '.join(f"{k} = ?" for k in updates.keys())
+                                        dst_conn.execute(
+                                            f"UPDATE locales SET {set_sql} WHERE id = ?",
+                                            list(updates.values()) + [ex['id']]
+                                        )
+                                    for nf in nuevas_fotos:
+                                        dst_conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (ex['id'], nf))
+                                    for ne in nuevos_esps:
+                                        dst_conn.execute(
+                                            'INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos) VALUES (?, ?, ?, ?, ?, ?)',
+                                            (ex['id'], ne['titulo'], ne['descripcion'], ne['precio'], ne['foto'], ne['terminos'])
+                                        )
                     if aplicar:
                         dst_conn.commit()
                 finally:
