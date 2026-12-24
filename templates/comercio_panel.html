@@ -11,20 +11,21 @@
 
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #f8fafc; color: #000000; font-family: 'Inter', sans-serif; }
+        body { background: #f4f7fa; color: #0f172a; font-family: 'Inter', sans-serif; overflow-x: hidden; }
 
         .portal-navbar {
             background: #ffffff;
             border-bottom: 2px solid #000000;
-            padding: 14px 36px;
+            padding: 12px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             flex-wrap: wrap;
+            max-width: 100%;
         }
-        .portal-nav-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .portal-nav-left img { height: 40px; width: auto; display: block; }
+        .portal-nav-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+        .portal-nav-left img { height: 38px; width: auto; display: block; }
         .user-pill {
             font-family: 'Space Mono', monospace;
             font-size: 10px;
@@ -35,31 +36,32 @@
             border: 1px solid #000000;
             padding: 5px 10px;
         }
-        .portal-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .portal-nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .nav-btn {
             font-family: 'Space Mono', monospace;
             font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
             text-decoration: none;
-            padding: 8px 14px;
+            padding: 8px 13px;
             border: 1px solid #000000;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
         }
         .nav-btn-profile { background: #166534; color: #ffffff; box-shadow: 2px 2px 0px #000000; }
         .nav-btn-profile:hover { background: #14532d; }
         .nav-btn-logout { background: #000000; color: #ffffff; }
         .nav-btn-logout:hover { background: #cc0000; }
 
-        .portal-container { max-width: 1120px; margin: 28px auto; padding: 0 24px 60px 24px; }
+        .portal-container { max-width: 1180px; margin: 24px auto; padding: 0 20px 60px 20px; }
 
         .portal-header {
             border-bottom: 2px solid #000000;
             padding-bottom: 14px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
@@ -68,7 +70,7 @@
         }
         .portal-header h1 {
             font-family: 'Anton', sans-serif;
-            font-size: 2.6rem;
+            font-size: 2.4rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             line-height: 1.05;
@@ -94,7 +96,7 @@
         .tabs-nav {
             display: flex;
             gap: 10px;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
             border-bottom: 1px solid #000000;
             padding-bottom: 12px;
             flex-wrap: wrap;
@@ -120,193 +122,305 @@
         .tab-content { display: none; }
         .tab-content.active { display: block; }
 
-        /* KPI CARDS */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-        .kpi-card {
-            background: #ffffff;
-            border: 1.5px solid #000000;
-            border-top: 5px solid #003366;
-            padding: 18px;
-            box-shadow: 4px 4px 0px #000000;
-        }
+        /* KPI CARDS & CHART */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .kpi-card { background: #ffffff; border: 1.5px solid #000000; border-top: 5px solid #003366; padding: 18px; box-shadow: 4px 4px 0px #000000; }
         .kpi-green { border-top-color: #16a34a; }
         .kpi-amber { border-top-color: #d97706; }
         .kpi-purple { border-top-color: #7c3aed; }
-        .kpi-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #475569;
-        }
-        .kpi-value {
-            font-family: 'Anton', sans-serif;
-            font-size: 2.4rem;
-            line-height: 1.1;
-            margin: 4px 0;
-        }
+        .kpi-label { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #475569; }
+        .kpi-value { font-family: 'Anton', sans-serif; font-size: 2.4rem; line-height: 1.1; margin: 4px 0; }
         .kpi-sub { font-size: 0.76rem; color: #64748b; }
 
-        /* GRÁFICA DE BARRAS 7 DÍAS */
-        .chart-card {
-            background: #ffffff;
-            border: 1.5px solid #000000;
-            box-shadow: 5px 5px 0px #000000;
-            padding: 22px 24px;
-            margin-bottom: 24px;
-        }
-        .chart-card h2 {
-            font-family: 'Anton', sans-serif;
-            font-size: 1.5rem;
-            text-transform: uppercase;
-            margin-bottom: 16px;
-        }
-        .bars-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 12px;
-            align-items: end;
-            height: 180px;
-            padding-top: 20px;
-            border-bottom: 2px solid #000000;
-        }
-        .bar-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            height: 100%;
-            gap: 6px;
-        }
-        .bar-count {
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
-            font-weight: 700;
-            color: #003366;
-        }
-        .bar-fill {
-            width: 100%;
-            max-width: 44px;
-            min-height: 6px;
-            background: linear-gradient(180deg, #003366 0%, #1d4ed8 100%);
-            border: 1px solid #000000;
-            border-bottom: none;
-            transition: height 0.3s ease;
-        }
-        .bar-day {
-            font-family: 'Space Mono', monospace;
-            font-size: 10px;
-            color: #475569;
-            padding: 6px 0 2px 0;
-        }
+        .chart-card { background: #ffffff; border: 1.5px solid #000000; box-shadow: 5px 5px 0px #000000; padding: 22px 24px; margin-bottom: 24px; }
+        .chart-card h2 { font-family: 'Anton', sans-serif; font-size: 1.5rem; text-transform: uppercase; margin-bottom: 16px; }
+        .bars-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; align-items: end; height: 180px; padding-top: 20px; border-bottom: 2px solid #000000; }
+        .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+        .bar-count { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: #003366; }
+        .bar-fill { width: 100%; max-width: 44px; min-height: 6px; background: linear-gradient(180deg, #003366 0%, #1d4ed8 100%); border: 1px solid #000000; border-bottom: none; transition: height 0.3s ease; }
+        .bar-day { font-family: 'Space Mono', monospace; font-size: 10px; color: #475569; padding: 6px 0 2px 0; }
 
-        /* FORMULARIO EDITOR DE COMERCIO */
-        .form-shell {
-            background: #ffffff;
-            border: 1.5px solid #000000;
-            box-shadow: 6px 6px 0px #000000;
-            overflow: hidden;
-        }
-        .form-mode-bar {
-            background: #003366;
+        /* === EDITOR VISUAL MODERNO DEL COMERCIO (IDÉNTICO AL DE ADMIN) === */
+        .vprof-wrapper { border-radius: 16px; overflow: hidden; border: 1.5px solid #0f172a; box-shadow: 0 14px 36px rgba(5, 27, 54, 0.12); background: #f4f7fa; }
+        .vprof-fs-topbar {
+            background: #051b36;
             color: #ffffff;
-            padding: 18px 24px;
-            border-bottom: 2px solid #000000;
-        }
-        .form-mode-title {
-            font-family: 'Anton', sans-serif;
-            font-size: 1.8rem;
-            text-transform: uppercase;
-        }
-        .form-quick-nav {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding: 10px 24px;
-            background: #f1f5f9;
-            border-bottom: 1px solid #000000;
-        }
-        .form-quick-nav a {
-            font-family: 'Space Mono', monospace;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            text-decoration: none;
-            color: #003366;
-            background: #ffffff;
-            border: 1px solid #000000;
-            padding: 5px 10px;
-        }
-        .form-quick-nav a:hover { background: #003366; color: #ffffff; }
-        .form-body-padded { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-        .form-section {
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            padding: 18px 20px;
-            scroll-margin-top: 20px;
-        }
-        .form-section-head {
+            padding: 12px 22px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            border-bottom: 1.5px solid #003366;
-            padding-bottom: 8px;
-            margin-bottom: 16px;
+            gap: 12px;
             flex-wrap: wrap;
+            border-bottom: 3px solid #ffc72c;
         }
-        .form-section-title {
+        .vprof-fs-back {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 9999px;
+            padding: 7px 14px;
             font-family: 'Space Mono', monospace;
-            font-size: 12px;
+            font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
-            color: #003366;
+            cursor: pointer;
+        }
+        .vprof-fs-back:hover { background: rgba(255, 255, 255, 0.26); }
+        .vprof-device-toggle {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 9999px;
+            padding: 3px;
+            gap: 3px;
+        }
+        .vprof-device-btn {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 9999px;
+            padding: 5px 12px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .vprof-device-btn.active { background: #ffc72c; color: #051b36; }
+
+        .vprof-checklist-bar {
+            background: #ffffff;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 10px 22px;
+        }
+        .vprof-checklist-inner {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
-        .section-num {
+        .vprof-progress-wrap { display: flex; align-items: center; gap: 10px; }
+        .vprof-progress-label { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: #051b36; white-space: nowrap; }
+        .vprof-progress-track { width: 100px; height: 8px; background: #e2e8f0; border-radius: 9999px; overflow: hidden; }
+        .vprof-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #009cde 0%, #ffc72c 100%); border-radius: 9999px; transition: width 0.25s ease; }
+        .vprof-progress-fill.complete { background: linear-gradient(90deg, #10b981 0%, #059669 100%); }
+        .vprof-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+        .vprof-check-pill {
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            background: #003366;
-            color: #ffffff;
-            font-size: 11px;
-        }
-        .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
-        .full-span { grid-column: 1 / -1; }
-        .form-group label {
-            display: block;
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
             font-weight: 700;
-            text-transform: uppercase;
-            margin-bottom: 5px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #64748b;
+            cursor: pointer;
         }
-        .form-group input, .form-group select, .form-group textarea {
+        .vprof-check-pill:hover { border-color: #0d4c92; color: #0d4c92; }
+        .vprof-check-pill.done { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+        .vprof-check-pill.missing-alert { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+
+        .vprof-fs-inner { padding: 20px; transition: max-width 0.3s ease; margin: 0 auto; max-width: 100%; }
+        .vprof-fs-inner.mobile-preview { max-width: 420px; }
+        .vprof-fs-inner.mobile-preview .vprof-canvas { border: 8px solid #0f172a; border-radius: 28px; box-shadow: 0 20px 48px rgba(5, 27, 54, 0.24); }
+        .vprof-fs-inner.mobile-preview .vprof-hero { height: 175px; }
+        .vprof-fs-inner.mobile-preview .vprof-header-bar { padding: 0 16px 18px 16px; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+        .vprof-fs-inner.mobile-preview .vprof-avatar-wrap { width: 88px; height: 88px; margin-top: -44px; }
+        .vprof-fs-inner.mobile-preview .vprof-header-fields { width: 100%; min-width: 0; padding-top: 4px; }
+        .vprof-fs-inner.mobile-preview .vprof-pills-row { justify-content: center; }
+        .vprof-fs-inner.mobile-preview .vprof-title-input { font-size: 1.55rem; text-align: center; margin-left: 0; }
+        .vprof-fs-inner.mobile-preview .vprof-body-grid { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; }
+        .vprof-fs-inner.mobile-preview .vprof-media-grid { grid-template-columns: minmax(0, 1fr); }
+
+        .vprof-canvas { background: #f4f7fa; border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
+        .vprof-hidden-file { display: none !important; }
+        .vprof-hero {
+            position: relative;
+            height: 230px;
+            background: linear-gradient(135deg, #051b36 0%, #0d4c92 65%, #009cde 100%);
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .vprof-hero .upload-preview {
+            position: absolute;
+            inset: 0;
             width: 100%;
-            padding: 10px;
-            border: 1.5px solid #94a3b8;
+            height: 100%;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 0.92rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+        }
+        .vprof-hero .upload-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .vprof-cam-pill {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            z-index: 6;
+            background: rgba(5, 27, 54, 0.9);
+            color: #ffffff;
+            border: 1px solid #ffc72c;
+            border-radius: 9999px;
+            padding: 7px 14px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            pointer-events: none;
+        }
+        .vprof-header-bar {
             background: #ffffff;
-            font-family: 'Inter', sans-serif;
-            font-size: 0.9rem;
+            padding: 0 26px 22px 26px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .vprof-avatar-wrap {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            margin-top: -56px;
+            border-radius: 50%;
+            background: #082a54;
+            border: 4px solid #ffffff;
+            box-shadow: 0 8px 20px rgba(5, 27, 54, 0.22);
+            cursor: pointer;
+            overflow: hidden;
+            flex-shrink: 0;
+            z-index: 6;
+        }
+        .vprof-avatar-wrap .upload-preview {
+            width: 100%;
+            height: 100%;
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+        .vprof-avatar-wrap .upload-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .vprof-header-fields { flex: 1; min-width: 240px; padding-top: 14px; }
+        .vprof-pills-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .vprof-pill-select {
+            background: #ebf4ff;
+            color: #0d4c92;
+            border: 1.5px dashed #93c5fd;
+            border-radius: 9999px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+            max-width: 100%;
+        }
+        .vprof-pill-select:focus { border-style: solid; border-color: #0d4c92; }
+        .vprof-title-input {
+            width: 100%;
+            font-family: 'Anton', 'Inter', sans-serif;
+            font-size: 2rem;
+            letter-spacing: 0.02em;
+            color: #0f172a;
+            border: 1.5px dashed rgba(0, 156, 222, 0.55);
+            background: rgba(248, 250, 252, 0.7);
+            padding: 4px 8px;
+            margin-left: -8px;
+            border-radius: 8px;
             outline: none;
         }
-        .form-group textarea { resize: vertical; min-height: 82px; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #003366; }
-        .field-hint { font-size: 0.74rem; color: #64748b; margin-top: 4px; }
+        .vprof-title-input:focus { border: 1.5px solid #ffc72c; background: #fffbeb; }
+        .vprof-address-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+        .vprof-inline-input {
+            width: 100%;
+            font-size: 0.88rem;
+            color: #334155;
+            border: 1.5px dashed #cbd5e1;
+            background: #f8fafc;
+            padding: 7px 10px;
+            border-radius: 8px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .vprof-inline-input:hover { border-color: #009cde; background: #ffffff; }
+        .vprof-inline-input:focus { border: 1.5px solid #0d4c92; background: #ffffff; }
+
+        .vprof-body-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 20px; padding: 22px; }
+        .vprof-body-grid > div { min-width: 0; max-width: 100%; }
+        .vprof-media-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+        .vprof-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(5, 27, 54, 0.04);
+            min-width: 0;
+            max-width: 100%;
+        }
+        .vprof-card-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #0d4c92;
+            letter-spacing: 0.06em;
+            margin-bottom: 12px;
+        }
+        .vprof-coupon-card {
+            background: linear-gradient(135deg, #051b36 0%, #0d4c92 100%);
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border-top: 4px solid #ffc72c;
+            box-shadow: 0 10px 24px rgba(5, 27, 54, 0.18);
+        }
+        .vprof-coupon-input {
+            width: 100%;
+            font-family: 'Anton', sans-serif;
+            font-size: 2rem;
+            color: #ffc72c;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1.5px dashed rgba(255, 199, 44, 0.55);
+            border-radius: 10px;
+            padding: 8px 12px;
+            outline: none;
+            margin-bottom: 8px;
+        }
+        .vprof-coupon-card textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-size: 0.8rem;
+            font-family: 'Inter', sans-serif;
+            margin-top: 8px;
+            height: 86px;
+            outline: none;
+        }
+
         .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
         .quick-chip {
             background: #ffffff;
             color: #003366;
             border: 1px solid #93c5fd;
+            border-radius: 6px;
             padding: 4px 9px;
             font-family: 'Space Mono', monospace;
             font-size: 10px;
@@ -314,123 +428,191 @@
             cursor: pointer;
         }
         .quick-chip:hover, .quick-chip.active { background: #003366; color: #ffffff; border-color: #000000; }
+        .vprof-coupon-card .quick-chip { background: rgba(255, 255, 255, 0.14); color: #ffffff; border-color: rgba(255, 255, 255, 0.28); }
+        .vprof-coupon-card .quick-chip:hover { background: #ffc72c; color: #051b36; border-color: #ffc72c; }
 
-        .special-item {
-            background: #ffffff;
-            border: 1px solid #000000;
-            padding: 12px;
-            margin-bottom: 12px;
-            box-shadow: 3px 3px 0px #000000;
+        .vprof-upload-zone {
+            border: 1.5px dashed #93c5fd;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease;
         }
-        .special-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .btn-remove-special { background: #cc0000; color: #ffffff; border: none; padding: 4px 8px; font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
-        .btn-add-special { background: #000000; color: #ffffff; border: none; padding: 8px 14px; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
-        .btn-add-special:hover { background: #003366; }
-
-        .upload-card { background: #ffffff; border: 1.5px dashed #64748b; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-        .upload-preview {
-            width: 100%;
-            min-height: 110px;
-            max-height: 160px;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
+        .vprof-upload-zone:hover { border-color: #0d4c92; background: #ebf4ff; }
+        .vprof-hero.drag-over, .vprof-avatar-wrap.drag-over, .vprof-upload-zone.drag-over {
+            outline: 3px dashed #ffc72c !important;
+            outline-offset: -4px;
+        }
+        .vprof-gal-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+        .vprof-gal-thumb { position: relative; width: 68px; height: 68px; border-radius: 8px; overflow: hidden; border: 1.5px solid #cbd5e1; background: #ffffff; flex-shrink: 0; }
+        .vprof-gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .vprof-gal-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(220, 38, 38, 0.92);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            color: #64748b;
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
-            padding: 8px;
-            text-align: center;
         }
-        .upload-preview img { max-width: 100%; max-height: 150px; object-fit: contain; display: block; }
-        .upload-preview.avatar-preview img { width: 108px; height: 108px; border-radius: 50%; object-fit: cover; border: 3px solid #003366; }
-        .gallery-preview-strip { display: flex; flex-wrap: wrap; gap: 8px; }
-        .gallery-preview-strip img { width: 64px; height: 64px; object-fit: cover; border: 1px solid #000000; }
 
-        .btn-submit {
-            background: #003366;
-            color: #ffffff;
-            border: 1.5px solid #000000;
-            box-shadow: 3px 3px 0px #000000;
-            padding: 14px 26px;
-            font-family: 'Space Mono', monospace;
-            font-size: 11px;
+        .vprof-link-row { display: flex; gap: 6px; align-items: center; }
+        .vprof-link-row .vprof-inline-input { flex: 1; min-width: 0; }
+        .vprof-test-btn {
+            background: #ebf4ff;
+            color: #0d4c92;
+            border: 1px solid #93c5fd;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 0.72rem;
             font-weight: 700;
-            text-transform: uppercase;
+            white-space: nowrap;
             cursor: pointer;
         }
-        .btn-submit:hover { background: #002244; }
-
-        /* COMENTARIOS */
-        .comment-card {
-            background: #ffffff;
-            border: 1.5px solid #000000;
-            box-shadow: 4px 4px 0px #000000;
-            padding: 18px 20px;
-            margin-bottom: 16px;
+        .vprof-test-btn:hover { background: #0d4c92; color: #ffffff; border-color: #0d4c92; }
+        .vprof-map-preview {
+            margin-top: 8px;
+            min-height: 150px;
+            border-radius: 10px;
+            border: 1px dashed #cbd5e1;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.78rem;
+            overflow: hidden;
+            padding: 10px;
         }
-        .comment-card.hidden-comment { opacity: 0.65; background: #f8fafc; }
-        .comment-top {
+        .vprof-map-preview iframe { width: 100%; height: 185px; border: 0; border-radius: 8px; }
+
+        .special-item {
+            background: #ffffff;
+            border: 1.5px solid #0f172a;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 3px 3px 0px #0f172a;
+        }
+        .special-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .btn-remove-special { background: #dc2626; color: #ffffff; border: none; border-radius: 6px; padding: 4px 10px; font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-add-special { background: #051b36; color: #ffffff; border: none; border-radius: 8px; padding: 9px 15px; font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-add-special:hover { background: #0d4c92; }
+        .esp-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+        .full-span { grid-column: 1 / -1; }
+
+        .vprof-footer-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 8px;
+            padding: 16px 22px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
         }
+        .btn-submit {
+            background: #0d4c92;
+            color: #ffffff;
+            border: 1.5px solid #051b36;
+            border-radius: 10px;
+            box-shadow: 3px 3px 0px #051b36;
+            padding: 12px 24px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-submit:hover { background: #051b36; }
+
+        /* Modo Vista Previa */
+        .vprof-wrapper.vprof-preview-mode .vprof-checklist-bar,
+        .vprof-wrapper.vprof-preview-mode .vprof-cam-pill,
+        .vprof-wrapper.vprof-preview-mode .quick-chips,
+        .vprof-wrapper.vprof-preview-mode .btn-add-special,
+        .vprof-wrapper.vprof-preview-mode .btn-remove-special,
+        .vprof-wrapper.vprof-preview-mode .vprof-gal-remove,
+        .vprof-wrapper.vprof-preview-mode .vprof-test-btn { display: none !important; }
+        .vprof-wrapper.vprof-preview-mode .vprof-title-input,
+        .vprof-wrapper.vprof-preview-mode .vprof-inline-input,
+        .vprof-wrapper.vprof-preview-mode .vprof-pill-select,
+        .vprof-wrapper.vprof-preview-mode .vprof-coupon-input,
+        .vprof-wrapper.vprof-preview-mode .vprof-coupon-card textarea {
+            border-color: transparent !important;
+            background: transparent !important;
+            pointer-events: none;
+        }
+
+        .vprof-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2600;
+            background: #051b36;
+            color: #ffffff;
+            border-left: 4px solid #ffc72c;
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            transform: translateY(-8px);
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+        }
+        .vprof-toast.show { opacity: 1; transform: translateY(0); }
+
+        /* COMENTARIOS */
+        .comment-card { background: #ffffff; border: 1.5px solid #000000; box-shadow: 4px 4px 0px #000000; padding: 18px 20px; margin-bottom: 16px; }
+        .comment-card.hidden-comment { opacity: 0.65; background: #f8fafc; }
+        .comment-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
         .comment-stars { color: #d97706; font-size: 0.95rem; letter-spacing: 1px; }
         .comment-meta { font-family: 'Space Mono', monospace; font-size: 10px; color: #64748b; }
         .comment-text { font-size: 0.9rem; line-height: 1.55; color: #1e293b; margin-bottom: 12px; }
-        .comment-reply-box {
-            background: #eff6ff;
-            border-left: 4px solid #003366;
-            padding: 10px 12px;
-            margin-bottom: 12px;
-            font-size: 0.84rem;
-        }
+        .comment-reply-box { background: #eff6ff; border-left: 4px solid #003366; padding: 10px 12px; margin-bottom: 12px; font-size: 0.84rem; }
         .reply-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .reply-form input[type="text"] {
-            flex: 1;
-            min-width: 220px;
-            padding: 8px 10px;
-            border: 1px solid #000000;
-            font-size: 0.84rem;
-        }
-        .btn-mini {
-            font-family: 'Space Mono', monospace;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 8px 12px;
-            border: none;
-            cursor: pointer;
-            color: #ffffff;
-            background: #003366;
-        }
+        .reply-form input[type="text"] { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid #000000; font-size: 0.84rem; }
+        .btn-mini { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 8px 12px; border: none; cursor: pointer; color: #ffffff; background: #003366; }
         .btn-mini-warn { background: #d97706; }
         .btn-mini-ok { background: #16a34a; }
 
-        @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .vprof-body-grid { grid-template-columns: minmax(0, 1fr); }
+        }
         @media (max-width: 720px) {
-            .portal-navbar { padding: 12px 16px; }
-            .portal-container { padding: 0 14px 40px 14px; }
-            .form-grid-2 { grid-template-columns: 1fr; }
-            .form-body-padded { padding: 16px; }
+            .portal-navbar { padding: 10px 14px; }
+            .portal-container { padding: 0 12px 40px 12px; }
+            .vprof-fs-inner { padding: 12px; }
+            .vprof-body-grid { padding: 14px; gap: 14px; }
+            .vprof-media-grid, .esp-grid-2 { grid-template-columns: minmax(0, 1fr); }
+            .vprof-header-bar { padding: 0 14px 18px 14px; }
+            .vprof-device-toggle { display: none; }
+            .vprof-title-input { font-size: 1.55rem; margin-left: 0; }
         }
     </style>
 </head>
 <body>
     <nav class="portal-navbar">
         <div class="portal-nav-left">
-            <a href="/directorio">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE">
-            </a>
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo SPE">
             <span class="user-pill">Comercio: {{ comercio_user }}</span>
         </div>
         <div class="portal-nav-actions">
-            <a href="{{ url_for('perfil', local_id=local['id']) }}" target="_blank" class="nav-btn nav-btn-profile">✏️ Editar Mi Perfil Visualmente ↗</a>
+            <a href="{{ url_for('perfil', local_id=local['id']) }}" target="_blank" rel="noopener noreferrer" class="nav-btn nav-btn-profile">✏️ Editar En Vivo ↗</a>
             <form action="{{ url_for('comercio_logout') }}" method="POST" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button type="submit" class="nav-btn nav-btn-logout">Cerrar Sesión</button>
@@ -499,192 +681,229 @@
             </div>
         </div>
 
-        <!-- TAB 2: EDITAR MI PERFIL DE COMERCIO -->
+        <!-- TAB 2: EDITOR VISUAL MODERNO DEL PERFIL DE COMERCIO -->
         <div id="tab-editar" class="tab-content {% if active_tab == 'tab-editar' %}active{% endif %}">
-            <div class="form-shell">
-                <div class="form-mode-bar">
-                    <div class="form-mode-title">Diseñar y Actualizar Mi Perfil</div>
+            <div id="cprof-wrapper" class="vprof-wrapper">
+                <div class="vprof-fs-topbar">
+                    <div>
+                        <div style="font-family:'Space Mono',monospace; font-size:10px; color:#38bdf8; text-transform:uppercase; letter-spacing:1px;">Editando · ID #{{ local['id'] }}</div>
+                        <div style="font-family:'Anton',sans-serif; font-size:1.3rem; letter-spacing:0.03em; text-transform:uppercase;">Editar Comercio: {{ local['nombre'] }}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div class="vprof-device-toggle" role="group" aria-label="Cambiar vista">
+                            <button type="button" id="vprof-view-desktop" class="vprof-device-btn active" onclick="cambiarVistaPlantilla('desktop')">💻 Escritorio</button>
+                            <button type="button" id="vprof-view-mobile" class="vprof-device-btn" onclick="cambiarVistaPlantilla('mobile')">📱 Celular</button>
+                        </div>
+                        <button type="button" id="vprof-preview-toggle" class="vprof-fs-back" onclick="togglePreviewPlantilla()">👁 Vista Previa</button>
+                    </div>
                 </div>
 
-                <nav class="form-quick-nav">
-                    <a href="#c-sec-info">1. Información</a>
-                    <a href="#c-sec-ubicacion">2. Ubicación y Horarios</a>
-                    <a href="#c-sec-contacto">3. Contacto y Redes</a>
-                    <a href="#c-sec-especiales">4. Especiales</a>
-                    <a href="#c-sec-imagenes">5. Imágenes y Menú</a>
-                </nav>
-
-                <form action="/comercio/panel" method="POST" enctype="multipart/form-data" class="form-body-padded">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="action" value="guardar_mi_local">
-
-                    <div class="form-section" id="c-sec-info">
-                        <div class="form-section-head">
-                            <div class="form-section-title"><span class="section-num">1</span> Información Principal</div>
+                <!-- BARRA DE PROGRESO Y CHECKLIST EN VIVO -->
+                <div class="vprof-checklist-bar">
+                    <div class="vprof-checklist-inner">
+                        <div class="vprof-progress-wrap">
+                            <span id="vprof-progress-text" class="vprof-progress-label">Completado: 0 / 6</span>
+                            <div class="vprof-progress-track">
+                                <div id="vprof-progress-fill" class="vprof-progress-fill"></div>
+                            </div>
                         </div>
-                        <div class="form-grid-2">
-                            <div class="form-group">
-                                <label for="nombre_local">Nombre del Local *</label>
-                                <input type="text" id="nombre_local" name="nombre_local" value="{{ local['nombre'] or '' }}" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="descuento">Descuento / Promoción *</label>
-                                <input type="text" id="descuento" name="descuento" value="{{ local['descuento'] or '' }}" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="categoria">Categoría *</label>
-                                <select id="categoria" name="categoria" required>
-                                    {% set cats = [
-                                        'Alimentos / Cafetería', 'Restaurantes / Snacks', 'Papelería / Copias / Impresión',
-                                        'Tecnología / Reparación / Celulares', 'Ropa / Accesorios / Moda',
-                                        'Salud / Belleza / Barbería', 'Entretenimiento / Ocio',
-                                        'Servicios Escolares / Cursos', 'Librería / Material Didáctico', 'Otros Servicios'
-                                    ] %}
-                                    {% if local['categoria'] and local['categoria'] not in cats %}
-                                        <option value="{{ local['categoria'] }}" selected>{{ local['categoria'] }}</option>
-                                    {% endif %}
-                                    {% for cat in cats %}
-                                        <option value="{{ cat }}" {% if local['categoria'] == cat %}selected{% endif %}>{{ cat }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="rango_precio">Rango de Precio Estimado</label>
-                                <select id="rango_precio" name="rango_precio">
-                                    <option value="">-- No especificado --</option>
-                                    {% for rp in ['$ · Económico', '$$ · Moderado', '$$$ · Premium'] %}
-                                        <option value="{{ rp }}" {% if local['rango_precio'] == rp %}selected{% endif %}>{{ rp }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="form-group full-span">
-                                <label for="descripcion">Descripción Corta</label>
-                                <textarea id="descripcion" name="descripcion">{{ local['descripcion'] or '' }}</textarea>
-                            </div>
+                        <div class="vprof-checks">
+                            <button type="button" class="vprof-check-pill" data-check="nombre" onclick="enfocarCampo('nombre_local')">○ Nombre *</button>
+                            <button type="button" class="vprof-check-pill" data-check="categoria" onclick="enfocarCampo('categoria')">○ Categoría *</button>
+                            <button type="button" class="vprof-check-pill" data-check="direccion" onclick="enfocarCampo('direccion')">○ Dirección *</button>
+                            <button type="button" class="vprof-check-pill" data-check="descuento" onclick="enfocarCampo('descuento')">○ Descuento *</button>
+                            <button type="button" class="vprof-check-pill" data-check="portada" onclick="document.getElementById('input_foto_portada').click()">○ Portada</button>
+                            <button type="button" class="vprof-check-pill" data-check="perfil" onclick="document.getElementById('input_foto_perfil').click()">○ Logo</button>
                         </div>
                     </div>
+                </div>
 
-                    <div class="form-section" id="c-sec-ubicacion">
-                        <div class="form-section-head">
-                            <div class="form-section-title"><span class="section-num">2</span> Ubicación, Horarios y Servicios</div>
-                        </div>
-                        <div class="form-grid-2">
-                            <div class="form-group full-span">
-                                <label for="direccion">Dirección *</label>
-                                <input type="text" id="direccion" name="direccion" value="{{ local['direccion'] or '' }}" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="horarios">Horarios de Atención</label>
-                                <input type="text" id="horarios" name="horarios" value="{{ local['horarios'] or '' }}" placeholder="Lun - Sáb: 09:00 - 20:00">
-                            </div>
-                            <div class="form-group">
-                                <label for="mapa_url">Ubicación en Mapa (URL o Iframe Google Maps)</label>
-                                <input type="text" id="mapa_url" name="mapa_url" value="{{ local['mapa_url'] or '' }}">
-                            </div>
-                            <div class="form-group full-span">
-                                <label for="servicios_extra">Servicios Extras (Separados por coma)</label>
-                                <input type="text" id="servicios_extra" name="servicios_extra" value="{{ local['servicios_extra'] or '' }}" oninput="sincronizarChipsServicios()">
-                                <div class="quick-chips" id="servicios-chips-bar">
-                                    <button type="button" class="quick-chip" data-servicio="Wi-Fi" onclick="toggleServicioChip(this)">+ Wi-Fi</button>
-                                    <button type="button" class="quick-chip" data-servicio="Climatizado" onclick="toggleServicioChip(this)">+ Climatizado</button>
-                                    <button type="button" class="quick-chip" data-servicio="Estacionamiento" onclick="toggleServicioChip(this)">+ Estacionamiento</button>
-                                    <button type="button" class="quick-chip" data-servicio="Acepta Tarjeta" onclick="toggleServicioChip(this)">+ Acepta Tarjeta</button>
-                                    <button type="button" class="quick-chip" data-servicio="Servicio a Domicilio" onclick="toggleServicioChip(this)">+ Domicilio</button>
-                                    <button type="button" class="quick-chip" data-servicio="Para Llevar" onclick="toggleServicioChip(this)">+ Para Llevar</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div id="vprof-inner-stage" class="vprof-fs-inner">
+                    <form id="form-mi-local" action="/comercio/panel" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="action" value="guardar_mi_local">
 
-                    <div class="form-section" id="c-sec-contacto">
-                        <div class="form-section-head">
-                            <div class="form-section-title"><span class="section-num">3</span> Contacto y Redes Sociales</div>
-                        </div>
-                        <div class="form-grid-2">
-                            <div class="form-group">
-                                <label for="telefono">WhatsApp / Teléfono</label>
-                                <input type="text" id="telefono" name="telefono" value="{{ local['telefono'] or '' }}">
-                            </div>
-                            <div class="form-group">
-                                <label for="enlace_citas">Enlace para Citas o Reservas</label>
-                                <input type="text" id="enlace_citas" name="enlace_citas" value="{{ local['enlace_citas'] or '' }}">
-                            </div>
-                            <div class="form-group">
-                                <label for="facebook">Facebook</label>
-                                <input type="text" id="facebook" name="facebook" value="{{ local['facebook'] or '' }}">
-                            </div>
-                            <div class="form-group">
-                                <label for="instagram">Instagram</label>
-                                <input type="text" id="instagram" name="instagram" value="{{ local['instagram'] or '' }}">
-                            </div>
-                            <div class="form-group full-span">
-                                <label for="tiktok">TikTok</label>
-                                <input type="text" id="tiktok" name="tiktok" value="{{ local['tiktok'] or '' }}">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-section" id="c-sec-especiales">
-                        <div class="form-section-head">
-                            <div class="form-section-title"><span class="section-num">4</span> Promociones Especiales y Condiciones</div>
-                        </div>
-                        <div class="form-group" style="margin-bottom: 14px;">
-                            <label for="titulo_especiales">Título de la Sección de Especiales</label>
-                            <input type="text" id="titulo_especiales" name="titulo_especiales" value="{{ local['titulo_especiales'] or 'Especiales para Estudiantes' }}">
-                        </div>
-                        <div id="contenedor-especiales"></div>
-                        <button type="button" class="btn-add-special" style="margin-bottom: 16px;" onclick="agregarFilaEspecial()">+ Agregar Especial</button>
-
-                        <div class="form-group">
-                            <label for="condiciones">Condiciones del Descuento (Una por línea)</label>
-                            <textarea id="condiciones" name="condiciones" style="height: 100px;">{{ local['condiciones'] or condiciones_default }}</textarea>
-                        </div>
-                    </div>
-
-                    <div class="form-section" id="c-sec-imagenes">
-                        <div class="form-section-head">
-                            <div class="form-section-title"><span class="section-num">5</span> Imágenes y Menú / Catálogo</div>
-                        </div>
-                        <div class="form-grid-2">
-                            <div class="upload-card">
-                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Foto de Portada</label>
+                        <div class="vprof-canvas">
+                            <!-- 1. PORTADA INTERACTIVA -->
+                            <div class="vprof-hero" id="zone-portada" onclick="document.getElementById('input_foto_portada').click()" title="Haz clic o arrastra una foto de portada">
                                 <div id="prev-portada" class="upload-preview">
                                     {% if local['foto_portada'] %}
                                         <img src="{{ url_for('static', filename='fotos/' + local['foto_portada']) }}" alt="Portada actual">
-                                    {% else %}Sin portada{% endif %}
+                                    {% else %}Sin portada registrada · Toca para subir{% endif %}
                                 </div>
-                                <input type="file" name="foto_portada" accept="image/*" onchange="previsualizarImg(this, 'prev-portada')">
+                                <span class="vprof-cam-pill">📷 Subir Portada</span>
+                                <input type="file" id="input_foto_portada" name="foto_portada" class="vprof-hidden-file" accept="image/*" onclick="event.stopPropagation()" onchange="previsualizarImg(this, 'prev-portada', 'portada')">
                             </div>
-                            <div class="upload-card">
-                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Foto de Perfil / Logo</label>
-                                <div id="prev-perfil" class="upload-preview avatar-preview">
-                                    {% if local['foto_perfil'] %}
-                                        <img src="{{ url_for('static', filename='fotos/' + local['foto_perfil']) }}" alt="Logo actual">
-                                    {% else %}Sin logo{% endif %}
+
+                            <!-- 2. ENCABEZADO: LOGO + CATEGORÍA + NOMBRE + DIRECCIÓN -->
+                            <div class="vprof-header-bar">
+                                <div class="vprof-avatar-wrap" id="zone-perfil" onclick="document.getElementById('input_foto_perfil').click()" title="Haz clic o arrastra tu logo">
+                                    <div id="prev-perfil" class="upload-preview">
+                                        {% if local['foto_perfil'] %}
+                                            <img src="{{ url_for('static', filename='fotos/' + local['foto_perfil']) }}" alt="Logo actual">
+                                        {% else %}Sin logo registrado{% endif %}
+                                    </div>
+                                    <input type="file" id="input_foto_perfil" name="foto_perfil" class="vprof-hidden-file" accept="image/*" onclick="event.stopPropagation()" onchange="previsualizarImg(this, 'prev-perfil', 'perfil')">
                                 </div>
-                                <input type="file" name="foto_perfil" accept="image/*" onchange="previsualizarImg(this, 'prev-perfil')">
-                            </div>
-                            <div class="upload-card">
-                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Menú o Catálogo (PDF/Imagen)</label>
-                                <div id="prev-menu" class="upload-preview">
-                                    {% if local['archivo_menu'] %}
-                                        <a href="{{ url_for('static', filename='fotos/' + local['archivo_menu']) }}" target="_blank" style="color:#003366; font-weight:700;">📄 Ver actual ({{ local['archivo_menu'] }}) ↗</a>
-                                    {% else %}Sin archivo de menú{% endif %}
+
+                                <div class="vprof-header-fields">
+                                    <div class="vprof-pills-row">
+                                        <select id="categoria" name="categoria" class="vprof-pill-select" required onchange="actualizarProgreso()">
+                                            {% set cats = [
+                                                'Alimentos / Cafetería', 'Restaurantes / Snacks', 'Papelería / Copias / Impresión',
+                                                'Tecnología / Reparación / Celulares', 'Ropa / Accesorios / Moda',
+                                                'Salud / Belleza / Barbería', 'Entretenimiento / Ocio',
+                                                'Servicios Escolares / Cursos', 'Librería / Material Didáctico', 'Otros Servicios'
+                                            ] %}
+                                            {% if local['categoria'] and local['categoria'] not in cats %}
+                                                <option value="{{ local['categoria'] }}" selected>{{ local['categoria'] }}</option>
+                                            {% endif %}
+                                            {% for cat in cats %}
+                                                <option value="{{ cat }}" {% if local['categoria'] == cat %}selected{% endif %}>{{ cat }}</option>
+                                            {% endfor %}
+                                        </select>
+
+                                        <select id="rango_precio" name="rango_precio" class="vprof-pill-select">
+                                            <option value="">+ Rango de Precio</option>
+                                            {% for rp in ['$ · Económico', '$$ · Moderado', '$$$ · Premium'] %}
+                                                <option value="{{ rp }}" {% if local['rango_precio'] == rp %}selected{% endif %}>{{ rp }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <input type="text" id="nombre_local" name="nombre_local" class="vprof-title-input" value="{{ local['nombre'] or '' }}" placeholder="Nombre del Comercio *" oninput="actualizarProgreso()" required>
+
+                                    <div class="vprof-address-row">
+                                        <span>📍</span>
+                                        <input type="text" id="direccion" name="direccion" class="vprof-inline-input" value="{{ local['direccion'] or '' }}" placeholder="Dirección del comercio *" oninput="actualizarProgreso(); programarMapa();" required>
+                                    </div>
                                 </div>
-                                <input type="file" name="archivo_menu" accept="application/pdf,image/*">
                             </div>
-                            <div class="upload-card">
-                                <label style="font-family:'Space Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase;">Añadir Fotos a la Galería ({{ fotos_galeria|length }} actuales)</label>
-                                <div id="prev-galeria" class="upload-preview">Selecciona 1 o más fotos nuevas</div>
-                                <input type="file" name="fotos_galeria" accept="image/*" multiple onchange="previsualizarGaleria(this)">
+
+                            <!-- 3. CUERPO EN 2 COLUMNAS -->
+                            <div class="vprof-body-grid">
+                                <!-- IZQUIERDA -->
+                                <div>
+                                    <div class="vprof-card">
+                                        <div class="vprof-card-title">Sobre el Comercio</div>
+                                        <textarea id="descripcion" name="descripcion" class="vprof-inline-input" style="height:92px; resize:vertical;" placeholder="Toca aquí para describir qué ofrece tu comercio (productos, servicios destacados, ambiente)...">{{ local['descripcion'] or '' }}</textarea>
+
+                                        <div style="margin-top:12px;">
+                                            <input type="text" id="servicios_extra" name="servicios_extra" class="vprof-inline-input" style="font-size:0.82rem;" value="{{ local['servicios_extra'] or '' }}" placeholder="Servicios extras (Ej. Wi-Fi, Climatizado, Estacionamiento...)" oninput="sincronizarChipsServicios()">
+                                            <div class="quick-chips" id="servicios-chips-bar" style="margin-top:8px;">
+                                                <button type="button" class="quick-chip" data-servicio="Wi-Fi" onclick="toggleServicioChip(this)">+ Wi-Fi</button>
+                                                <button type="button" class="quick-chip" data-servicio="Climatizado" onclick="toggleServicioChip(this)">+ Climatizado</button>
+                                                <button type="button" class="quick-chip" data-servicio="Estacionamiento" onclick="toggleServicioChip(this)">+ Estacionamiento</button>
+                                                <button type="button" class="quick-chip" data-servicio="Acepta Tarjeta" onclick="toggleServicioChip(this)">+ Acepta Tarjeta</button>
+                                                <button type="button" class="quick-chip" data-servicio="Servicio a Domicilio" onclick="toggleServicioChip(this)">+ Domicilio</button>
+                                                <button type="button" class="quick-chip" data-servicio="Para Llevar" onclick="toggleServicioChip(this)">+ Para Llevar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="vprof-card">
+                                        <div class="vprof-card-title">Galería de Fotos y Menú / Catálogo</div>
+                                        {% if fotos_galeria %}
+                                        <div style="margin-bottom:12px;">
+                                            <div style="font-size:0.74rem; font-weight:700; color:#475569; margin-bottom:6px;">Fotos actuales en galería ({{ fotos_galeria|length }}):</div>
+                                            <div class="vprof-gal-grid" style="justify-content:flex-start;" id="galeria-actual-grid">
+                                                {% for fg in fotos_galeria %}
+                                                <div class="vprof-gal-thumb" data-foto="{{ fg['foto'] }}">
+                                                    <img src="{{ url_for('static', filename='fotos/' + fg['foto']) }}" alt="Galería">
+                                                    <button type="button" class="vprof-gal-remove" title="Eliminar foto" onclick="eliminarFotoGaleriaExistente('{{ fg['foto'] }}', this)">✕</button>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+
+                                        <div class="vprof-media-grid">
+                                            <div class="vprof-upload-zone" onclick="document.getElementById('input_galeria').click()">
+                                                <div id="prev-galeria" style="font-size:0.8rem; color:#475569;">🖼️ Selecciona fotos nuevas para añadir a la galería</div>
+                                                <input type="file" id="input_galeria" name="fotos_galeria" class="vprof-hidden-file" accept="image/*" multiple onclick="event.stopPropagation()" onchange="previsualizarGaleria(this)">
+                                            </div>
+
+                                            <div class="vprof-upload-zone" onclick="document.getElementById('input_menu').click()">
+                                                <div id="prev-menu" style="font-size:0.8rem; color:#475569;">
+                                                    {% if local['archivo_menu'] %}
+                                                        <a href="{{ url_for('static', filename='fotos/' + local['archivo_menu']) }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:#0d4c92; font-weight:700;">📄 Ver menú actual ↗</a><br><span style="font-size:0.72rem;">Toca para reemplazar</span>
+                                                    {% else %}📄 Sin archivo de menú · Toca para subir PDF/Imagen{% endif %}
+                                                </div>
+                                                <input type="file" id="input_menu" name="archivo_menu" class="vprof-hidden-file" accept="application/pdf,image/*" onclick="event.stopPropagation()" onchange="previsualizarMenu(this)">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="vprof-card">
+                                        <div class="vprof-card-title">Promociones Especiales</div>
+                                        <input type="text" id="titulo_especiales" name="titulo_especiales" class="vprof-inline-input" style="font-weight:700; margin-bottom:12px;" value="{{ local['titulo_especiales'] or 'Especiales para Estudiantes' }}">
+                                        <div id="contenedor-especiales"></div>
+                                        <button type="button" class="btn-add-special" onclick="agregarFilaEspecial()">+ Agregar Especial</button>
+                                    </div>
+                                </div>
+
+                                <!-- DERECHA -->
+                                <div>
+                                    <div class="vprof-coupon-card">
+                                        <div style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; text-transform:uppercase; color:#38bdf8; letter-spacing:1px; margin-bottom:8px;">Beneficio Exclusivo Membresía SPE *</div>
+                                        <input type="text" id="descuento" name="descuento" class="vprof-coupon-input" value="{{ local['descuento'] or '' }}" placeholder="Ej. 15% OFF" oninput="actualizarProgreso()" required>
+                                        <div class="quick-chips" style="margin-bottom:10px;">
+                                            <button type="button" class="quick-chip" onclick="setDescuento('10% OFF')">10% OFF</button>
+                                            <button type="button" class="quick-chip" onclick="setDescuento('15% OFF')">15% OFF</button>
+                                            <button type="button" class="quick-chip" onclick="setDescuento('20% OFF')">20% OFF</button>
+                                            <button type="button" class="quick-chip" onclick="setDescuento('2x1')">2x1</button>
+                                        </div>
+                                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; color:rgba(255,255,255,0.85); margin-top:6px;">
+                                            <span>Condiciones del descuento:</span>
+                                            <button type="button" class="quick-chip" onclick="restaurarCondiciones()">Restaurar</button>
+                                        </div>
+                                        <textarea id="condiciones" name="condiciones">{{ local['condiciones'] or condiciones_default }}</textarea>
+                                    </div>
+
+                                    <div class="vprof-card">
+                                        <div class="vprof-card-title">Horarios, Contacto y Redes</div>
+                                        <div style="display:flex; flex-direction:column; gap:10px;">
+                                            <div>
+                                                <input type="text" id="horarios" name="horarios" class="vprof-inline-input" value="{{ local['horarios'] or '' }}" placeholder="🕒 Horarios (Ej. Lun - Sáb: 08:00 - 20:00)">
+                                                <div class="quick-chips" style="margin-top:5px;">
+                                                    <button type="button" class="quick-chip" onclick="document.getElementById('horarios').value='Lun - Vie: 09:00 - 19:00 | Sáb: 09:00 - 14:00'">Lun-Sáb</button>
+                                                    <button type="button" class="quick-chip" onclick="document.getElementById('horarios').value='Lun - Dom: 08:00 - 21:00'">Todos los días</button>
+                                                </div>
+                                            </div>
+                                            <div class="vprof-link-row">
+                                                <input type="text" id="telefono" name="telefono" class="vprof-inline-input" value="{{ local['telefono'] or '' }}" placeholder="📱 WhatsApp / Teléfono (10 dígitos)">
+                                                <button type="button" class="vprof-test-btn" onclick="probarEnlace('whatsapp')">↗ Probar</button>
+                                            </div>
+                                            <div class="vprof-link-row">
+                                                <input type="text" id="facebook" name="facebook" class="vprof-inline-input" value="{{ local['facebook'] or '' }}" placeholder="📘 Facebook (URL o usuario)">
+                                                <button type="button" class="vprof-test-btn" onclick="probarEnlace('facebook')">↗ Probar</button>
+                                            </div>
+                                            <div class="vprof-link-row">
+                                                <input type="text" id="instagram" name="instagram" class="vprof-inline-input" value="{{ local['instagram'] or '' }}" placeholder="📸 Instagram (URL o @cuenta)">
+                                                <button type="button" class="vprof-test-btn" onclick="probarEnlace('instagram')">↗ Probar</button>
+                                            </div>
+                                            <div class="vprof-link-row">
+                                                <input type="text" id="tiktok" name="tiktok" class="vprof-inline-input" value="{{ local['tiktok'] or '' }}" placeholder="🎵 TikTok (URL o @cuenta)">
+                                                <button type="button" class="vprof-test-btn" onclick="probarEnlace('tiktok')">↗ Probar</button>
+                                            </div>
+                                            <div class="vprof-link-row">
+                                                <input type="text" id="enlace_citas" name="enlace_citas" class="vprof-inline-input" value="{{ local['enlace_citas'] or '' }}" placeholder="📅 Enlace de Citas o Reservas">
+                                                <button type="button" class="vprof-test-btn" onclick="probarEnlace('citas')">↗ Probar</button>
+                                            </div>
+                                            <input type="text" id="mapa_url" name="mapa_url" class="vprof-inline-input" value="{{ local['mapa_url'] or '' }}" placeholder="🗺️ Google Maps (URL o vacío = automático)" oninput="programarMapa()">
+                                            <div id="vprof-map-preview" class="vprof-map-preview">🗺️ Escribe una dirección o URL de Maps para previsualizar la ubicación</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="vprof-footer-bar">
+                                <span style="font-size:0.78rem; color:#64748b;">Los cambios se publican al instante en el directorio SPE UNACAR.</span>
+                                <button type="submit" class="btn-submit" id="btn-guardar-comercio">💾 Guardar Cambios de Mi Perfil</button>
                             </div>
                         </div>
-                    </div>
-
-                    <div style="display:flex; justify-content:flex-end;">
-                        <button type="submit" class="btn-submit">Guardar Cambios de Mi Perfil</button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -738,8 +957,25 @@
         </div>
     </div>
 
+    <div id="vprof-toast" class="vprof-toast" role="status"></div>
+
     <script>
+        const LOCAL_ID = {{ local['id'] }};
+        const CONDICIONES_DEFAULT = {{ condiciones_default | tojson }};
         const especialesIniciales = {{ especiales | tojson }};
+        let tienePortada = {{ 'true' if local['foto_portada'] else 'false' }};
+        let tienePerfil = {{ 'true' if local['foto_perfil'] else 'false' }};
+        let dirtyForm = false;
+        let mapTimer = null;
+
+        function mostrarToast(msg) {
+            const t = document.getElementById('vprof-toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._tm);
+            t._tm = setTimeout(() => t.classList.remove('show'), 3200);
+        }
 
         function switchTab(tabId, el) {
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -749,8 +985,81 @@
             if (el) el.classList.add('active');
         }
 
+        function cambiarVistaPlantilla(modo) {
+            const inner = document.getElementById('vprof-inner-stage');
+            const bDesk = document.getElementById('vprof-view-desktop');
+            const bMob = document.getElementById('vprof-view-mobile');
+            if (!inner) return;
+            const isMob = modo === 'mobile';
+            inner.classList.toggle('mobile-preview', isMob);
+            bDesk?.classList.toggle('active', !isMob);
+            bMob?.classList.toggle('active', isMob);
+        }
+
+        function togglePreviewPlantilla() {
+            const w = document.getElementById('cprof-wrapper');
+            const btn = document.getElementById('vprof-preview-toggle');
+            if (!w) return;
+            const on = w.classList.toggle('vprof-preview-mode');
+            if (btn) btn.textContent = on ? '✏️ Seguir Editando' : '👁 Vista Previa';
+        }
+
+        function enfocarCampo(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => el.focus(), 250);
+            }
+        }
+
+        function setDescuento(val) {
+            const d = document.getElementById('descuento');
+            if (d) { d.value = val; dirtyForm = true; actualizarProgreso(); }
+        }
+
+        function restaurarCondiciones() {
+            const c = document.getElementById('condiciones');
+            if (c) { c.value = CONDICIONES_DEFAULT; dirtyForm = true; mostrarToast('Condiciones restauradas.'); }
+        }
+
+        function actualizarProgreso() {
+            const checks = {
+                nombre: Boolean((document.getElementById('nombre_local')?.value || '').trim()),
+                categoria: Boolean((document.getElementById('categoria')?.value || '').trim()),
+                direccion: Boolean((document.getElementById('direccion')?.value || '').trim()),
+                descuento: Boolean((document.getElementById('descuento')?.value || '').trim()),
+                portada: tienePortada || Boolean(document.getElementById('input_foto_portada')?.files?.length),
+                perfil: tienePerfil || Boolean(document.getElementById('input_foto_perfil')?.files?.length),
+            };
+            let ok = 0;
+            Object.entries(checks).forEach(([k, val]) => {
+                if (val) ok++;
+                const pill = document.querySelector(`.vprof-check-pill[data-check="${k}"]`);
+                if (pill) {
+                    pill.classList.toggle('done', val);
+                    const lbl = pill.textContent.replace(/^[✓○]\s*/, '');
+                    pill.textContent = `${val ? '✓' : '○'} ${lbl}`;
+                }
+            });
+            const pct = Math.round((ok / 6) * 100);
+            const txt = document.getElementById('vprof-progress-text');
+            const fill = document.getElementById('vprof-progress-fill');
+            if (txt) txt.textContent = `Completado: ${ok} / 6`;
+            if (fill) {
+                fill.style.width = `${pct}%`;
+                fill.classList.toggle('complete', ok === 6);
+            }
+        }
+
         function escaparHtml(str) {
             return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renumerarEspeciales() {
+            document.querySelectorAll('#contenedor-especiales .special-item').forEach((el, idx) => {
+                const title = el.querySelector('.esp-num');
+                if (title) title.textContent = `ESPECIAL #${idx + 1}`;
+            });
         }
 
         function agregarFilaEspecial(titulo = '', desc = '', precio = '', foto = '', terminos = '') {
@@ -760,18 +1069,21 @@
             div.className = 'special-item';
             div.innerHTML = `
                 <div class="special-item-header">
-                    <strong style="font-family:'Space Mono',monospace; font-size:10px;">ESPECIAL #${idx}</strong>
-                    <button type="button" class="btn-remove-special" onclick="this.closest('.special-item').remove()">Eliminar</button>
+                    <strong class="esp-num" style="font-family:'Space Mono',monospace; font-size:10px;">ESPECIAL #${idx}</strong>
+                    <button type="button" class="btn-remove-special" onclick="this.closest('.special-item').remove(); renumerarEspeciales(); dirtyForm=true;">Eliminar</button>
                 </div>
-                <div class="form-grid-2" style="gap: 8px 12px;">
-                    <input type="text" name="esp_titulo[]" value="${escaparHtml(titulo)}" placeholder="Título del especial" required>
-                    <input type="text" name="esp_precio[]" value="${escaparHtml(precio)}" placeholder="Precio o ahorro">
-                    <input type="text" name="esp_desc[]" value="${escaparHtml(desc)}" placeholder="Descripción breve" class="full-span">
-                    <textarea name="esp_terminos[]" placeholder="Términos / detalles (Opcional)" class="full-span" style="min-height:55px;">${escaparHtml(terminos)}</textarea>
+                <div class="esp-grid-2">
+                    <input type="text" name="esp_titulo[]" class="vprof-inline-input" value="${escaparHtml(titulo)}" placeholder="Título (Ej. Combo Expreso + Muffin)">
+                    <input type="text" name="esp_precio[]" class="vprof-inline-input" value="${escaparHtml(precio)}" placeholder="Precio o Ahorro (Ej. $45 con SPE)">
+                    <input type="text" name="esp_desc[]" class="vprof-inline-input full-span" value="${escaparHtml(desc)}" placeholder="Descripción breve">
+                    <textarea name="esp_terminos[]" class="vprof-inline-input full-span" placeholder="Descripción detallada / Términos (Opcional)" style="min-height:54px;">${escaparHtml(terminos)}</textarea>
                 </div>
                 <input type="hidden" name="esp_foto_existente[]" value="${escaparHtml(foto)}">
-                <label style="font-family:'Space Mono',monospace; font-size:9px; display:block; margin-top:8px;">Foto del Especial:${foto ? ' (Actual: ' + escaparHtml(foto) + ')' : ''}</label>
-                <input type="file" name="esp_foto[]" accept="image/*">
+                <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    ${foto ? `<img src="/static/fotos/${escaparHtml(foto)}" alt="Especial" style="width:42px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">` : ''}
+                    <label style="font-family:'Space Mono',monospace; font-size:9px; color:#475569;">Foto del Producto / Especial:</label>
+                    <input type="file" name="esp_foto[]" accept="image/*" style="font-size:0.76rem; max-width:100%;">
+                </div>
             `;
             cont.appendChild(div);
         }
@@ -783,6 +1095,7 @@
             const idx = arr.findIndex(s => s.toLowerCase() === srv.toLowerCase());
             if (idx >= 0) arr.splice(idx, 1); else arr.push(srv);
             input.value = arr.join(', ');
+            dirtyForm = true;
             sincronizarChipsServicios();
         }
 
@@ -796,12 +1109,18 @@
             });
         }
 
-        function previsualizarImg(input, boxId) {
+        function previsualizarImg(input, boxId, tipo) {
             const box = document.getElementById(boxId);
             const file = input.files && input.files[0];
             if (!box || !file) return;
             const reader = new FileReader();
-            reader.onload = (e) => { box.innerHTML = `<img src="${e.target.result}" alt="Vista previa">`; };
+            reader.onload = (e) => {
+                box.innerHTML = `<img src="${e.target.result}" alt="Vista previa">`;
+                if (tipo === 'portada') tienePortada = true;
+                if (tipo === 'perfil') tienePerfil = true;
+                dirtyForm = true;
+                actualizarProgreso();
+            };
             reader.readAsDataURL(file);
         }
 
@@ -809,16 +1128,113 @@
             const box = document.getElementById('prev-galeria');
             const files = Array.from(input.files || []);
             if (!box || files.length === 0) return;
-            box.innerHTML = '<div class="gallery-preview-strip" id="c-gal-strip"></div>';
+            dirtyForm = true;
+            box.innerHTML = `<div style="font-size:0.74rem; font-weight:700; color:#0d4c92; margin-bottom:4px;">${files.length} foto(s) lista(s) para subir</div><div class="vprof-gal-grid" id="c-gal-strip"></div>`;
             const strip = document.getElementById('c-gal-strip');
             files.slice(0, 8).forEach(f => {
                 const r = new FileReader();
                 r.onload = (e) => {
-                    const img = document.createElement('img');
-                    img.src = e.target.result;
-                    strip.appendChild(img);
+                    const wrap = document.createElement('div');
+                    wrap.className = 'vprof-gal-thumb';
+                    wrap.innerHTML = `<img src="${e.target.result}" alt="Nueva">`;
+                    strip.appendChild(wrap);
                 };
                 r.readAsDataURL(f);
+            });
+        }
+
+        function previsualizarMenu(input) {
+            const box = document.getElementById('prev-menu');
+            const f = input.files && input.files[0];
+            if (!box || !f) return;
+            dirtyForm = true;
+            box.innerHTML = `<span style="color:#065f46; font-weight:700;">📄 Seleccionado: ${escaparHtml(f.name)}</span>`;
+        }
+
+        async function eliminarFotoGaleriaExistente(foto, btn) {
+            if (!confirm('¿Eliminar esta foto de la galería?')) return;
+            try {
+                const res = await fetch(`/api/comercios/${LOCAL_ID}/galeria`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ foto })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'No se pudo eliminar');
+                btn.closest('.vprof-gal-thumb')?.remove();
+                mostrarToast('Foto eliminada de la galería.');
+            } catch (err) {
+                mostrarToast(err.message);
+            }
+        }
+
+        function normalizarUrlRed(val, red) {
+            const s = (val || '').trim();
+            if (!s) return '';
+            if (/^https?:\/\//i.test(s)) return s;
+            if (/^(www\.|.*(facebook|fb|instagram|tiktok)\.com)/i.test(s)) return `https://${s.replace(/^\/+/, '')}`;
+            const handle = s.replace(/^@+/, '').trim();
+            if (red === 'facebook') return `https://facebook.com/${handle}`;
+            if (red === 'instagram') return `https://instagram.com/${handle}`;
+            if (red === 'tiktok') return `https://tiktok.com/@${handle}`;
+            return `https://${s}`;
+        }
+
+        function probarEnlace(tipo) {
+            let url = '';
+            if (tipo === 'whatsapp') {
+                const digits = (document.getElementById('telefono')?.value || '').replace(/\D+/g, '');
+                if (digits.length < 10) { mostrarToast('Escribe un número de WhatsApp de al menos 10 dígitos.'); return; }
+                const wa = digits.length === 10 ? `52${digits}` : digits;
+                url = `https://wa.me/${wa}`;
+            } else if (tipo === 'facebook') {
+                url = normalizarUrlRed(document.getElementById('facebook')?.value, 'facebook');
+            } else if (tipo === 'instagram') {
+                url = normalizarUrlRed(document.getElementById('instagram')?.value, 'instagram');
+            } else if (tipo === 'tiktok') {
+                url = normalizarUrlRed(document.getElementById('tiktok')?.value, 'tiktok');
+            } else if (tipo === 'citas') {
+                url = normalizarUrlRed(document.getElementById('enlace_citas')?.value, 'web');
+            }
+            if (!url) { mostrarToast('Escribe primero el enlace o usuario para probarlo.'); return; }
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function programarMapa() {
+            clearTimeout(mapTimer);
+            mapTimer = setTimeout(actualizarPreviewMapa, 500);
+        }
+
+        function actualizarPreviewMapa() {
+            const box = document.getElementById('vprof-map-preview');
+            if (!box) return;
+            const raw = (document.getElementById('mapa_url')?.value || '').trim();
+            const dir = (document.getElementById('direccion')?.value || '').trim();
+            let src = '';
+            const mIframe = raw.match(/src=["']([^"']+)["']/i);
+            const mCoords = raw.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+            if (mIframe) src = mIframe[1];
+            else if (raw.includes('/maps/embed') || raw.includes('output=embed')) src = raw;
+            else if (mCoords) src = `https://maps.google.com/maps?q=${mCoords[1]},${mCoords[2]}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+            else if (dir) src = `https://maps.google.com/maps?q=${encodeURIComponent(dir + ', Ciudad del Carmen, Campeche')}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+            if (src) {
+                box.innerHTML = `<iframe src="${escaparHtml(src)}" loading="lazy" allowfullscreen></iframe>`;
+            } else {
+                box.textContent = '🗺️ Escribe una dirección o URL de Maps para previsualizar la ubicación';
+            }
+        }
+
+        function setupDragDrop(zoneId, inputId) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+            if (!zone || !input) return;
+            ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('drag-over'); }));
+            ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('drag-over'); }));
+            zone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) {
+                    input.files = e.dataTransfer.files;
+                    input.dispatchEvent(new Event('change'));
+                }
             });
         }
 
@@ -829,6 +1245,19 @@
                 agregarFilaEspecial();
             }
             sincronizarChipsServicios();
+            actualizarProgreso();
+            actualizarPreviewMapa();
+            setupDragDrop('zone-portada', 'input_foto_portada');
+            setupDragDrop('zone-perfil', 'input_foto_perfil');
+
+            const form = document.getElementById('form-mi-local');
+            if (form) {
+                form.addEventListener('input', () => { dirtyForm = true; });
+                form.addEventListener('submit', () => { dirtyForm = false; });
+            }
+            window.addEventListener('beforeunload', (e) => {
+                if (dirtyForm) { e.preventDefault(); e.returnValue = ''; }
+            });
         });
     </script>
 </body>

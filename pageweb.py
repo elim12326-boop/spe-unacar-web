@@ -1854,9 +1854,13 @@ def comercio_panel():
             action = request.form.get('action')
 
             if action == 'guardar_mi_local':
+                if not request.form.get('nombre_local', '').strip() or not request.form.get('descuento', '').strip() or not request.form.get('direccion', '').strip():
+                    flash("Nombre del local, Descuento y Dirección son obligatorios.", "warning")
+                    return redirect(url_for('comercio_panel', tab='tab-editar'))
                 _, nombre = _guardar_datos_local(conn, request.form, request.files, target_local_id=local_id)
                 conn.commit()
                 invalidar_cache_asistente()
+                _registrar_auditoria("Edición por Comercio", f"Dueño '{session.get('comercio_user')}' actualizó '{nombre}' (#{local_id})")
                 flash(f"Los cambios de '{nombre}' se guardaron y ya son visibles en el directorio.", "success")
                 return redirect(url_for('comercio_panel', tab='tab-editar'))
 

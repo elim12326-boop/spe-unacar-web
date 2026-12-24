@@ -2788,7 +2788,7 @@
                                 </div>
 
                                 <div class="vprof-card" style="background: #eff6ff; border-color: #93c5fd;">
-                                    <div class="vprof-card-title">Acceso Propio del Comercio (/comercio/login)</div>
+                                    <div class="vprof-card-title">Acceso Propio del Comercio (/login)</div>
                                     <label class="perm-check" style="margin-bottom: 10px; font-weight: 700; font-size: 0.82rem;">
                                         <input type="checkbox" id="habilitar_usuario_comercio" name="habilitar_usuario_comercio" value="1" onchange="toggleCamposUsuarioComercio()">
                                         Crear o actualizar cuenta para este comercio
@@ -2796,11 +2796,11 @@
                                     <div id="campos-usuario-comercio" style="display: none; flex-direction: column; gap: 10px;">
                                         <input type="text" id="comercio_username" name="comercio_username" class="vprof-inline-input" placeholder="Usuario (Ej. cory_nails)" pattern="[A-Za-z0-9._-]{3,30}">
                                         <div style="display: flex; gap: 6px;">
-                                            <input type="text" id="comercio_password" name="comercio_password" class="vprof-inline-input" placeholder="Contraseña (mín. 6 caracteres)">
+                                            <input type="text" id="comercio_password" name="comercio_password" class="vprof-inline-input" placeholder="Contraseña (mín. 8 caracteres)">
                                             <button type="button" class="quick-chip" style="white-space:nowrap;" onclick="generarClaveComercio()">🎲 Generar</button>
                                         </div>
                                         <select id="comercio_activo" name="comercio_activo" class="vprof-inline-input">
-                                            <option value="1">ACTIVO (/comercio/login)</option>
+                                            <option value="1">ACTIVO (/login)</option>
                                             <option value="0">INACTIVO</option>
                                         </select>
                                     </div>
@@ -4074,19 +4074,19 @@
                     input?.focus();
                     return;
                 }
-                url = `https://wa.me/52${digits}`;
+                url = `https://wa.me/${digits.length === 10 ? '52' + digits : digits}`;
             } else if (tipo === 'facebook') {
                 const val = (document.getElementById('local_facebook')?.value || '').trim();
                 if (!val) { mostrarToastPlantilla('Escribe primero el enlace o usuario de Facebook.'); return; }
-                url = /^https?:\/\//i.test(val) ? val : `https://facebook.com/${val.replace(/^@/, '')}`;
+                url = /^https?:\/\//i.test(val) ? val : (/^(www\.|.*(facebook|fb)\.com)/i.test(val) ? `https://${val}` : `https://facebook.com/${val.replace(/^@/, '')}`);
             } else if (tipo === 'instagram') {
                 const val = (document.getElementById('local_instagram')?.value || '').trim();
                 if (!val) { mostrarToastPlantilla('Escribe primero el enlace o usuario de Instagram.'); return; }
-                url = /^https?:\/\//i.test(val) ? val : `https://instagram.com/${val.replace(/^@/, '')}`;
+                url = /^https?:\/\//i.test(val) ? val : (/^(www\.|.*instagram\.com)/i.test(val) ? `https://${val}` : `https://instagram.com/${val.replace(/^@/, '')}`);
             } else if (tipo === 'tiktok') {
                 const val = (document.getElementById('local_tiktok')?.value || '').trim();
                 if (!val) { mostrarToastPlantilla('Escribe primero el enlace o usuario de TikTok.'); return; }
-                url = /^https?:\/\//i.test(val) ? val : `https://tiktok.com/@${val.replace(/^@/, '')}`;
+                url = /^https?:\/\//i.test(val) ? val : (/^(www\.|.*tiktok\.com)/i.test(val) ? `https://${val}` : `https://tiktok.com/@${val.replace(/^@/, '')}`);
             } else if (tipo === 'citas') {
                 const val = (document.getElementById('local_enlace_citas')?.value || '').trim();
                 if (!val) { mostrarToastPlantilla('Escribe primero el enlace de citas o reservas.'); return; }
