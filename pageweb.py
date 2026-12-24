@@ -811,6 +811,14 @@ def init_db():
         except sqlite3.OperationalError:
             pass
 
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS eliminados_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre_norm TEXT UNIQUE NOT NULL,
+                eliminado_en TEXT NOT NULL
+            )
+        ''')
+
         conn.commit()
     finally:
         conn.close()
@@ -2297,6 +2305,12 @@ def admin():
                             if os.path.exists(f_path):
                                 os.remove(f_path)
 
+                    row_del = conn.execute('SELECT nombre FROM locales WHERE id = ?', (local_id,)).fetchone()
+                    if row_del and row_del['nombre']:
+                        conn.execute(
+                            'INSERT OR REPLACE INTO eliminados_log (nombre_norm, eliminado_en) VALUES (?, ?)',
+                            (_normalizar_busqueda(row_del['nombre']), datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
+                        )
                     conn.execute('DELETE FROM fotos_locales WHERE local_id = ?', (local_id,))
                     conn.execute('DELETE FROM especiales_locales WHERE local_id = ?', (local_id,))
                     conn.execute('DELETE FROM locales WHERE id = ?', (local_id,))
@@ -2798,6 +2812,13 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         for r in existing_rows if r['nombre']
                     }
                     existing_by_id = {r['id']: dict(r) for r in existing_rows}
+                    try:
+                        eliminados_map = {
+                            r['nombre_norm']: (r['eliminado_en'] or '')
+                            for r in dst_conn.execute('SELECT nombre_norm, eliminado_en FROM eliminados_log').fetchall()
+                        }
+                    except sqlite3.OperationalError:
+                        eliminados_map = {}
                     src_locales = src_conn.execute('SELECT * FROM locales').fetchall()
                     for sl in src_locales:
                         sl_d = dict(sl)
@@ -2818,6 +2839,11 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                     break
 
                         if ex is None:
+                            # Evitar resucitar comercios ya eliminados si el .zip es anterior a la baja
+                            elim_ts = eliminados_map.get(norm, '')
+                            src_ts = (sl_d.get('updated_at') or sl_d.get('fecha_registro') or '').strip()
+                            if elim_ts and (not src_ts or src_ts <= elim_ts):
+                                continue
                             resumen["comercios_nuevos"].append({
                                 "nombre": sl_d.get('nombre', ''),
                                 "categoria": sl_d.get('categoria', ''),
@@ -4117,26 +4143,37 @@ def api_comercio_foto(local_id):
 
     conn = get_db_connection()
     try:
-        row = conn.execute('SELECT id, nombre FROM locales WHERE id = ?', (local_id,)).fetchone()
+        row = conn.execute('SELECT id, nombre, foto_portada, foto_perfil FROM locales WHERE id = ?', (local_id,)).fetchone()
         if not row:
             return jsonify({"error": "Comercio no encontrado"}), 404
 
         ts = int(time.time())
+        rand_hex = secrets.token_hex(2)
         safe_base = _portal_sanitize_filename(str(data.get("filename", row["nombre"] or "local")))
-        filename = secure_filename(f"{tipo}_{local_id}_{ts}_{safe_base}{ext}")
+        filename = secure_filename(f"{tipo}_{local_id}_{ts}_{rand_hex}_{safe_base}{ext}")
         os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
         with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
             f.write(raw_bytes)
 
         now_ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        old_file = None
         if tipo == 'portada':
+            old_file = row['foto_portada']
             conn.execute('UPDATE locales SET foto_portada = ?, updated_at = ? WHERE id = ?', (filename, now_ts, local_id))
         elif tipo == 'perfil':
+            old_file = row['foto_perfil']
             conn.execute('UPDATE locales SET foto_perfil = ?, updated_at = ? WHERE id = ?', (filename, now_ts, local_id))
         else:
             conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (local_id, filename))
             conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (now_ts, local_id))
         conn.commit()
+        if old_file and old_file != filename:
+            old_path = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(old_file))
+            if os.path.isfile(old_path):
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass
     finally:
         conn.close()
 
@@ -4219,8 +4256,9 @@ def api_comercio_especial_create(local_id):
             raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
             if len(raw_bytes) <= _PORTAL_MAX_UPLOAD_BYTES:
                 ts = int(time.time())
+                rand_hex = secrets.token_hex(2)
                 safe_base = _portal_sanitize_filename(str(data.get("filename", titulo)))
-                foto_name = secure_filename(f"esp_{local_id}_{ts}_{safe_base}{ext}")
+                foto_name = secure_filename(f"esp_{local_id}_{ts}_{rand_hex}_{safe_base}{ext}")
                 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
                 with open(os.path.join(app.config['UPLOAD_FOLDER'], foto_name), 'wb') as f:
                     f.write(raw_bytes)
@@ -4233,6 +4271,7 @@ def api_comercio_especial_create(local_id):
             (local_id, titulo, descripcion, precio, foto_name, terminos)
         )
         esp_id = cur.lastrowid
+        conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
         conn.commit()
     finally:
         conn.close()
@@ -4246,6 +4285,7 @@ def api_comercio_especial_item(local_id, esp_id):
     try:
         if request.method == 'DELETE':
             conn.execute('DELETE FROM especiales_locales WHERE id = ? AND local_id = ?', (esp_id, local_id))
+            conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
             conn.commit()
             return jsonify({"ok": True})
 
@@ -4263,8 +4303,9 @@ def api_comercio_especial_item(local_id, esp_id):
                 raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
                 if len(raw_bytes) <= _PORTAL_MAX_UPLOAD_BYTES:
                     ts = int(time.time())
+                    rand_hex = secrets.token_hex(2)
                     safe_base = _portal_sanitize_filename(str(data.get("filename", "esp")))
-                    foto_name = secure_filename(f"esp_{local_id}_{esp_id}_{ts}_{safe_base}{ext}")
+                    foto_name = secure_filename(f"esp_{local_id}_{esp_id}_{ts}_{rand_hex}_{safe_base}{ext}")
                     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
                     with open(os.path.join(app.config['UPLOAD_FOLDER'], foto_name), 'wb') as f:
                         f.write(raw_bytes)
@@ -4276,6 +4317,7 @@ def api_comercio_especial_item(local_id, esp_id):
                 f"UPDATE especiales_locales SET {set_clause} WHERE id = ? AND local_id = ?",
                 list(updates.values()) + [esp_id, local_id]
             )
+            conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
             conn.commit()
         return jsonify({"ok": True, "foto": updates.get('foto')})
     finally:
