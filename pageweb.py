@@ -2787,11 +2787,28 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                     if aplicar:
                         cur['texts'][k] = v
 
-            for sec in ('images', 'galleries', 'links'):
-                for k, v in (inc.get(sec) or {}).items():
-                    if cur[sec].get(k) != v:
+            for k, v in (inc.get('images') or {}).items():
+                if v and cur['images'].get(k) != v:
+                    resumen["portal_textos"].append({"clave": f"imagen:{k}", "nuevo": str(v)[:80]})
+                    if aplicar:
+                        cur['images'][k] = v
+
+            for k, v in (inc.get('links') or {}).items():
+                if isinstance(v, str) and v.strip():
+                    v_norm = _filtro_social_url(v, 'web') if not v.strip().startswith(('mailto:', 'tel:', '/', '#')) else v.strip()
+                    if cur['links'].get(k) != v_norm:
+                        resumen["portal_textos"].append({"clave": f"enlace:{k}", "nuevo": v_norm[:80]})
                         if aplicar:
-                            cur[sec][k] = v
+                            cur['links'][k] = v_norm
+
+            for k, v in (inc.get('galleries') or {}).items():
+                if isinstance(v, list):
+                    cur_g = cur['galleries'].get(k) if isinstance(cur['galleries'].get(k), list) else []
+                    nuevas_g = [item for item in v if item and item not in cur_g]
+                    if nuevas_g:
+                        resumen["portal_textos"].append({"clave": f"galeria:{k}", "nuevo": f"+{len(nuevas_g)} foto(s)"})
+                        if aplicar:
+                            cur['galleries'][k] = cur_g + nuevas_g
 
             for list_key, items in (inc.get('custom_items') or {}).items():
                 if not isinstance(items, list):
@@ -2805,17 +2822,30 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         resumen["portal_cuadros"] += 1
                         if aplicar:
                             cur_list.append(item)
-                    elif cur_by_id[item['id']] != item and aplicar:
-                        cur_by_id[item['id']].update(item)
+                    elif cur_by_id[item['id']] != item:
+                        resumen["portal_cuadros"] += 1
+                        if aplicar:
+                            cur_by_id[item['id']].update(item)
                 if aplicar:
                     cur['custom_items'][list_key] = cur_list
 
-            cur_act_ids = {a.get('id') for a in cur['custom_activities'] if isinstance(a, dict)}
+            cur_act_by_id = {a.get('id'): a for a in cur['custom_activities'] if isinstance(a, dict) and a.get('id')}
             for act in (inc.get('custom_activities') or []):
-                if isinstance(act, dict) and act.get('id') and act['id'] not in cur_act_ids:
+                if not isinstance(act, dict) or not act.get('id'):
+                    continue
+                if act['id'] not in cur_act_by_id:
                     resumen["portal_actividades"] += 1
                     if aplicar:
                         cur['custom_activities'].append(act)
+                elif cur_act_by_id[act['id']] != act:
+                    resumen["portal_actividades"] += 1
+                    if aplicar:
+                        cur_act_by_id[act['id']].update(act)
+
+            for hid in (inc.get('hidden_activities') or []):
+                if hid not in cur['hidden_activities']:
+                    if aplicar:
+                        cur['hidden_activities'].append(hid)
 
             if aplicar:
                 tmp_json = _PORTAL_CONTENT_FILE.with_suffix(".tmp")
