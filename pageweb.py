@@ -39,7 +39,7 @@ else:
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get("RENDER") or os.environ.get("FORCE_HTTPS"))
-app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 150 * 1024 * 1024
 app.config['TEMPLATES_AUTO_RELOAD'] = not bool(os.environ.get("RENDER"))
 app.permanent_session_lifetime = timedelta(hours=8)
 
