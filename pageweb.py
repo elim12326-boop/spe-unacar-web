@@ -2030,16 +2030,20 @@ def admin():
             target_tab = request.form.get('active_tab', '').strip()
 
             if action == 'guardar_socio':
-                socio_id = request.form.get('id', '').strip()
+                socio_id = re.sub(r'\s+', '', request.form.get('id', '').strip()).upper()
                 nombre = request.form.get('nombre', '').strip()
                 carrera = request.form.get('carrera', '').strip()
-                estatus = request.form.get('estatus', '').strip()
+                estatus = request.form.get('estatus', '').strip() or 'ACTIVO'
                 vigencia = request.form.get('vigencia', '').strip()
-                if not socio_id:
-                    flash("El ID / Matrícula del socio es obligatorio.", "warning")
+                modo_edicion = request.form.get('modo_edicion', '0').strip()
+                if not socio_id or not nombre or not carrera:
+                    flash("Matrícula, Nombre completo y Carrera son obligatorios.", "warning")
                     return redirect(url_for('admin', tab='tab-socio-form'))
 
-                existente = conn.execute('SELECT foto FROM socios WHERE id = ?', (socio_id,)).fetchone()
+                existente = conn.execute('SELECT nombre, foto FROM socios WHERE UPPER(id) = ?', (socio_id,)).fetchone()
+                if existente and modo_edicion != '1':
+                    flash(f"Ya existe un socio con la matrícula {socio_id} ({existente['nombre']}). Búscalo en la lista de Socios y presiona «Editar» para modificarlo.", "warning")
+                    return redirect(url_for('admin', tab='tab-socio-form'))
                 if existente and not permisos['perm_socios_modificar']:
                     flash("No tienes permiso para modificar socios existentes.", "danger")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
@@ -2052,8 +2056,11 @@ def admin():
 
                 if foto and foto.filename != '':
                     ext = os.path.splitext(foto.filename)[1].lower()
+                    if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
+                        flash("La foto del socio debe ser una imagen JPG, PNG o WebP.", "warning")
+                        return redirect(url_for('admin', tab='tab-socio-form'))
                     safe_id = secure_filename(socio_id) or "socio"
-                    filename = secure_filename(f"{safe_id}_{int(time.time())}{ext}")
+                    filename = secure_filename(f"{safe_id}_{int(time.time())}_{secrets.token_hex(2)}{ext}")
                     foto.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
 
                 if existente:
@@ -2073,6 +2080,7 @@ def admin():
                         foto=COALESCE(excluded.foto, socios.foto)
                 ''', (socio_id, nombre, carrera, estatus, vigencia, filename))
                 conn.commit()
+                _registrar_auditoria("Editar socio" if existente else "Registrar socio", f"{nombre} ({socio_id}) · {estatus}")
                 flash(f"Socio {nombre} ({socio_id}) guardado correctamente.", "success")
                 return redirect(url_for('admin', tab='tab-socio-form'))
 
@@ -2087,6 +2095,7 @@ def admin():
                         nuevo_estatus = 'INACTIVO' if (row['estatus'] or '').upper() == 'ACTIVO' else 'ACTIVO'
                         conn.execute('UPDATE socios SET estatus = ? WHERE id = ?', (nuevo_estatus, socio_id))
                         conn.commit()
+                        _registrar_auditoria("Cambiar estatus socio", f"{row['nombre']} ({socio_id}) → {nuevo_estatus}")
                         flash(f"Socio {row['nombre']} ({socio_id}) ahora está {nuevo_estatus}.", "success")
                 return redirect(url_for('admin', tab='tab-socios-lista'))
 
@@ -2096,13 +2105,14 @@ def admin():
                     return redirect(url_for('admin', tab='tab-socios-lista'))
                 socio_id = request.form.get('socio_id', '').strip()
                 if socio_id:
-                    row = conn.execute('SELECT foto FROM socios WHERE id = ?', (socio_id,)).fetchone()
+                    row = conn.execute('SELECT nombre, foto FROM socios WHERE id = ?', (socio_id,)).fetchone()
                     if row and row['foto']:
                         foto_path = os.path.join(app.config['UPLOAD_FOLDER'], row['foto'])
                         if os.path.exists(foto_path):
                             os.remove(foto_path)
                     conn.execute('DELETE FROM socios WHERE id = ?', (socio_id,))
                     conn.commit()
+                    _registrar_auditoria("Eliminar socio", f"{row['nombre'] if row else ''} ({socio_id})")
                     flash(f"Socio {socio_id} eliminado.", "success")
                 return redirect(url_for('admin', tab='tab-socios-lista'))
 
@@ -2996,6 +3006,35 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                             'UPDATE especiales_locales SET descripcion = ?, precio = ?, foto = COALESCE(NULLIF(?, ""), foto), terminos = ? WHERE id = ?',
                                             (ee['descripcion'], ee['precio'], ee['foto'] or '', ee['terminos'], eid)
                                         )
+                    # 4. Socios (sin borrar los existentes)
+                    try:
+                        src_socios = src_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios').fetchall()
+                        ex_socios = {
+                            re.sub(r'\s+', '', (r['id'] or '')).upper(): dict(r)
+                            for r in dst_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios').fetchall()
+                        }
+                        for ss in src_socios:
+                            sid = re.sub(r'\s+', '', (ss['id'] or '')).upper()
+                            if not sid:
+                                continue
+                            if sid not in ex_socios:
+                                resumen["portal_textos"].append({"clave": f"socio_nuevo:{sid}", "nuevo": ss['nombre'] or sid})
+                                if aplicar:
+                                    dst_conn.execute(
+                                        'INSERT OR IGNORE INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, ?)',
+                                        (sid, ss['nombre'], ss['carrera'], ss['estatus'], ss['vigencia'], ss['foto'])
+                                    )
+                            else:
+                                cur_s = ex_socios[sid]
+                                if any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in ('nombre', 'carrera', 'estatus', 'vigencia', 'foto')):
+                                    resumen["portal_textos"].append({"clave": f"socio_editado:{sid}", "nuevo": ss['nombre'] or sid})
+                                    if aplicar:
+                                        dst_conn.execute(
+                                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = COALESCE(NULLIF(?, ""), foto) WHERE id = ?',
+                                            (ss['nombre'] or cur_s['nombre'], ss['carrera'] or cur_s['carrera'], ss['estatus'] or cur_s['estatus'], ss['vigencia'] or cur_s['vigencia'], ss['foto'] or '', cur_s['id'])
+                                        )
+                    except sqlite3.OperationalError:
+                        pass
                     if aplicar:
                         dst_conn.commit()
                 finally:

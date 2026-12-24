@@ -2168,6 +2168,7 @@
                 <form id="form-socio" action="/admin" method="POST" enctype="multipart/form-data" class="form-body-padded">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="action" value="guardar_socio">
+                    <input type="hidden" name="modo_edicion" id="socio_modo_edicion" value="0">
 
                     <div class="form-section">
                         <div class="form-section-head">
@@ -3629,6 +3630,8 @@
 
             document.getElementById('socio_id').value = idVal;
             document.getElementById('socio_id').readOnly = true;
+            const modoEd = document.getElementById('socio_modo_edicion');
+            if (modoEd) modoEd.value = '1';
             document.getElementById('socio_nombre').value = nombreVal;
             document.getElementById('socio_carrera').value = btn.getAttribute('data-carrera') || '';
             document.getElementById('socio_estatus').value = btn.getAttribute('data-estatus') || 'ACTIVO';
@@ -3652,6 +3655,8 @@
         }
 
         function resetFormSocio() {
+            const modoEd = document.getElementById('socio_modo_edicion');
+            if (modoEd) modoEd.value = '0';
             limpiarCamposSocio();
             switchTab('tab-socios-lista', document.getElementById('btn-tab-socios-lista'));
         }
