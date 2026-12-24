@@ -542,10 +542,84 @@ os.makedirs(CREDENCIALES_FOLDER, exist_ok=True)
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'fotos', '01_Identidad_y_Logos'),
-        'Logo_SPE_UNACAR.png',
-        mimetype='image/png',
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static'),
+        'favicon.ico',
+        mimetype='image/x-icon',
     )
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    base_url = (os.environ.get('PUBLIC_SITE_URL') or request.url_root).rstrip('/')
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin\n"
+        "Disallow: /login\n"
+        "Disallow: /comercio\n"
+        "Disallow: /validar\n"
+        "Disallow: /api/\n"
+        f"Sitemap: {base_url}/sitemap.xml\n"
+    )
+    return app.response_class(body, mimetype='text/plain; charset=utf-8')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    base_url = (os.environ.get('PUBLIC_SITE_URL') or request.url_root).rstrip('/')
+    urls = [
+        f"{base_url}/",
+        f"{base_url}/nosotros.html",
+        f"{base_url}/actividades.html",
+        f"{base_url}/unete.html",
+        f"{base_url}/convenios",
+        f"{base_url}/directorio",
+        f"{base_url}/credencial",
+    ]
+    conn = get_db_connection()
+    try:
+        for r in conn.execute('SELECT id FROM locales ORDER BY id ASC').fetchall():
+            urls.append(f"{base_url}/perfil/{r['id']}")
+    finally:
+        conn.close()
+    items = "\n".join(f"  <url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{items}\n</urlset>\n'
+    return app.response_class(xml, mimetype='application/xml; charset=utf-8')
+
+
+@app.route('/comercio/<int:local_id>/qr')
+def descargar_qr_comercio(local_id):
+    """Genera y descarga el código QR oficial del comercio apuntando a su perfil público en Render."""
+    conn = get_db_connection()
+    try:
+        loc = conn.execute('SELECT id, nombre FROM locales WHERE id = ?', (local_id,)).fetchone()
+    finally:
+        conn.close()
+    if not loc:
+        abort(404)
+    public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
+    target_url = f"{public_base}/perfil/{local_id}"
+    safe_nom = secure_filename(loc['nombre'] or f'comercio_{local_id}') or f'comercio_{local_id}'
+    try:
+        import qrcode
+        qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=12, border=3)
+        qr.add_data(target_url)
+        qr.make(fit=True)
+        try:
+            img = qr.make_image(fill_color="#051B36", back_color="white").convert("RGB")
+            buf = BytesIO()
+            img.save(buf, format="PNG")
+            buf.seek(0)
+            return send_file(buf, mimetype="image/png", as_attachment=True, download_name=f"QR_{safe_nom}_SPE.png")
+        except Exception:
+            import qrcode.image.svg
+            img_svg = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+            buf = BytesIO()
+            img_svg.save(buf)
+            buf.seek(0)
+            return send_file(buf, mimetype="image/svg+xml", as_attachment=True, download_name=f"QR_{safe_nom}_SPE.svg")
+    except Exception as exc:
+        abort(500, description=f"No se pudo generar el QR: {exc}")
 
 @app.route('/static/fotos/<path:filename>')
 def servir_foto_comercio(filename):

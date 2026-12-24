@@ -11,13 +11,13 @@
   "lang": "es-MX",
   "icons": [
     {
-      "src": "/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png",
+      "src": "/static/app_icon_spe.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/static/fotos/01_Identidad_y_Logos/Logo_SPE_UNACAR.png",
+      "src": "/static/app_icon_spe.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

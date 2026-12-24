@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Administración - Membresía SPE</title>
+    <link rel="icon" type="image/png" href="/static/app_icon_spe.png">
+    <link rel="apple-touch-icon" href="/static/app_icon_spe.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2474,8 +2476,9 @@
                             </div>
                             <div class="vloc-card-actions">
                                 <a href="/perfil/{{ loc['id'] }}" class="vloc-edit-btn">✏️ Editar Visualmente</a>
+                                <a href="/comercio/{{ loc['id'] }}/qr" class="vloc-icon-btn" title="Descargar QR para mostrador" style="text-decoration:none;">📱</a>
                                 {% if permisos.perm_locales_modificar %}
-                                <button type="button" class="vloc-icon-btn" title="Credenciales /comercio/login"
+                                <button type="button" class="vloc-icon-btn" title="Credenciales /login"
                                         data-local-id="{{ loc['id'] }}"
                                         data-local-nombre="{{ loc['nombre']|e }}"
                                         data-com-user="{{ cuenta_loc['username'] if cuenta_loc else '' }}"
@@ -4448,5 +4451,8 @@
             });
         })();
     </script>
+    <footer style="text-align:center; padding: 14px 16px 24px; font-family:'Space Mono',monospace; font-size:10px; color:#64748b;">
+        SPE UNACAR Studio · v1.4 · Portal Institucional y Directorio de Convenios
+    </footer>
 </body>
 </html>

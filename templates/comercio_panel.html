@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ local['nombre'] }} · Portal de Comercio - Membresía SPE</title>
+    <link rel="icon" type="image/png" href="/static/app_icon_spe.png">
+    <link rel="apple-touch-icon" href="/static/app_icon_spe.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -612,6 +614,7 @@
             <span class="user-pill">Comercio: {{ comercio_user }}</span>
         </div>
         <div class="portal-nav-actions">
+            <a href="/comercio/{{ local['id'] }}/qr" class="nav-btn" style="background:#eff6ff; color:#003366;">📱 Descargar QR</a>
             <a href="{{ url_for('perfil', local_id=local['id']) }}" target="_blank" rel="noopener noreferrer" class="nav-btn nav-btn-profile">✏️ Editar En Vivo ↗</a>
             <form action="{{ url_for('comercio_logout') }}" method="POST" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
