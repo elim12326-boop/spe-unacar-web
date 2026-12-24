@@ -3181,7 +3181,7 @@
             if (!file) return;
             _mergeSelectedFile = file;
             prev.style.display = 'block';
-            prev.innerHTML = '⏳ Analizando cambios del paquete <strong>' + file.name + '</strong>...';
+            prev.innerHTML = '⏳ Analizando cambios del paquete <strong>' + escaparHtml(file.name) + '</strong>...';
             try {
                 const fd = new FormData();
                 fd.append('archivo_zip', file);
@@ -3189,22 +3189,24 @@
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || 'Error al analizar');
                 const r = data.resumen;
-                const total = r.comercios_nuevos.length + r.comercios_actualizados.length + r.portal_textos.length + r.portal_cuadros + r.portal_actividades + r.fotos_nuevas;
+                const total = r.comercios_nuevos.length + r.comercios_actualizados.length + (r.cuentas_comercio || 0) + (r.socios_nuevos || 0) + (r.socios_actualizados || 0) + r.portal_textos.length + r.portal_cuadros + r.portal_actividades + r.fotos_nuevas;
                 if (total === 0) {
-                    prev.innerHTML = 'ℹ️ <strong>Sin cambios nuevos:</strong> este paquete no contiene datos ni fotos distintas a lo que ya tienes guardado.';
+                    prev.innerHTML = 'ℹ️ <strong>Sin cambios nuevos:</strong> este paquete no contiene datos más recientes ni fotos distintas a lo que ya tienes guardado.';
                     return;
                 }
                 let html = '<strong style="color:#051b36;">Resumen de cambios que aplicará este paquete:</strong><ul style="margin:8px 0 0 18px; padding:0;">';
                 if (r.comercios_nuevos.length) {
-                    html += `<li><strong>🏪 ${r.comercios_nuevos.length} comercio(s) nuevo(s):</strong> ` + r.comercios_nuevos.map(c => `${c.nombre} (${c.descuento || 'SPE'}, ${c.fotos} fotos, ${c.especiales} esp.)`).join(' · ') + '</li>';
+                    html += `<li><strong>🏪 ${r.comercios_nuevos.length} comercio(s) nuevo(s):</strong> ` + r.comercios_nuevos.map(c => `${escaparHtml(c.nombre)} (${escaparHtml(c.descuento || 'SPE')}, ${c.fotos} fotos, ${c.especiales} esp.)`).join(' · ') + '</li>';
                 }
                 if (r.comercios_actualizados.length) {
-                    html += `<li><strong>✏️ ${r.comercios_actualizados.length} comercio(s) existente(s) con cambios:</strong> ` + r.comercios_actualizados.map(c => `${c.nombre}`).join(', ') + '</li>';
+                    html += `<li><strong>✏️ ${r.comercios_actualizados.length} comercio(s) existente(s) con cambios:</strong> ` + r.comercios_actualizados.map(c => `${escaparHtml(c.nombre)} [${escaparHtml((c.cambios || []).join(', '))}]`).join(' · ') + '</li>';
                 }
-                if (r.portal_textos.length) html += `<li><strong>🏛️ ${r.portal_textos.length} texto(s) del Portal SPE</strong> modificados.</li>`;
-                if (r.portal_cuadros) html += `<li><strong>➕ ${r.portal_cuadros} cuadro(s) / integrante(s) / red(es)</strong> nuevos en el Portal.</li>`;
-                if (r.portal_actividades) html += `<li><strong>📸 ${r.portal_actividades} actividad(es) nueva(s)</strong> en Actividades.</li>`;
-                if (r.fotos_nuevas) html += `<li><strong>🖼️ ${r.fotos_nuevas} foto(s) nueva(s)</strong> se copiarán sin borrar las existentes.</li>`;
+                if (r.cuentas_comercio) html += `<li><strong>🔐 ${r.cuentas_comercio} cuenta(s) de acceso</strong> de comercios se importarán.</li>`;
+                if (r.socios_nuevos || r.socios_actualizados) html += `<li><strong>🪪 Socios:</strong> ${r.socios_nuevos || 0} nuevo(s), ${r.socios_actualizados || 0} actualizado(s).</li>`;
+                if (r.portal_textos.length) html += `<li><strong>🏛️ ${r.portal_textos.length} cambio(s) del Portal SPE</strong> (textos, fotos, redes o galerías).</li>`;
+                if (r.portal_cuadros) html += `<li><strong>➕ ${r.portal_cuadros} cuadro(s) / integrante(s) / red(es)</strong> en el Portal.</li>`;
+                if (r.portal_actividades) html += `<li><strong>📸 ${r.portal_actividades} actividad(es)</strong> nuevas o actualizadas en Actividades.</li>`;
+                if (r.fotos_nuevas) html += `<li><strong>🖼️ ${r.fotos_nuevas} archivo(s) de imagen/documento nuevo(s)</strong> se copiarán sin borrar los existentes.</li>`;
                 html += '</ul>';
                 prev.innerHTML = html;
                 btn.style.display = 'inline-flex';

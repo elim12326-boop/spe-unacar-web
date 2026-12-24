@@ -377,6 +377,10 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
             horarios, rango_precio, servicios_extra, filename_menu, enlace_citas, fecha_actual_str, fecha_actual_str
         ))
         target_local_id = cursor.lastrowid
+        try:
+            conn.execute('DELETE FROM eliminados_log WHERE nombre_norm = ?', (_normalizar_busqueda(nombre),))
+        except sqlite3.OperationalError:
+            pass
 
     for idx, g_file in enumerate(archivos_galeria):
         if g_file and g_file.filename != '':
@@ -2758,12 +2762,15 @@ def importar_respaldo_completo():
 
 
 def _procesar_merge_zip(zip_bytes, aplicar=False):
-    """Analiza (aplicar=False) o fusiona (aplicar=True) un paquete .zip sin sobrescribir el trabajo de otros."""
+    """Analiza (aplicar=False) o fusiona (aplicar=True) un paquete .zip sin sobrescribir el trabajo más reciente."""
     import tempfile
     _portal_ensure_storage()
     resumen = {
         "comercios_nuevos": [],
         "comercios_actualizados": [],
+        "cuentas_comercio": 0,
+        "socios_nuevos": 0,
+        "socios_actualizados": 0,
         "portal_textos": [],
         "portal_cuadros": 0,
         "portal_actividades": 0,
@@ -2779,7 +2786,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
     with zipfile.ZipFile(BytesIO(zip_bytes), 'r') as zf:
         names = [info.filename.replace("\\", "/").lstrip("/") for info in zf.infolist() if not info.is_dir()]
 
-        # 1. Fotos nuevas
+        # 1. Fotos nuevas (portal, comercios y solicitudes)
         for info in zf.infolist():
             if info.is_dir():
                 continue
@@ -2806,41 +2813,92 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                             if aplicar:
                                 with zf.open(info) as src, open(dst, 'wb') as out:
                                     out.write(src.read())
+            elif name.startswith('uploads/fotos/'):
+                fname = secure_filename(os.path.basename(name))
+                if fname:
+                    os.makedirs(FOTOS_FOLDER, exist_ok=True)
+                    dst = os.path.join(FOTOS_FOLDER, fname)
+                    if not os.path.exists(dst):
+                        resumen["fotos_nuevas"] += 1
+                        if aplicar:
+                            with zf.open(info) as src, open(dst, 'wb') as out:
+                                out.write(src.read())
+            elif name.startswith('uploads/credenciales/'):
+                fname = secure_filename(os.path.basename(name))
+                if fname:
+                    os.makedirs(CREDENCIALES_FOLDER, exist_ok=True)
+                    dst = os.path.join(CREDENCIALES_FOLDER, fname)
+                    if not os.path.exists(dst):
+                        resumen["fotos_nuevas"] += 1
+                        if aplicar:
+                            with zf.open(info) as src, open(dst, 'wb') as out:
+                                out.write(src.read())
 
-        # 2. Portal SPE (site-content.json)
+        # 2. Portal SPE (site-content.json) con protección field_timestamps
         json_entry = next((n for n in names if n in ('static/data/site-content.json', 'site-content.json')), None)
         if json_entry:
             inc = _portal_json.loads(zf.read(json_entry).decode('utf-8'))
             cur = _portal_json.loads(_PORTAL_CONTENT_FILE.read_text(encoding='utf-8'))
-            for sec in ('texts', 'images', 'galleries', 'links', 'custom_items'):
+            for sec in ('texts', 'images', 'galleries', 'links', 'custom_items', 'field_timestamps'):
                 cur.setdefault(sec, {})
             cur.setdefault('custom_activities', [])
             cur.setdefault('hidden_activities', [])
+            inc_ts_map = inc.get('field_timestamps') if isinstance(inc.get('field_timestamps'), dict) else {}
+            cur_ts_map = cur['field_timestamps']
+
+            def _inc_es_mas_viejo(ts_key):
+                c_ts = str(cur_ts_map.get(ts_key) or '').strip()
+                i_ts = str(inc_ts_map.get(ts_key) or '').strip()
+                return bool(c_ts and (not i_ts or i_ts < c_ts))
 
             for k, v in (inc.get('texts') or {}).items():
                 if isinstance(k, str) and isinstance(v, str) and cur['texts'].get(k) != v:
+                    ts_k = f"texts::{k}"
+                    if _inc_es_mas_viejo(ts_k):
+                        continue
                     resumen["portal_textos"].append({"clave": k, "nuevo": v[:80]})
                     if aplicar:
                         cur['texts'][k] = v
+                        if inc_ts_map.get(ts_k):
+                            cur_ts_map[ts_k] = inc_ts_map[ts_k]
 
             for k, v in (inc.get('images') or {}).items():
                 if v and cur['images'].get(k) != v:
+                    ts_k = f"images::{k}"
+                    if _inc_es_mas_viejo(ts_k):
+                        continue
                     resumen["portal_textos"].append({"clave": f"imagen:{k}", "nuevo": str(v)[:80]})
                     if aplicar:
                         cur['images'][k] = v
+                        if inc_ts_map.get(ts_k):
+                            cur_ts_map[ts_k] = inc_ts_map[ts_k]
 
             for k, v in (inc.get('links') or {}).items():
-                if isinstance(v, str) and v.strip():
-                    v_norm = _filtro_social_url(v, 'web') if not v.strip().startswith(('mailto:', 'tel:', '/', '#')) else v.strip()
-                    if cur['links'].get(k) != v_norm:
-                        resumen["portal_textos"].append({"clave": f"enlace:{k}", "nuevo": v_norm[:80]})
-                        if aplicar:
-                            cur['links'][k] = v_norm
+                ts_k = f"links::{k}"
+                if _inc_es_mas_viejo(ts_k):
+                    continue
+                norm_val = None
+                if isinstance(v, dict):
+                    lbl = str(v.get('label', '')).strip()
+                    href = str(v.get('href', '')).strip()
+                    if lbl and href:
+                        href_n = _filtro_social_url(href, 'web') if not href.startswith(('mailto:', 'tel:', '/', '#')) else href
+                        norm_val = {"label": lbl, "href": href_n}
+                elif isinstance(v, str) and v.strip():
+                    s_v = v.strip()
+                    norm_val = _filtro_social_url(s_v, 'web') if not s_v.startswith(('mailto:', 'tel:', '/', '#')) else s_v
+                if norm_val and cur['links'].get(k) != norm_val:
+                    resumen["portal_textos"].append({"clave": f"enlace:{k}", "nuevo": str(norm_val)[:80]})
+                    if aplicar:
+                        cur['links'][k] = norm_val
+                        if inc_ts_map.get(ts_k):
+                            cur_ts_map[ts_k] = inc_ts_map[ts_k]
 
             for k, v in (inc.get('galleries') or {}).items():
                 if isinstance(v, list):
                     cur_g = cur['galleries'].get(k) if isinstance(cur['galleries'].get(k), list) else []
-                    nuevas_g = [item for item in v if item and item not in cur_g]
+                    cur_srcs = {x.get('src') if isinstance(x, dict) else x for x in cur_g}
+                    nuevas_g = [item for item in v if item and (item.get('src') if isinstance(item, dict) else item) not in cur_srcs]
                     if nuevas_g:
                         resumen["portal_textos"].append({"clave": f"galeria:{k}", "nuevo": f"+{len(nuevas_g)} foto(s)"})
                         if aplicar:
@@ -2858,7 +2916,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         resumen["portal_cuadros"] += 1
                         if aplicar:
                             cur_list.append(item)
-                    elif cur_by_id[item['id']] != item:
+                    elif cur_by_id[item['id']] != item and not _inc_es_mas_viejo(f"custom_items::{list_key}"):
                         resumen["portal_cuadros"] += 1
                         if aplicar:
                             cur_by_id[item['id']].update(item)
@@ -2873,7 +2931,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                     resumen["portal_actividades"] += 1
                     if aplicar:
                         cur['custom_activities'].append(act)
-                elif cur_act_by_id[act['id']] != act:
+                elif cur_act_by_id[act['id']] != act and not _inc_es_mas_viejo(f"act::{act['id']}"):
                     resumen["portal_actividades"] += 1
                     if aplicar:
                         cur_act_by_id[act['id']].update(act)
@@ -2888,7 +2946,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                 tmp_json.write_text(_portal_json.dumps(cur, ensure_ascii=False, indent=2), encoding='utf-8')
                 os.replace(tmp_json, _PORTAL_CONTENT_FILE)
 
-        # 3. Comercios (locales + fotos_locales + especiales_locales)
+        # 3. Comercios (locales + fotos_locales + especiales_locales + comercio_users + eliminados_log + socios)
         db_entry = next((n for n in names if n in ('spe_database.db', 'seed/spe_seed.db')), None)
         if db_entry:
             with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as tf:
@@ -2912,6 +2970,19 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         }
                     except sqlite3.OperationalError:
                         eliminados_map = {}
+
+                    # Sincronizar eliminados_log entrante (guardar registro de bajas más recientes)
+                    try:
+                        for er in src_conn.execute('SELECT nombre_norm, eliminado_en FROM eliminados_log').fetchall():
+                            nn, et = er['nombre_norm'], er['eliminado_en'] or ''
+                            if nn and (nn not in eliminados_map or et > eliminados_map[nn]):
+                                eliminados_map[nn] = et
+                                if aplicar:
+                                    dst_conn.execute('INSERT OR REPLACE INTO eliminados_log (nombre_norm, eliminado_en) VALUES (?, ?)', (nn, et))
+                    except sqlite3.OperationalError:
+                        pass
+
+                    id_map_locales = {}
                     src_locales = src_conn.execute('SELECT * FROM locales').fetchall()
                     for sl in src_locales:
                         sl_d = dict(sl)
@@ -2932,7 +3003,6 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                     break
 
                         if ex is None:
-                            # Evitar resucitar comercios ya eliminados si el .zip es anterior a la baja
                             elim_ts = eliminados_map.get(norm, '')
                             src_ts = (sl_d.get('updated_at') or sl_d.get('fecha_registro') or '').strip()
                             if elim_ts and (not src_ts or src_ts <= elim_ts):
@@ -2954,6 +3024,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                     vals_ins
                                 )
                                 new_id = cur_ins.lastrowid
+                                id_map_locales[sl_d['id']] = new_id
                                 for frow in src_fotos:
                                     dst_conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (new_id, frow['foto']))
                                 for erow in src_esps:
@@ -2961,24 +3032,26 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                         'INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos) VALUES (?, ?, ?, ?, ?, ?)',
                                         (new_id, erow['titulo'], erow['descripcion'], erow['precio'], erow['foto'], erow['terminos'])
                                     )
+                            else:
+                                id_map_locales[sl_d['id']] = -1
                         else:
+                            id_map_locales[sl_d['id']] = ex['id']
                             cambios = []
                             updates = {}
                             src_upd = (sl_d.get('updated_at') or '').strip()
                             ex_upd = (ex.get('updated_at') or '').strip()
-                            # Si la copia local ya tiene una fecha más reciente que el .zip entrante, no sobrescribir
-                            zip_es_mas_viejo = bool(ex_upd and src_upd and src_upd < ex_upd)
+                            # Si destino tiene fecha y origen viene sin fecha (semilla sin editar) O es más viejo, NO sobrescribir
+                            zip_es_mas_viejo = bool(ex_upd and (not src_upd or src_upd < ex_upd))
                             if not zip_es_mas_viejo:
                                 for c in ('nombre',) + cols_local:
                                     if c == 'updated_at':
                                         continue
                                     if c in sl_d and (sl_d.get(c) or '') != (ex.get(c) or '') and (sl_d.get(c) or '') != '':
-                                        cambios.append(f"{c}: '{ex.get(c) or ''}' → '{sl_d.get(c)}'")
+                                        cambios.append(f"{c}")
                                         updates[c] = sl_d.get(c)
                                 if updates and src_upd:
                                     updates['updated_at'] = src_upd
 
-                            # También detectar fotos de galería y especiales nuevos o modificados en comercios existentes
                             ex_fotos = {r['foto'] for r in dst_conn.execute('SELECT foto FROM fotos_locales WHERE local_id = ?', (ex['id'],)).fetchall()}
                             nuevas_fotos = [f['foto'] for f in src_fotos if f['foto'] and f['foto'] not in ex_fotos]
                             if nuevas_fotos:
@@ -3006,12 +3079,12 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                             if nuevos_esps:
                                 cambios.append(f"+{len(nuevos_esps)} especial(es)")
                             if esps_editados:
-                                cambios.append(f"~{len(esps_editados)} especial(es) editado(s)")
+                                cambios.append(f"~{len(esps_editados)} especial(es)")
 
                             if cambios:
                                 resumen["comercios_actualizados"].append({
                                     "nombre": sl_d.get('nombre', ''),
-                                    "cambios": cambios[:5],
+                                    "cambios": cambios[:6],
                                 })
                                 if aplicar:
                                     if updates:
@@ -3032,7 +3105,32 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                             'UPDATE especiales_locales SET descripcion = ?, precio = ?, foto = COALESCE(NULLIF(?, ""), foto), terminos = ? WHERE id = ?',
                                             (ee['descripcion'], ee['precio'], ee['foto'] or '', ee['terminos'], eid)
                                         )
-                    # 4. Socios (sin borrar los existentes)
+
+                    # 4. Cuentas de acceso de comercios (comercio_users)
+                    try:
+                        src_cusers = src_conn.execute('SELECT local_id, username, password_hash, activo, fecha_registro FROM comercio_users').fetchall()
+                        ex_admin_users = {r['username'].lower() for r in dst_conn.execute('SELECT username FROM admin_users').fetchall() if r['username']}
+                        ex_cu_by_local = {r['local_id']: dict(r) for r in dst_conn.execute('SELECT * FROM comercio_users').fetchall()}
+                        ex_cu_usernames = {r['username'].lower(): r['local_id'] for r in ex_cu_by_local.values() if r.get('username')}
+                        for cu in src_cusers:
+                            dst_lid = id_map_locales.get(cu['local_id'])
+                            uname = (cu['username'] or '').strip()
+                            if not dst_lid or not uname or uname.lower() in ex_admin_users:
+                                continue
+                            owner_local = ex_cu_usernames.get(uname.lower())
+                            if owner_local is not None and owner_local != dst_lid:
+                                continue
+                            if dst_lid not in ex_cu_by_local:
+                                resumen["cuentas_comercio"] += 1
+                                if aplicar and dst_lid > 0:
+                                    dst_conn.execute(
+                                        'INSERT OR IGNORE INTO comercio_users (local_id, username, password_hash, activo, fecha_registro) VALUES (?, ?, ?, ?, ?)',
+                                        (dst_lid, uname, cu['password_hash'], cu['activo'], cu['fecha_registro'])
+                                    )
+                    except sqlite3.OperationalError:
+                        pass
+
+                    # 5. Socios (sin borrar los existentes)
                     try:
                         src_socios = src_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios').fetchall()
                         ex_socios = {
@@ -3044,7 +3142,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                             if not sid:
                                 continue
                             if sid not in ex_socios:
-                                resumen["portal_textos"].append({"clave": f"socio_nuevo:{sid}", "nuevo": ss['nombre'] or sid})
+                                resumen["socios_nuevos"] += 1
                                 if aplicar:
                                     dst_conn.execute(
                                         'INSERT OR IGNORE INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, ?)',
@@ -3053,7 +3151,7 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                             else:
                                 cur_s = ex_socios[sid]
                                 if any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in ('nombre', 'carrera', 'estatus', 'vigencia', 'foto')):
-                                    resumen["portal_textos"].append({"clave": f"socio_editado:{sid}", "nuevo": ss['nombre'] or sid})
+                                    resumen["socios_actualizados"] += 1
                                     if aplicar:
                                         dst_conn.execute(
                                             'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = COALESCE(NULLIF(?, ""), foto) WHERE id = ?',
@@ -3098,9 +3196,10 @@ def api_admin_merge_apply():
         return jsonify({"error": "Selecciona un archivo .zip válido."}), 400
     try:
         resumen = _procesar_merge_zip(archivo.read(), aplicar=True)
+        invalidar_cache_asistente()
         _registrar_auditoria(
             "Cargar Actualizaciones",
-            f"Fusionó {len(resumen['comercios_nuevos'])} nuevo(s), {len(resumen['comercios_actualizados'])} editado(s), {len(resumen['portal_textos'])} texto(s), {resumen['fotos_nuevas']} foto(s)"
+            f"Fusionó {len(resumen['comercios_nuevos'])} nuevo(s), {len(resumen['comercios_actualizados'])} editado(s), {resumen['cuentas_comercio']} cuenta(s), {resumen['socios_nuevos']} socio(s) nuevo(s), {resumen['fotos_nuevas']} foto(s)"
         )
         return jsonify({"ok": True, "resumen": resumen})
     except Exception as exc:
@@ -4002,8 +4101,10 @@ def portal_api_content():
     current.setdefault("galleries", {})
     current.setdefault("links", {})
     current.setdefault("custom_items", {})
+    current.setdefault("field_timestamps", {})
     current.setdefault("custom_activities", [])
     current.setdefault("hidden_activities", [])
+    now_iso = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
     reset_page = str(incoming.get("reset_page", "")).strip()
     if reset_page in ("index", "nosotros", "actividades", "directorio", "equipo"):
@@ -4019,10 +4120,14 @@ def portal_api_content():
         if isinstance(incoming.get("texts"), dict):
             for k, v in incoming["texts"].items():
                 if isinstance(k, str) and isinstance(v, str):
+                    if current["texts"].get(k) != v:
+                        current["field_timestamps"][f"texts::{k}"] = now_iso
                     current["texts"][k] = v
         if isinstance(incoming.get("images"), dict):
             for k, v in incoming["images"].items():
                 if isinstance(k, str) and isinstance(v, str):
+                    if current["images"].get(k) != v:
+                        current["field_timestamps"][f"images::{k}"] = now_iso
                     current["images"][k] = v
         if isinstance(incoming.get("galleries"), dict):
             for k, v in incoming["galleries"].items():
@@ -4039,7 +4144,11 @@ def portal_api_content():
                     label = str(v.get("label", "")).strip()
                     href = str(v.get("href", "")).strip()
                     if label and href:
-                        current["links"][k] = {"label": label, "href": href}
+                        href_norm = _filtro_social_url(href, 'web') if not href.startswith(('mailto:', 'tel:', '/', '#')) else href
+                        new_link = {"label": label, "href": href_norm}
+                        if current["links"].get(k) != new_link:
+                            current["field_timestamps"][f"links::{k}"] = now_iso
+                        current["links"][k] = new_link
         if isinstance(incoming.get("custom_items"), dict):
             for list_key, items in incoming["custom_items"].items():
                 if isinstance(list_key, str) and isinstance(items, list):
@@ -4047,6 +4156,8 @@ def portal_api_content():
                     for item in items:
                         if isinstance(item, dict) and item.get("id"):
                             clean_items.append({str(k): str(v) for k, v in item.items() if isinstance(k, str) and v is not None})
+                    if current["custom_items"].get(list_key) != clean_items:
+                        current["field_timestamps"][f"custom_items::{list_key}"] = now_iso
                     current["custom_items"][list_key] = clean_items
         if isinstance(incoming.get("custom_activities"), list):
             clean_acts = []
@@ -4057,7 +4168,7 @@ def portal_api_content():
                     {"src": str(p.get("src", "")), "alt": str(p.get("alt", ""))}
                     for p in (act.get("photos") or []) if isinstance(p, dict) and p.get("src")
                 ]
-                clean_acts.append({
+                act_obj = {
                     "id": str(act.get("id")),
                     "category": str(act.get("category", "formacion")),
                     "badge": str(act.get("badge", "Formación")),
@@ -4065,7 +4176,9 @@ def portal_api_content():
                     "desc": str(act.get("desc", "")),
                     "allies": str(act.get("allies", "")),
                     "photos": photos or [{"src": "static/fotos/04_Actividades_Realizadas/02_Conferencias_Tecnicas/Conferencias_Tecnicas1.jpeg", "alt": "Actividad SPE"}],
-                })
+                }
+                current["field_timestamps"][f"act::{act_obj['id']}"] = now_iso
+                clean_acts.append(act_obj)
             current["custom_activities"] = clean_acts
         if isinstance(incoming.get("hidden_activities"), list):
             current["hidden_activities"] = [int(i) for i in incoming["hidden_activities"] if str(i).isdigit()]
