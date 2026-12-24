@@ -1759,10 +1759,13 @@ def validar_socio():
             conn.close()
     return render_template('validar.html', socio=socio)
 
+@app.route('/login', methods=['GET', 'POST'])
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if session.get("admin_logged_in"):
         return redirect(url_for("admin"))
+    if session.get("comercio_logged_in") and session.get("comercio_local_id"):
+        return redirect(url_for("comercio_panel"))
 
     next_url = request.args.get("next") or request.form.get("next") or ""
     if not next_url.startswith("/admin") or next_url.startswith("//"):
@@ -1811,35 +1814,8 @@ def admin_login():
 
 @app.route('/comercio/login', methods=['GET', 'POST'])
 def comercio_login():
-    if session.get("comercio_logged_in") and session.get("comercio_local_id"):
-        return redirect(url_for("comercio_panel"))
-
-    if request.method == 'POST':
-        ip = _cliente_ip()
-        if _login_bloqueado(ip):
-            flash("Demasiados intentos fallidos. Espera 5 minutos antes de volver a intentar.", "danger")
-            return render_template('comercio_login.html'), 429
-
-        usuario = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-
-        comercio_acc = _verificar_credenciales_comercio(usuario, password)
-        if comercio_acc:
-            _limpiar_fallos_login(ip)
-            session.clear()
-            session.permanent = True
-            session["comercio_logged_in"] = True
-            session["comercio_user"] = comercio_acc["username"]
-            session["comercio_local_id"] = comercio_acc["local_id"]
-            session["comercio_csrf"] = secrets.token_urlsafe(32)
-            flash(f"Bienvenido al panel de {comercio_acc['local_nombre']}.", "success")
-            return redirect(url_for("comercio_panel"))
-
-        _registrar_fallo_login(ip)
-        flash("Usuario o contraseña de comercio incorrectos.", "danger")
-        return render_template('comercio_login.html', username=usuario), 401
-
-    return render_template('comercio_login.html')
+    # Acceso unificado: tanto comercios como administradores ingresan por la misma pantalla
+    return redirect(url_for("admin_login"))
 
 @app.route('/comercio/logout', methods=['POST'])
 @comercio_required
@@ -2307,7 +2283,7 @@ def admin():
                                             ''',
                                             (target_local_id, com_user, generate_password_hash(com_pass), com_activo, datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
                                         )
-                                        msg_extra = f" | Acceso creado → Usuario: {com_user} (entra en /comercio/login)."
+                                        msg_extra = f" | Acceso creado → Usuario: {com_user} (entra en /login o /admin/login)."
 
                 conn.commit()
                 invalidar_cache_asistente()
