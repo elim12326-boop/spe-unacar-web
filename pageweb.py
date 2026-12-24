@@ -69,6 +69,8 @@ def _agregar_cabeceras_seguridad(response):
     if request.path.startswith(('/admin', '/comercio', '/api/')):
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
         response.headers['Pragma'] = 'no-cache'
+    elif request.path.startswith('/static/fotos/'):
+        response.headers.setdefault('Cache-Control', 'public, max-age=604800')
     return response
 
 # Configuración de acceso al panel de administración (Patriarca / Superadmin desde .env)
@@ -275,6 +277,33 @@ def comercio_required(fn):
         return fn(*args, **kwargs)
     return wrapper
 
+def _guardar_imagen_optimizada(file_obj, carpeta, base_name, ext):
+    """Optimiza imágenes JPG/PNG/WebP (máx. 1600px, WebP q=82) con Pillow; si no está disponible (Android), guarda directo."""
+    os.makedirs(carpeta, exist_ok=True)
+    ext_l = (ext or '').lower()
+    if ext_l in ('.jpg', '.jpeg', '.png', '.webp'):
+        try:
+            raw = file_obj.read()
+            if raw:
+                with PILImage.open(BytesIO(raw)) as im:
+                    im = ImageOps.exif_transpose(im)
+                    if max(im.size) > 1600:
+                        im.thumbnail((1600, 1600), PILImage.Resampling.LANCZOS)
+                    if im.mode not in ('RGB', 'RGBA'):
+                        im = im.convert('RGBA' if 'A' in im.mode else 'RGB')
+                    out_name = secure_filename(f"{base_name}.webp")
+                    im.save(os.path.join(carpeta, out_name), format='WEBP', quality=82, method=4)
+                    return out_name
+        except Exception:
+            try:
+                file_obj.seek(0)
+            except Exception:
+                pass
+    out_name = secure_filename(f"{base_name}{ext_l}")
+    file_obj.save(os.path.join(carpeta, out_name))
+    return out_name
+
+
 def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
     """Guarda o actualiza un comercio completo (usado tanto por /admin como por /comercio/panel)."""
     nombre = form_data.get('nombre_local', '').strip()
@@ -313,20 +342,17 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
     if foto_portada and foto_portada.filename != '':
         ext = os.path.splitext(foto_portada.filename)[1].lower()
         if ext in _img_exts:
-            filename_portada = secure_filename(f"portada_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
-            foto_portada.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_portada))
+            filename_portada = _guardar_imagen_optimizada(foto_portada, app.config['UPLOAD_FOLDER'], f"portada_{safe_name}_{ts}_{secrets.token_hex(2)}", ext)
 
     if foto_perfil and foto_perfil.filename != '':
         ext = os.path.splitext(foto_perfil.filename)[1].lower()
         if ext in _img_exts:
-            filename_perfil = secure_filename(f"perfil_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
-            foto_perfil.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_perfil))
+            filename_perfil = _guardar_imagen_optimizada(foto_perfil, app.config['UPLOAD_FOLDER'], f"perfil_{safe_name}_{ts}_{secrets.token_hex(2)}", ext)
 
     if archivo_menu_file and archivo_menu_file.filename != '':
         ext = os.path.splitext(archivo_menu_file.filename)[1].lower()
         if ext in _menu_exts:
-            filename_menu = secure_filename(f"menu_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
-            archivo_menu_file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_menu))
+            filename_menu = _guardar_imagen_optimizada(archivo_menu_file, app.config['UPLOAD_FOLDER'], f"menu_{safe_name}_{ts}_{secrets.token_hex(2)}", ext)
 
     fecha_actual_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
@@ -386,8 +412,7 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
         if g_file and g_file.filename != '':
             g_ext = os.path.splitext(g_file.filename)[1].lower()
             if g_ext in _img_exts:
-                g_filename = secure_filename(f"galeria_{target_local_id}_{ts}_{idx}_{secrets.token_hex(2)}{g_ext}")
-                g_file.save(os.path.join(app.config['UPLOAD_FOLDER'], g_filename))
+                g_filename = _guardar_imagen_optimizada(g_file, app.config['UPLOAD_FOLDER'], f"galeria_{target_local_id}_{ts}_{idx}_{secrets.token_hex(2)}", g_ext)
                 conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (target_local_id, g_filename))
 
     esp_titulos = form_data.getlist('esp_titulo[]')
@@ -411,8 +436,7 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
                 f_esp = esp_fotos[i]
                 e_ext = os.path.splitext(f_esp.filename)[1].lower()
                 if e_ext in _img_exts:
-                    foto_esp_name = secure_filename(f"esp_{target_local_id}_{ts}_{i}_{secrets.token_hex(2)}{e_ext}")
-                    f_esp.save(os.path.join(app.config['UPLOAD_FOLDER'], foto_esp_name))
+                    foto_esp_name = _guardar_imagen_optimizada(f_esp, app.config['UPLOAD_FOLDER'], f"esp_{target_local_id}_{ts}_{i}_{secrets.token_hex(2)}", e_ext)
 
             conn.execute('''
                 INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos)
@@ -2056,8 +2080,7 @@ def admin():
                         flash("La foto del socio debe ser una imagen JPG, PNG o WebP.", "warning")
                         return redirect(url_for('admin', tab='tab-socio-form'))
                     safe_id = secure_filename(socio_id) or "socio"
-                    filename = secure_filename(f"{safe_id}_{int(time.time())}_{secrets.token_hex(2)}{ext}")
-                    foto.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+                    filename = _guardar_imagen_optimizada(foto, app.config['UPLOAD_FOLDER'], f"socio_{safe_id}_{int(time.time())}_{secrets.token_hex(2)}", ext)
 
                 if existente:
                     if not filename:
@@ -2079,6 +2102,37 @@ def admin():
                 _registrar_auditoria("Editar socio" if existente else "Registrar socio", f"{nombre} ({socio_id}) · {estatus}")
                 flash(f"Socio {nombre} ({socio_id}) guardado correctamente.", "success")
                 return redirect(url_for('admin', tab='tab-socio-form'))
+
+            elif action == 'accion_masiva_socios':
+                if not session.get("admin_is_superadmin"):
+                    flash("Solo el administrador principal puede ejecutar renovaciones o cierres masivos.", "danger")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                vig_origen = request.form.get('vigencia_origen', '').strip()
+                modo = request.form.get('modo_masivo', '').strip()
+                nueva_vig = request.form.get('nueva_vigencia', '').strip()
+                if not vig_origen:
+                    flash("Indica la vigencia actual que deseas filtrar (ej. DIC 2026).", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                if modo == 'desactivar':
+                    cur_m = conn.execute(
+                        "UPDATE socios SET estatus = 'INACTIVO' WHERE LOWER(TRIM(COALESCE(vigencia, ''))) = LOWER(?)",
+                        (vig_origen,)
+                    )
+                    conn.commit()
+                    _registrar_auditoria("Baja Masiva Socios", f"Desactivó {cur_m.rowcount} socio(s) con vigencia '{vig_origen}'")
+                    flash(f"✓ Se pasaron a INACTIVO {cur_m.rowcount} socio(s) con vigencia '{vig_origen}'.", "success")
+                elif modo == 'renovar':
+                    if not nueva_vig:
+                        flash("Escribe la nueva vigencia para renovar los socios.", "warning")
+                        return redirect(url_for('admin', tab='tab-socios-lista'))
+                    cur_m = conn.execute(
+                        "UPDATE socios SET vigencia = ?, estatus = 'ACTIVO' WHERE LOWER(TRIM(COALESCE(vigencia, ''))) = LOWER(?)",
+                        (nueva_vig, vig_origen)
+                    )
+                    conn.commit()
+                    _registrar_auditoria("Renovación Masiva Socios", f"Renovó {cur_m.rowcount} socio(s) de '{vig_origen}' a '{nueva_vig}'")
+                    flash(f"✓ Se renovaron {cur_m.rowcount} socio(s) de '{vig_origen}' → '{nueva_vig}' (ACTIVO).", "success")
+                return redirect(url_for('admin', tab='tab-socios-lista'))
 
             elif action == 'toggle_estatus_socio':
                 if not permisos['perm_socios_modificar']:
@@ -2661,10 +2715,40 @@ def descargar_respaldo_completo():
                 zf.write(tmp_db, arcname='spe_database.db')
             if _PORTAL_CONTENT_FILE.is_file():
                 zf.write(str(_PORTAL_CONTENT_FILE), arcname='static/data/site-content.json')
+            # Recolectar archivos referenciados para omitir fotos huérfanas auto-generadas
+            usados_upload = set()
+            if os.path.isfile(DB_NAME):
+                c_ref = sqlite3.connect(DB_NAME)
+                try:
+                    for q in (
+                        "SELECT foto_portada, foto_perfil, foto, archivo_menu FROM locales",
+                        "SELECT foto FROM fotos_locales",
+                        "SELECT foto FROM especiales_locales",
+                        "SELECT foto FROM socios",
+                    ):
+                        try:
+                            for row in c_ref.execute(q).fetchall():
+                                for val in row:
+                                    if val:
+                                        usados_upload.add(os.path.basename(str(val)))
+                        except sqlite3.OperationalError:
+                            pass
+                finally:
+                    c_ref.close()
+            if _PORTAL_CONTENT_FILE.is_file():
+                try:
+                    raw_sc = _PORTAL_CONTENT_FILE.read_text(encoding='utf-8')
+                    for m_img in re.findall(r'static/fotos/([^"\'\s<>]+)', raw_sc):
+                        usados_upload.add(os.path.basename(m_img))
+                except Exception:
+                    pass
+            _auto_prefixes = ('portada_', 'perfil_', 'galeria_', 'esp_', 'menu_', 'socio_')
             if os.path.isdir(UPLOAD_FOLDER):
                 for fname in os.listdir(UPLOAD_FOLDER):
                     fpath = os.path.join(UPLOAD_FOLDER, fname)
                     if os.path.isfile(fpath):
+                        if fname.startswith(_auto_prefixes) and fname not in usados_upload:
+                            continue
                         zf.write(fpath, arcname=f'static/fotos/{fname}')
             if _PORTAL_UPLOADS_DIR.is_dir():
                 for pfile in _PORTAL_UPLOADS_DIR.iterdir():
@@ -3187,6 +3271,49 @@ def api_admin_merge_preview():
         return jsonify({"error": f"No se pudo analizar el paquete: {exc}"}), 400
 
 
+def _crear_respaldo_auto_pre_merge():
+    """Guarda automáticamente un respaldo previo a cada fusión (conserva los últimos 5)."""
+    try:
+        backup_dir = os.path.join(DATA_DIR, 'backups')
+        os.makedirs(backup_dir, exist_ok=True)
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        out_zip = os.path.join(backup_dir, f'auto_pre_merge_{ts}.zip')
+        import tempfile
+        tmp_db = None
+        try:
+            with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
+                if os.path.isfile(DB_NAME):
+                    with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as tf:
+                        tmp_db = tf.name
+                    s_db = sqlite3.connect(DB_NAME)
+                    d_db = sqlite3.connect(tmp_db)
+                    try:
+                        s_db.backup(d_db)
+                    finally:
+                        d_db.close()
+                        s_db.close()
+                    zf.write(tmp_db, arcname='spe_database.db')
+                if _PORTAL_CONTENT_FILE.is_file():
+                    zf.write(str(_PORTAL_CONTENT_FILE), arcname='static/data/site-content.json')
+        finally:
+            if tmp_db and os.path.exists(tmp_db):
+                try:
+                    os.remove(tmp_db)
+                except OSError:
+                    pass
+        # Conservar solo los 5 respaldos automáticos más recientes
+        previos = sorted(
+            [os.path.join(backup_dir, f) for f in os.listdir(backup_dir) if f.startswith('auto_pre_merge_') and f.endswith('.zip')]
+        )
+        for viejo in previos[:-5]:
+            try:
+                os.remove(viejo)
+            except OSError:
+                pass
+    except Exception as exc:
+        app.logger.warning("No se pudo crear respaldo automático pre-merge: %s", exc)
+
+
 @app.route('/api/admin/merge-apply', methods=['POST'])
 def api_admin_merge_apply():
     if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
@@ -3195,6 +3322,7 @@ def api_admin_merge_apply():
     if not archivo or not archivo.filename or not archivo.filename.lower().endswith('.zip'):
         return jsonify({"error": "Selecciona un archivo .zip válido."}), 400
     try:
+        _crear_respaldo_auto_pre_merge()
         resumen = _procesar_merge_zip(archivo.read(), aplicar=True)
         invalidar_cache_asistente()
         _registrar_auditoria(

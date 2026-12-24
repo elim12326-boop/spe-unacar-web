@@ -2078,6 +2078,34 @@
                 {% endif %}
             </div>
 
+            {% if is_superadmin and socios %}
+            <details style="margin: 0 0 16px 0; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px;">
+                <summary style="cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; color:#003366; text-transform:uppercase;">
+                    ⚙️ Renovación o cierre masivo por semestre (Solo Patriarca)
+                </summary>
+                <form action="/admin" method="POST" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px;" onsubmit="return confirm('¿Aplicar esta acción masiva a todos los socios con esa vigencia?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="accion_masiva_socios">
+                    <div style="flex:1; min-width:170px;">
+                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Vigencia actual a filtrar *</label>
+                        <input type="text" name="vigencia_origen" placeholder="Ej. DIC 2026" required style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;">
+                    </div>
+                    <div style="flex:1; min-width:170px;">
+                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Acción *</label>
+                        <select name="modo_masivo" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;" onchange="document.getElementById('box-nueva-vig-masiva').style.display = this.value === 'renovar' ? 'block' : 'none';">
+                            <option value="desactivar">Pasar todos a INACTIVO</option>
+                            <option value="renovar">Renovar vigencia y activar</option>
+                        </select>
+                    </div>
+                    <div id="box-nueva-vig-masiva" style="flex:1; min-width:170px; display:none;">
+                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Nueva vigencia</label>
+                        <input type="text" name="nueva_vigencia" placeholder="Ej. JUN 2027" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;">
+                    </div>
+                    <button type="submit" class="btn-edit" style="padding:9px 14px; white-space:nowrap;">Aplicar en lote</button>
+                </form>
+            </details>
+            {% endif %}
+
             <div class="table-wrap">
                 <table id="table-socios">
                     <thead>
@@ -2096,7 +2124,7 @@
                         <tr data-socio-estatus="{{ (s.estatus or '') | upper }}">
                             <td>
                                 {% if s.foto %}
-                                    <img src="{{ url_for('static', filename='fotos/' + s.foto) }}" class="thumb-img">
+                                    <img src="{{ url_for('static', filename='fotos/' + s.foto) }}" class="thumb-img" loading="lazy">
                                 {% else %}
                                     S/F
                                 {% endif %}
