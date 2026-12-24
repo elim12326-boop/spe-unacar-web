@@ -4453,7 +4453,7 @@ def api_comercio_cuenta(local_id):
             if len(com_pass) < 6:
                 return jsonify({"error": "Para crear una cuenta nueva, escribe una contraseña de al menos 6 caracteres."}), 400
             conn.execute(
-                'INSERT INTO comercio_users (local_id, username, password_hash, activo, fecha_creacion) VALUES (?, ?, ?, ?, ?)',
+                'INSERT INTO comercio_users (local_id, username, password_hash, activo, fecha_registro) VALUES (?, ?, ?, ?, ?)',
                 (local_id, com_user, generate_password_hash(com_pass), com_activo, datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
             )
         conn.commit()
