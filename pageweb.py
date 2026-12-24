@@ -71,6 +71,25 @@ def _agregar_cabeceras_seguridad(response):
         response.headers['Pragma'] = 'no-cache'
     elif request.path.startswith('/static/fotos/'):
         response.headers.setdefault('Cache-Control', 'public, max-age=604800')
+    # Compresión Gzip transparente para HTML/JSON/CSS/JS > 1 KB (acelera carga en Render)
+    try:
+        if (
+            not response.direct_passthrough
+            and response.status_code == 200
+            and 'gzip' in (request.headers.get('Accept-Encoding') or '').lower()
+            and 'Content-Encoding' not in response.headers
+            and (response.mimetype or '') in ('text/html', 'application/json', 'text/css', 'application/javascript', 'text/javascript')
+        ):
+            raw_body = response.get_data()
+            if len(raw_body) > 1024:
+                import gzip
+                compressed = gzip.compress(raw_body, compresslevel=6)
+                response.set_data(compressed)
+                response.headers['Content-Encoding'] = 'gzip'
+                response.headers['Content-Length'] = str(len(compressed))
+                response.headers.add('Vary', 'Accept-Encoding')
+    except Exception:
+        pass
     return response
 
 # Configuración de acceso al panel de administración (Patriarca / Superadmin desde .env)
@@ -2103,6 +2122,77 @@ def admin():
                 flash(f"Socio {nombre} ({socio_id}) guardado correctamente.", "success")
                 return redirect(url_for('admin', tab='tab-socio-form'))
 
+            elif action == 'importar_socios_masivo':
+                if not session.get("admin_is_superadmin"):
+                    flash("Solo el administrador principal puede importar socios masivamente.", "danger")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                archivo = request.files.get('archivo_socios')
+                if not archivo or not archivo.filename:
+                    flash("Selecciona un archivo .xlsx o .csv válido.", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                ext_s = os.path.splitext(archivo.filename)[1].lower()
+                if ext_s not in ('.csv', '.xlsx'):
+                    flash("Formato no soportado. Usa un archivo Excel (.xlsx) o CSV (.csv).", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                filas = []
+                try:
+                    if ext_s == '.csv':
+                        import csv
+                        raw_bytes = archivo.read()
+                        try:
+                            text_csv = raw_bytes.decode('utf-8-sig')
+                        except UnicodeDecodeError:
+                            text_csv = raw_bytes.decode('latin-1')
+                        reader = csv.reader(text_csv.splitlines())
+                        filas = [list(r) for r in reader if any((c or '').strip() for c in r)]
+                    else:
+                        from openpyxl import load_workbook
+                        wb_in = load_workbook(BytesIO(archivo.read()), read_only=True, data_only=True)
+                        ws_in = wb_in.active
+                        for r in ws_in.iter_rows(values_only=True):
+                            row_vals = [str(c).strip() if c is not None else '' for c in r]
+                            if any(row_vals):
+                                filas.append(row_vals)
+                        wb_in.close()
+                except Exception as exc:
+                    flash(f"No se pudo leer el archivo: {exc}", "danger")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+
+                nuevos_s, actualizados_s = 0, 0
+                vig_def = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
+                for idx_r, row_vals in enumerate(filas):
+                    if len(row_vals) < 2:
+                        continue
+                    c0 = row_vals[0].strip()
+                    if idx_r == 0 and ('matric' in c0.lower() or c0.lower() in ('id', 'id / matrícula')):
+                        continue
+                    sid = re.sub(r'\s+', '', c0).upper()
+                    snombre = row_vals[1].strip() if len(row_vals) > 1 else ''
+                    scarrera = row_vals[2].strip() if len(row_vals) > 2 else 'UNACAR'
+                    svig = (row_vals[3].strip() if len(row_vals) > 3 else '') or vig_def
+                    sest = (row_vals[4].strip().upper() if len(row_vals) > 4 else '') or 'ACTIVO'
+                    if sest not in ('ACTIVO', 'INACTIVO'):
+                        sest = 'ACTIVO'
+                    if not sid or not snombre:
+                        continue
+                    ex_s = conn.execute('SELECT id FROM socios WHERE UPPER(id) = ?', (sid,)).fetchone()
+                    if ex_s:
+                        conn.execute(
+                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ? WHERE id = ?',
+                            (snombre, scarrera or 'UNACAR', sest, svig, ex_s['id'])
+                        )
+                        actualizados_s += 1
+                    else:
+                        conn.execute(
+                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, NULL)',
+                            (sid, snombre, scarrera or 'UNACAR', sest, svig)
+                        )
+                        nuevos_s += 1
+                conn.commit()
+                _registrar_auditoria("Importar Socios Masivo", f"Importó {nuevos_s} nuevo(s) y {actualizados_s} actualizado(s) desde {secure_filename(archivo.filename)}")
+                flash(f"✓ Importación completada: {nuevos_s} socio(s) nuevo(s) y {actualizados_s} actualizado(s).", "success")
+                return redirect(url_for('admin', tab='tab-socios-lista'))
+
             elif action == 'accion_masiva_socios':
                 if not session.get("admin_is_superadmin"):
                     flash("Solo el administrador principal puede ejecutar renovaciones o cierres masivos.", "danger")
@@ -3312,6 +3402,116 @@ def _crear_respaldo_auto_pre_merge():
                 pass
     except Exception as exc:
         app.logger.warning("No se pudo crear respaldo automático pre-merge: %s", exc)
+
+
+@app.route('/admin/plantilla-socios-csv')
+@admin_required
+def descargar_plantilla_socios_csv():
+    if not session.get("admin_is_superadmin"):
+        flash("Solo el administrador principal puede descargar la plantilla.", "danger")
+        return redirect(url_for('admin', tab='tab-socios-lista'))
+    contenido = "\ufeffmatricula,nombre,carrera,vigencia,estatus\r\n210627,Ana María López Pérez,Ingeniería Petrolera,DIC 2026,ACTIVO\r\n"
+    return send_file(
+        BytesIO(contenido.encode('utf-8')),
+        mimetype='text/csv; charset=utf-8',
+        as_attachment=True,
+        download_name='Plantilla_Socios_SPE_UNACAR.csv'
+    )
+
+
+@app.route('/api/admin/auto-backups', methods=['GET'])
+def api_admin_auto_backups():
+    if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
+        return jsonify({"error": "Acceso denegado"}), 401
+    backup_dir = os.path.join(DATA_DIR, 'backups')
+    items = []
+    if os.path.isdir(backup_dir):
+        for fname in sorted(os.listdir(backup_dir), reverse=True):
+            if re.match(r'^auto_pre_merge_\d{8}_\d{6}\.zip$', fname):
+                fpath = os.path.join(backup_dir, fname)
+                if os.path.isfile(fpath):
+                    ts_raw = fname.replace('auto_pre_merge_', '').replace('.zip', '')
+                    fecha_leg = f"{ts_raw[6:8]}/{ts_raw[4:6]}/{ts_raw[0:4]} {ts_raw[9:11]}:{ts_raw[11:13]}:{ts_raw[13:15]}"
+                    items.append({"filename": fname, "fecha": fecha_leg, "kb": max(1, os.path.getsize(fpath) // 1024)})
+    return jsonify({"ok": True, "backups": items})
+
+
+@app.route('/api/admin/auto-backups/restore', methods=['POST'])
+def api_admin_auto_backup_restore():
+    if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
+        return jsonify({"error": "Acceso denegado"}), 401
+    data = request.get_json(silent=True) or {}
+    fname = str(data.get("filename", "")).strip()
+    if not re.match(r'^auto_pre_merge_\d{8}_\d{6}\.zip$', fname):
+        return jsonify({"error": "Nombre de copia inválido."}), 400
+    fpath = os.path.join(DATA_DIR, 'backups', fname)
+    if not os.path.isfile(fpath):
+        return jsonify({"error": "La copia de respaldo ya no existe."}), 404
+    _portal_ensure_storage()
+    restaurados = 0
+    with zipfile.ZipFile(fpath, 'r') as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            name = info.filename.replace("\\", "/").lstrip("/")
+            if name == 'spe_database.db':
+                with zf.open(info) as src, open(DB_NAME, 'wb') as out:
+                    out.write(src.read())
+                restaurados += 1
+            elif name in ('static/data/site-content.json', 'site-content.json'):
+                with zf.open(info) as src, open(str(_PORTAL_CONTENT_FILE), 'wb') as out:
+                    out.write(src.read())
+                restaurados += 1
+    invalidar_cache_asistente()
+    _registrar_auditoria("Restaurar Auto-Respaldo", f"Restauró {fname} ({restaurados} archivo(s))")
+    return jsonify({"ok": True, "restaurados": restaurados})
+
+
+@app.route('/api/admin/salud-directorio', methods=['GET'])
+def api_admin_salud_directorio():
+    if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
+        return jsonify({"error": "Acceso denegado"}), 401
+    conn = get_db_connection()
+    try:
+        locales = conn.execute('SELECT id, nombre, foto_portada, foto_perfil, telefono, archivo_menu FROM locales ORDER BY nombre ASC').fetchall()
+        socios_activos = conn.execute("SELECT COUNT(*) FROM socios WHERE UPPER(estatus) = 'ACTIVO'").fetchone()[0]
+        gal_rows = conn.execute('SELECT local_id, foto FROM fotos_locales').fetchall()
+        esp_rows = conn.execute('SELECT local_id, titulo, foto FROM especiales_locales').fetchall()
+    finally:
+        conn.close()
+
+    sin_portada, sin_logo, sin_telefono, archivos_faltantes = [], [], [], []
+    locales_map = {r['id']: r['nombre'] for r in locales}
+    for l in locales:
+        item = {"id": l['id'], "nombre": l['nombre']}
+        if not (l['foto_portada'] or '').strip():
+            sin_portada.append(item)
+        elif not os.path.isfile(os.path.join(UPLOAD_FOLDER, os.path.basename(l['foto_portada']))):
+            archivos_faltantes.append(f"{l['nombre']} (portada: {l['foto_portada']})")
+        if not (l['foto_perfil'] or '').strip():
+            sin_logo.append(item)
+        elif not os.path.isfile(os.path.join(UPLOAD_FOLDER, os.path.basename(l['foto_perfil']))):
+            archivos_faltantes.append(f"{l['nombre']} (logo: {l['foto_perfil']})")
+        if not (l['telefono'] or '').strip():
+            sin_telefono.append(item)
+        if l['archivo_menu'] and not os.path.isfile(os.path.join(UPLOAD_FOLDER, os.path.basename(l['archivo_menu']))):
+            archivos_faltantes.append(f"{l['nombre']} (menú: {l['archivo_menu']})")
+    for g in gal_rows:
+        if g['foto'] and not os.path.isfile(os.path.join(UPLOAD_FOLDER, os.path.basename(g['foto']))):
+            archivos_faltantes.append(f"{locales_map.get(g['local_id'], '#' + str(g['local_id']))} (galería: {g['foto']})")
+    for e in esp_rows:
+        if e['foto'] and not os.path.isfile(os.path.join(UPLOAD_FOLDER, os.path.basename(e['foto']))):
+            archivos_faltantes.append(f"{locales_map.get(e['local_id'], '#' + str(e['local_id']))} (especial: {e['foto']})")
+
+    return jsonify({
+        "ok": True,
+        "total_locales": len(locales),
+        "socios_activos": socios_activos,
+        "sin_portada": sin_portada,
+        "sin_logo": sin_logo,
+        "sin_telefono": sin_telefono,
+        "archivos_faltantes": archivos_faltantes,
+    })
 
 
 @app.route('/api/admin/merge-apply', methods=['POST'])
@@ -4751,6 +4951,13 @@ def api_comercio_cuenta(local_id):
 
     _registrar_auditoria("Cuenta de Comercio", f"Actualizó acceso '{com_user}' para local #{local_id}")
     return jsonify({"ok": True, "username": com_user, "activo": com_activo})
+
+
+@app.errorhandler(404)
+def _handle_404(exc):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "Ruta de API no encontrada."}), 404
+    return render_template('404.html'), 404
 
 
 @app.errorhandler(413)

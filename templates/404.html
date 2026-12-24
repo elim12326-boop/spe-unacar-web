@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página no encontrada (404) · SPE UNACAR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #051b36 0%, #0d4c92 65%, #009cde 100%);
+            color: #0f172a;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .card-404 {
+            background: #ffffff;
+            border: 2px solid #051b36;
+            border-top: 6px solid #ffc72c;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(5, 27, 54, 0.35);
+            max-width: 520px;
+            width: 100%;
+            padding: 36px 28px;
+            text-align: center;
+        }
+        .logos { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .logos img { height: 48px; width: auto; }
+        .code {
+            font-family: 'Anton', sans-serif;
+            font-size: 4.5rem;
+            line-height: 1;
+            color: #051b36;
+            letter-spacing: 2px;
+        }
+        h1 { font-size: 1.25rem; font-weight: 800; color: #0d4c92; margin: 10px 0 8px; }
+        p { font-size: 0.9rem; color: #475569; line-height: 1.55; margin-bottom: 24px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 11px 18px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: 1.5px solid #051b36;
+            transition: transform 0.12s ease;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: #051b36; color: #ffffff; }
+        .btn-accent { background: #ffc72c; color: #051b36; }
+    </style>
+</head>
+<body>
+    <main class="card-404">
+        <div class="logos">
+            <img src="{{ url_for('static', filename='unacar.png') }}" alt="UNACAR">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="SPE UNACAR">
+        </div>
+        <div class="code">404</div>
+        <h1>Esta página no existe o cambió de lugar</h1>
+        <p>El enlace que abriste no está disponible en el portal del Capítulo Estudiantil SPE UNACAR. Puedes regresar al inicio o explorar los comercios con descuento.</p>
+        <div class="actions">
+            <a href="/" class="btn btn-primary">🏛️ Ir al Portal SPE</a>
+            <a href="/directorio" class="btn btn-accent">🏪 Ver Directorio</a>
+        </div>
+    </main>
+</body>
+</html>

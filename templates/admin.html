@@ -2078,6 +2078,24 @@
                 {% endif %}
             </div>
 
+            {% if is_superadmin %}
+            <details style="margin: 0 0 12px 0; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px;">
+                <summary style="cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; color:#065f46; text-transform:uppercase;">
+                    📥 Importar Socios desde Excel (.xlsx) o CSV (Solo Patriarca)
+                </summary>
+                <form action="/admin" method="POST" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="importar_socios_masivo">
+                    <div style="flex:1.5; min-width:220px;">
+                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Archivo Excel (.xlsx) o CSV (Columnas: matricula, nombre, carrera, vigencia, estatus)</label>
+                        <input type="file" name="archivo_socios" accept=".xlsx,.csv" required style="width:100%; padding:6px; border:1px solid #94a3b8; background:#fff; font-size:0.82rem;">
+                    </div>
+                    <a href="{{ url_for('descargar_plantilla_socios_csv') }}" class="nav-action-btn" style="padding:9px 12px; font-size:10px; background:#eff6ff; color:#003366; border-color:#93c5fd;">⬇ Plantilla CSV</a>
+                    <button type="submit" class="nav-action-btn nav-btn-excel" style="padding:9px 14px;">Importar Socios</button>
+                </form>
+            </details>
+            {% endif %}
+
             {% if is_superadmin and socios %}
             <details style="margin: 0 0 16px 0; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px;">
                 <summary style="cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; color:#003366; text-transform:uppercase;">
@@ -3013,6 +3031,18 @@
                 </table>
             </div>
 
+            <!-- DIAGNÓSTICO DE SALUD DEL DIRECTORIO (EXCLUSIVO PATRIARCA) -->
+            <div class="table-section" style="margin-top: 24px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <div>
+                        <h3 style="margin:0; font-family:'Anton',sans-serif; font-size:1.25rem; text-transform:uppercase; color:#051b36;">🩺 Salud del Directorio</h3>
+                        <p style="margin:4px 0 0 0; font-size:0.82rem; color:#475569;">Revisa en 1 segundo qué comercios tienen fotos o datos pendientes antes de subir a Render.</p>
+                    </div>
+                    <button type="button" id="btn-salud-dir" class="nav-action-btn" style="background:#0d4c92; color:#ffffff; border-color:#051b36; font-size:0.74rem;" onclick="ejecutarSaludDirectorio()">🩺 Revisar Ahora</button>
+                </div>
+                <div id="salud-dir-result" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px; font-size:0.84rem; line-height:1.6;"></div>
+            </div>
+
             <!-- BITÁCORA DE ACTIVIDAD RECIENTE (EXCLUSIVO PATRIARCA) -->
             <div class="table-section" style="margin-top: 24px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
@@ -3180,6 +3210,12 @@
                     <button type="button" class="btn-edit" style="flex:1; padding:11px;" onclick="cerrarModalMerge()">Cancelar</button>
                     <button type="button" id="btn-merge-confirm" class="btn-submit" style="flex:1.6; margin-top:0; display:none;" onclick="confirmarMergeZip()">✅ Confirmar y Fusionar Cambios</button>
                 </div>
+                <details style="margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0;">
+                    <summary style="cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">
+                        ⏪ Restaurar copia previa (Deshacer última fusión)
+                    </summary>
+                    <div id="auto-backups-list" style="margin-top:10px; font-size:0.82rem; color:#475569;">Cargando copias automáticas...</div>
+                </details>
             </div>
         </div>
     </div>
@@ -3194,6 +3230,69 @@
             document.getElementById('merge-error-box').style.display = 'none';
             document.getElementById('btn-merge-confirm').style.display = 'none';
             document.getElementById('merge-modal').classList.add('open');
+            cargarAutoBackups();
+        }
+        async function cargarAutoBackups() {
+            const box = document.getElementById('auto-backups-list');
+            if (!box) return;
+            box.textContent = 'Cargando copias automáticas...';
+            try {
+                const res = await fetch('/api/admin/auto-backups');
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || 'Error');
+                if (!data.backups.length) {
+                    box.textContent = 'Aún no hay copias automáticas (se crean al aplicar tu primera fusión).';
+                    return;
+                }
+                box.innerHTML = data.backups.map(b => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px;">
+                        <span><strong>${escaparHtml(b.fecha)}</strong> <span style="color:#64748b;">(${b.kb} KB)</span></span>
+                        <button type="button" class="btn-edit" style="padding:5px 10px; font-size:10px;" onclick="restaurarAutoBackup('${escaparHtml(b.filename)}')">⏪ Restaurar</button>
+                    </div>
+                `).join('');
+            } catch (err) {
+                box.textContent = 'No se pudieron consultar las copias automáticas.';
+            }
+        }
+        async function restaurarAutoBackup(filename) {
+            if (!confirm('¿Restaurar esta copia previa? Se desharán los cambios realizados después de esa fecha.')) return;
+            try {
+                const res = await fetch('/api/admin/auto-backups/restore', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || 'Error al restaurar');
+                window.location.reload();
+            } catch (err) {
+                alert(err.message || 'No se pudo restaurar la copia.');
+            }
+        }
+        async function ejecutarSaludDirectorio() {
+            const btn = document.getElementById('btn-salud-dir');
+            const box = document.getElementById('salud-dir-result');
+            if (!box) return;
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Revisando...'; }
+            box.style.display = 'block';
+            box.textContent = 'Analizando comercios y archivos...';
+            try {
+                const res = await fetch('/api/admin/salud-directorio');
+                const d = await res.json();
+                if (!res.ok || !d.ok) throw new Error(d.error || 'Error');
+                const links = (arr) => arr.map(c => `<a href="/perfil/${c.id}" target="_blank" style="color:#0d4c92; font-weight:700;">${escaparHtml(c.nombre)}</a>`).join(', ');
+                let html = `<div style="margin-bottom:8px;"><strong>Resumen:</strong> ${d.total_locales} comercios · ${d.socios_activos} socios activos</div><ul style="margin:0 0 0 18px; padding:0;">`;
+                html += d.sin_portada.length ? `<li>⚠️ <strong>Sin portada (${d.sin_portada.length}):</strong> ${links(d.sin_portada)}</li>` : `<li>✅ Todos los comercios tienen foto de portada.</li>`;
+                html += d.sin_logo.length ? `<li>⚠️ <strong>Sin logo (${d.sin_logo.length}):</strong> ${links(d.sin_logo)}</li>` : `<li>✅ Todos los comercios tienen logo.</li>`;
+                html += d.sin_telefono.length ? `<li>⚠️ <strong>Sin WhatsApp/teléfono (${d.sin_telefono.length}):</strong> ${links(d.sin_telefono)}</li>` : `<li>✅ Todos los comercios tienen teléfono/WhatsApp.</li>`;
+                html += d.archivos_faltantes.length ? `<li style="color:#b91c1c;">❌ <strong>Archivos faltantes en disco (${d.archivos_faltantes.length}):</strong> ${d.archivos_faltantes.map(escaparHtml).join(' · ')}</li>` : `<li>✅ 0 imágenes rotas o faltantes en disco.</li>`;
+                html += '</ul>';
+                box.innerHTML = html;
+            } catch (err) {
+                box.textContent = err.message || 'Error al consultar salud del directorio.';
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '🩺 Revisar Ahora'; }
+            }
         }
         function cerrarModalMerge() {
             document.getElementById('merge-modal').classList.remove('open');
