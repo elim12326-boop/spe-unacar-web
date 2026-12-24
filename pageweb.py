@@ -11,7 +11,7 @@ import sqlite3
 import zipfile
 from functools import wraps
 from io import BytesIO
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file, send_from_directory, jsonify, session, abort
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -2209,62 +2209,159 @@ def admin():
                     flash("Formato no soportado. Usa un archivo Excel (.xlsx) o CSV (.csv).", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
                 filas = []
+                imagenes_por_fila = {}
+                hoja_usada = ""
                 try:
+                    raw_bytes = archivo.read()
                     if ext_s == '.csv':
                         import csv
-                        raw_bytes = archivo.read()
                         try:
                             text_csv = raw_bytes.decode('utf-8-sig')
                         except UnicodeDecodeError:
                             text_csv = raw_bytes.decode('latin-1')
-                        reader = csv.reader(text_csv.splitlines())
-                        filas = [list(r) for r in reader if any((c or '').strip() for c in r)]
+                        sample_line = text_csv.splitlines()[0] if text_csv.splitlines() else ''
+                        delim = ';' if sample_line.count(';') > sample_line.count(',') else ','
+                        reader = csv.reader(text_csv.splitlines(), delimiter=delim)
+                        for idx_csv, r in enumerate(reader, start=1):
+                            row_vals = [_celda_excel_a_texto(c) for c in r]
+                            if any(row_vals):
+                                filas.append((idx_csv, row_vals))
                     else:
                         from openpyxl import load_workbook
-                        wb_in = load_workbook(BytesIO(archivo.read()), read_only=True, data_only=True)
-                        ws_in = wb_in.active
-                        for r in ws_in.iter_rows(values_only=True):
-                            row_vals = [str(c).strip() if c is not None else '' for c in r]
+                        wb_in = load_workbook(BytesIO(raw_bytes), data_only=True)
+
+                        def _tiene_datos_hoja(ws_obj):
+                            for r_i, r_v in enumerate(ws_obj.iter_rows(values_only=True)):
+                                if r_i == 0:
+                                    continue
+                                if any(c is not None and str(c).strip() != '' for c in r_v):
+                                    return True
+                            return False
+
+                        ws_in = None
+                        sheet_map = {name.strip().lower(): wb_in[name] for name in wb_in.sheetnames}
+                        if 'socios' in sheet_map and _tiene_datos_hoja(sheet_map['socios']):
+                            ws_in = sheet_map['socios']
+                        elif 'bd_general' in sheet_map and _tiene_datos_hoja(sheet_map['bd_general']):
+                            ws_in = sheet_map['bd_general']
+                        elif 'socios' in sheet_map:
+                            ws_in = sheet_map['socios']
+                        else:
+                            ws_in = wb_in.active
+                        hoja_usada = ws_in.title
+
+                        for r_num, r in enumerate(ws_in.iter_rows(values_only=True), start=1):
+                            row_vals = [_celda_excel_a_texto(c) for c in r]
                             if any(row_vals):
-                                filas.append(row_vals)
+                                filas.append((r_num, row_vals))
+
+                        # Extraer imágenes incrustadas (solo se usan para socios nuevos sin foto previa)
+                        for xl_img in getattr(ws_in, '_images', []) or []:
+                            try:
+                                anchor = getattr(xl_img, 'anchor', None)
+                                anchor_from = getattr(anchor, '_from', None)
+                                if anchor_from is not None:
+                                    img_row = int(anchor_from.row) + 1
+                                    if img_row not in imagenes_por_fila:
+                                        img_data = xl_img._data() if callable(getattr(xl_img, '_data', None)) else None
+                                        if img_data:
+                                            imagenes_por_fila[img_row] = img_data
+                            except Exception:
+                                pass
                         wb_in.close()
                 except Exception as exc:
                     flash(f"No se pudo leer el archivo: {exc}", "danger")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
 
+                if not filas:
+                    flash("El archivo no contiene registros de socios para importar.", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+
+                # Detección inteligente de columnas por encabezado (compatible con Excel Socios, BD_General y CSV)
+                hdr_norm = [_normalizar_busqueda(c) for c in filas[0][1]]
+                col_mat = next((i for i, h in enumerate(hdr_norm) if 'matric' in h), None)
+                if col_mat is None:
+                    col_mat = next((i for i, h in enumerate(hdr_norm) if h in ('id', 'id / matricula', 'matricula / id', 'clave')), None)
+                col_nom = next((i for i, h in enumerate(hdr_norm) if 'nombre' in h), None)
+                col_car = next((i for i, h in enumerate(hdr_norm) if 'carrera' in h), None)
+                col_est = next((i for i, h in enumerate(hdr_norm) if 'estatus' in h or 'estado' in h), None)
+                col_vig = next((i for i, h in enumerate(hdr_norm) if 'vigencia' in h or 'vencimiento' in h), None)
+
+                tiene_encabezado = (col_mat is not None and col_nom is not None)
+                filas_datos = filas[1:] if tiene_encabezado else filas
+
                 nuevos_s, actualizados_s = 0, 0
                 vig_def = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
-                for idx_r, row_vals in enumerate(filas):
+                for r_num, row_vals in filas_datos:
                     if len(row_vals) < 2:
                         continue
-                    c0 = row_vals[0].strip()
-                    if idx_r == 0 and ('matric' in c0.lower() or c0.lower() in ('id', 'id / matrícula')):
-                        continue
-                    sid = re.sub(r'\s+', '', c0).upper()
-                    snombre = row_vals[1].strip() if len(row_vals) > 1 else ''
-                    scarrera = row_vals[2].strip() if len(row_vals) > 2 else 'UNACAR'
-                    svig = (row_vals[3].strip() if len(row_vals) > 3 else '') or vig_def
-                    sest = (row_vals[4].strip().upper() if len(row_vals) > 4 else '') or 'ACTIVO'
-                    if sest not in ('ACTIVO', 'INACTIVO'):
+                    if tiene_encabezado:
+                        raw_mat = row_vals[col_mat] if col_mat < len(row_vals) else ''
+                        snombre = row_vals[col_nom] if col_nom < len(row_vals) else ''
+                        scarrera = (row_vals[col_car] if (col_car is not None and col_car < len(row_vals)) else '') or 'UNACAR'
+                        raw_est = row_vals[col_est] if (col_est is not None and col_est < len(row_vals)) else ''
+                        raw_vig = row_vals[col_vig] if (col_vig is not None and col_vig < len(row_vals)) else ''
+                    else:
+                        raw_mat = row_vals[0]
+                        snombre = row_vals[1] if len(row_vals) > 1 else ''
+                        scarrera = (row_vals[2] if len(row_vals) > 2 else '') or 'UNACAR'
+                        c3 = row_vals[3] if len(row_vals) > 3 else ''
+                        c4 = row_vals[4] if len(row_vals) > 4 else ''
+                        if c3.upper() in ('ACTIVO', 'INACTIVO'):
+                            raw_est, raw_vig = c3, c4
+                        else:
+                            raw_vig, raw_est = c3, c4
+
+                    sid = re.sub(r'\s+', '', raw_mat).upper()
+                    snombre = snombre.strip()
+                    scarrera = scarrera.strip() or 'UNACAR'
+                    svig = raw_vig.strip() or vig_def
+                    est_up = raw_est.strip().upper()
+                    if any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND')):
+                        sest = 'INACTIVO'
+                    else:
                         sest = 'ACTIVO'
+
                     if not sid or not snombre:
                         continue
-                    ex_s = conn.execute('SELECT id FROM socios WHERE UPPER(id) = ?', (sid,)).fetchone()
+
+                    ex_s = conn.execute('SELECT id, foto FROM socios WHERE UPPER(id) = ?', (sid,)).fetchone()
+                    nueva_foto_excel = None
+                    if r_num in imagenes_por_fila and (not ex_s or not ex_s['foto']):
+                        try:
+                            raw_img = imagenes_por_fila[r_num]
+                            img_ext = '.png' if raw_img[:4] == b'\x89PNG' else ('.webp' if raw_img[:4] == b'RIFF' else '.jpg')
+                            safe_id = secure_filename(sid) or "socio"
+                            fname_img = f"socio_{safe_id}_{int(time.time())}_{secrets.token_hex(2)}{img_ext}"
+                            dst_img = os.path.join(app.config['UPLOAD_FOLDER'], fname_img)
+                            with open(dst_img, 'wb') as f_out:
+                                f_out.write(raw_img)
+                            nueva_foto_excel = fname_img
+                        except Exception:
+                            nueva_foto_excel = None
+
                     if ex_s:
-                        conn.execute(
-                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ? WHERE id = ?',
-                            (snombre, scarrera or 'UNACAR', sest, svig, ex_s['id'])
-                        )
+                        if nueva_foto_excel and not ex_s['foto']:
+                            conn.execute(
+                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ? WHERE id = ?',
+                                (snombre, scarrera, sest, svig, nueva_foto_excel, ex_s['id'])
+                            )
+                        else:
+                            conn.execute(
+                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ? WHERE id = ?',
+                                (snombre, scarrera, sest, svig, ex_s['id'])
+                            )
                         actualizados_s += 1
                     else:
                         conn.execute(
-                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, NULL)',
-                            (sid, snombre, scarrera or 'UNACAR', sest, svig)
+                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, ?)',
+                            (sid, snombre, scarrera, sest, svig, nueva_foto_excel)
                         )
                         nuevos_s += 1
                 conn.commit()
-                _registrar_auditoria("Importar Socios Masivo", f"Importó {nuevos_s} nuevo(s) y {actualizados_s} actualizado(s) desde {secure_filename(archivo.filename)}")
-                flash(f"✓ Importación completada: {nuevos_s} socio(s) nuevo(s) y {actualizados_s} actualizado(s).", "success")
+                origen_lbl = f"{secure_filename(archivo.filename)}" + (f" (hoja '{hoja_usada}')" if hoja_usada else "")
+                _registrar_auditoria("Importar Socios Masivo", f"Importó {nuevos_s} nuevo(s) y {actualizados_s} actualizado(s) desde {origen_lbl}")
+                flash(f"✓ Importación completada desde {origen_lbl}: {nuevos_s} socio(s) nuevo(s) y {actualizados_s} actualizado(s).", "success")
                 return redirect(url_for('admin', tab='tab-socios-lista'))
 
             elif action == 'accion_masiva_socios':
@@ -3493,6 +3590,73 @@ def descargar_plantilla_socios_csv():
     )
 
 
+@app.route('/admin/plantilla-socios-excel')
+@admin_required
+def descargar_plantilla_socios_excel():
+    if not session.get("admin_is_superadmin"):
+        flash("Solo el administrador principal puede descargar la plantilla Excel.", "danger")
+        return redirect(url_for('admin', tab='tab-socios-lista'))
+    vig_ejemplo = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
+    ejemplo = [{
+        "id": "210627",
+        "nombre": "Ana María López Pérez",
+        "carrera": "Ingeniería Petrolera",
+        "estatus": "ACTIVO",
+        "vigencia": vig_ejemplo,
+        "foto": "",
+    }]
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Socios"
+    _llenar_hoja_socios_spe(ws, ejemplo, sin_fotos=True)
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    wb.close()
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="Plantilla_Socios_SPE_UNACAR.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+
+@app.route('/admin/exportar-socios-excel')
+@admin_required
+def exportar_socios_excel():
+    permisos = _obtener_permisos_actuales()
+    if not permisos.get('perm_exportar_excel'):
+        flash("No tienes permiso para descargar el Excel de socios.", "danger")
+        return redirect(url_for('admin', tab='tab-socios-lista'))
+    conn = get_db_connection()
+    try:
+        socios_rows = conn.execute(
+            'SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios ORDER BY id ASC'
+        ).fetchall()
+    finally:
+        conn.close()
+
+    sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Socios"
+    _llenar_hoja_socios_spe(ws, socios_rows, sin_fotos=sin_fotos)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    wb.close()
+
+    _registrar_auditoria("Exportar Socios Excel", f"Descargó Excel de Socios ({len(socios_rows)} registrados)")
+    fecha_descarga = datetime.now().strftime("%Y%m%d_%H%M")
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=f"Socios_SPE_UNACAR_{fecha_descarga}.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+
 @app.route('/api/admin/auto-backups', methods=['GET'])
 def api_admin_auto_backups():
     if not (session.get("admin_logged_in") and session.get("admin_is_superadmin")):
@@ -3622,6 +3786,91 @@ def _sanitizar_celda_excel(valor):
     return texto
 
 
+def _celda_excel_a_texto(valor):
+    """Convierte cualquier celda leída de Excel/CSV (fecha, float entero, texto escapado) en texto limpio."""
+    if valor is None:
+        return ""
+    if isinstance(valor, (datetime, date)):
+        return valor.strftime('%d/%m/%Y')
+    if isinstance(valor, bool):
+        return "ACTIVO" if valor else "INACTIVO"
+    if isinstance(valor, float):
+        return str(int(valor)) if valor.is_integer() else str(valor).strip()
+    if isinstance(valor, int):
+        return str(valor)
+    texto = str(valor).strip()
+    if len(texto) > 1 and texto[0] == "'":
+        texto = texto[1:].strip()
+    return texto
+
+
+def _resolver_facultad_carrera(carrera):
+    info = CATALOGO_CARRERAS.get((carrera or '').strip())
+    if isinstance(info, (tuple, list)) and info:
+        return str(info[0])
+    return str(info) if info else ""
+
+
+def _estilizar_hoja_spe(ws_obj, headers_list, img_cols=None, text_cols=None):
+    """Aplica la estructura visual oficial de SPE UNACAR (encabezado azul marino, filtro, fila fija y anchos limpios)."""
+    img_cols = img_cols or {}
+    text_cols = text_cols or set()
+    header_fill = PatternFill(start_color="003366", end_color="003366", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    ws_obj.row_dimensions[1].height = 28
+    ws_obj.freeze_panes = "A2"
+    last_col = openpyxl.utils.get_column_letter(len(headers_list))
+    ws_obj.auto_filter.ref = f"A1:{last_col}{max(ws_obj.max_row, 1)}"
+    for col_num in range(1, len(headers_list) + 1):
+        cell = ws_obj.cell(row=1, column=col_num)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+    for col in ws_obj.columns:
+        col_letter = openpyxl.utils.get_column_letter(col[0].column)
+        if col_letter in text_cols:
+            for c_cell in col[1:]:
+                c_cell.number_format = '@'
+        if col_letter in img_cols:
+            ws_obj.column_dimensions[col_letter].width = img_cols[col_letter]
+        else:
+            hdr_len = len(str(col[0].value or ''))
+            data_max = max((len(str(cell.value or '')) for cell in col[1:]), default=0)
+            ws_obj.column_dimensions[col_letter].width = min(max(hdr_len + 7, data_max + 4, 14), 50)
+
+
+def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False):
+    """Llena y estiliza una hoja de Socios con el formato oficial SPE UNACAR (compatible 100% con Importar Socios)."""
+    enc_soc = ["Matrícula / ID", "Nombre Completo", "Carrera", "Facultad Asignada", "Estatus", "Vigencia", "Foto"]
+    cell_align = Alignment(vertical="center", wrap_text=True)
+    ws_soc.append(enc_soc)
+    for idx_s, sc in enumerate(socios_rows, start=2):
+        foto_name = (sc["foto"] or "").strip() if ("foto" in sc.keys() if hasattr(sc, "keys") else False) else ""
+        ruta_foto = ""
+        if foto_name:
+            base_f = os.path.basename(foto_name)
+            cand_up = os.path.join(UPLOAD_FOLDER, base_f)
+            cand_st = os.path.join(STATIC_FOTOS_DIR, base_f)
+            ruta_foto = cand_up if os.path.isfile(cand_up) else (cand_st if os.path.isfile(cand_st) else "")
+        img_foto = None if sin_fotos else _preparar_imagen_excel(ruta_foto, max_w=120, max_h=102)
+        texto_foto = "" if img_foto else (foto_name or "Sin foto")
+        ws_soc.append([
+            _sanitizar_celda_excel(str(sc["id"] or "")),
+            _sanitizar_celda_excel(sc["nombre"]),
+            _sanitizar_celda_excel(sc["carrera"]),
+            _sanitizar_celda_excel(_resolver_facultad_carrera(sc["carrera"])),
+            _sanitizar_celda_excel((sc["estatus"] or "ACTIVO").upper()),
+            _sanitizar_celda_excel(str(sc["vigencia"] or "")),
+            _sanitizar_celda_excel(texto_foto),
+        ])
+        for col_i in range(1, len(enc_soc) + 1):
+            ws_soc.cell(row=idx_s, column=col_i).alignment = cell_align
+        if img_foto:
+            ws_soc.add_image(img_foto, f"G{idx_s}")
+            ws_soc.row_dimensions[idx_s].height = 86
+    _estilizar_hoja_spe(ws_soc, enc_soc, img_cols={'G': 22}, text_cols={'A', 'F'})
+
+
 def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
     """Convierte y redimensiona una imagen en JPEG ligero (respetando orientación EXIF) para incrustarla en Excel."""
     if not ruta_archivo or not os.path.isfile(ruta_archivo):
@@ -3662,7 +3911,7 @@ def exportar_excel():
     try:
         solicitudes = conn.execute('SELECT * FROM solicitudes_credencial ORDER BY id ASC').fetchall()
         reimpresiones = conn.execute('SELECT * FROM solicitudes_reimpresion ORDER BY id ASC').fetchall()
-        socios_rows = conn.execute('SELECT id, nombre, carrera, estatus, vigencia FROM socios ORDER BY id ASC').fetchall()
+        socios_rows = conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios ORDER BY id ASC').fetchall()
         locales_rows = conn.execute(
             'SELECT id, nombre, categoria, descuento, telefono, direccion, horarios, rango_precio, fecha_registro FROM locales ORDER BY id ASC'
         ).fetchall()
@@ -3671,32 +3920,7 @@ def exportar_excel():
 
     sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
     wb = openpyxl.Workbook()
-    header_fill = PatternFill(start_color="003366", end_color="003366", fill_type="solid")
-    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
     cell_align = Alignment(vertical="center", wrap_text=True)
-
-    def _estilizar_hoja(ws_obj, headers_list, img_cols=None, text_cols=None):
-        img_cols = img_cols or {}
-        text_cols = text_cols or set()
-        ws_obj.row_dimensions[1].height = 26
-        ws_obj.freeze_panes = "A2"
-        last_col = openpyxl.utils.get_column_letter(len(headers_list))
-        ws_obj.auto_filter.ref = f"A1:{last_col}{max(ws_obj.max_row, 1)}"
-        for col_num in range(1, len(headers_list) + 1):
-            cell = ws_obj.cell(row=1, column=col_num)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = Alignment(horizontal="center", vertical="center")
-        for col in ws_obj.columns:
-            col_letter = openpyxl.utils.get_column_letter(col[0].column)
-            if col_letter in text_cols:
-                for c_cell in col[1:]:
-                    c_cell.number_format = '@'
-            if col_letter in img_cols:
-                ws_obj.column_dimensions[col_letter].width = img_cols[col_letter]
-            else:
-                max_len = max(len(str(cell.value or '')) for cell in col)
-                ws_obj.column_dimensions[col_letter].width = min(max(max_len + 4, 12), 48)
 
     # Hoja 1: Solicitudes de Credencial
     ws = wb.active
@@ -3750,7 +3974,7 @@ def exportar_excel():
             ws.add_image(img_cred, f"K{row_idx}")
         if img_foto or img_cred:
             ws.row_dimensions[row_idx].height = 90
-    _estilizar_hoja(ws, encabezados, img_cols={'J': 22, 'K': 25}, text_cols={'D', 'F'})
+    _estilizar_hoja_spe(ws, encabezados, img_cols={'J': 22, 'K': 25}, text_cols={'D', 'F'})
 
     # Hoja 2: Solicitudes de Reimpresión ($70 MXN)
     ws_reimp = wb.create_sheet(title="Reimpresiones")
@@ -3778,23 +4002,11 @@ def exportar_excel():
         if img_fn:
             ws_reimp.add_image(img_fn, f"I{r_idx}")
             ws_reimp.row_dimensions[r_idx].height = 90
-    _estilizar_hoja(ws_reimp, enc_reimp, img_cols={'I': 22}, text_cols={'C', 'E'})
+    _estilizar_hoja_spe(ws_reimp, enc_reimp, img_cols={'I': 22}, text_cols={'C', 'E'})
 
-    # Hoja 3: Padrón de Socios Registrados
+    # Hoja 3: Padrón de Socios Registrados (misma estructura oficial que Descargar Socios .xlsx)
     ws_soc = wb.create_sheet(title="Socios")
-    enc_soc = ["Matrícula / ID", "Nombre Completo", "Carrera", "Estatus", "Vigencia"]
-    ws_soc.append(enc_soc)
-    for idx_s, sc in enumerate(socios_rows, start=2):
-        ws_soc.append([
-            _sanitizar_celda_excel(str(sc["id"] or "")),
-            _sanitizar_celda_excel(sc["nombre"]),
-            _sanitizar_celda_excel(sc["carrera"]),
-            _sanitizar_celda_excel(sc["estatus"]),
-            _sanitizar_celda_excel(sc["vigencia"]),
-        ])
-        for col_i in range(1, len(enc_soc) + 1):
-            ws_soc.cell(row=idx_s, column=col_i).alignment = cell_align
-    _estilizar_hoja(ws_soc, enc_soc, text_cols={'A'})
+    _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=sin_fotos)
 
     # Hoja 4: Comercios Afiliados
     ws_com = wb.create_sheet(title="Comercios")
@@ -3814,7 +4026,7 @@ def exportar_excel():
         ])
         for col_i in range(1, len(enc_com) + 1):
             ws_com.cell(row=idx_c, column=col_i).alignment = cell_align
-    _estilizar_hoja(ws_com, enc_com, text_cols={'E'})
+    _estilizar_hoja_spe(ws_com, enc_com, text_cols={'E'})
 
     output = BytesIO()
     wb.save(output)
