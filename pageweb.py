@@ -1,3 +1,4 @@
+import calendar
 import hmac
 import os
 import random
@@ -732,9 +733,14 @@ def init_db():
                 carrera TEXT,
                 estatus TEXT,
                 vigencia TEXT,
-                foto TEXT
+                foto TEXT,
+                updated_at TEXT DEFAULT ''
             )
         ''')
+        try:
+            cursor.execute("ALTER TABLE socios ADD COLUMN updated_at TEXT DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
         
         # 2. Tabla de Solicitudes de Credencial Web
         cursor.execute('''
@@ -1880,17 +1886,166 @@ def api_membresia_estatus():
         'mensaje': 'No encontramos ninguna solicitud ni membresía registrada con esa matrícula. Puedes solicitarla ahora mismo.'
     })
 
+_MESES_VIGENCIA_MAP = {
+    'ene': 1, 'enero': 1, 'jan': 1, 'january': 1,
+    'feb': 2, 'febrero': 2, 'february': 2,
+    'mar': 3, 'marzo': 3, 'march': 3,
+    'abr': 4, 'abril': 4, 'apr': 4, 'april': 4,
+    'may': 5, 'mayo': 5,
+    'jun': 6, 'junio': 6, 'june': 6,
+    'jul': 7, 'julio': 7, 'july': 7,
+    'ago': 8, 'agosto': 8, 'aug': 8, 'august': 8,
+    'sep': 9, 'sept': 9, 'septiembre': 9, 'september': 9,
+    'oct': 10, 'octubre': 10, 'october': 10,
+    'nov': 11, 'noviembre': 11, 'november': 11,
+    'dic': 12, 'diciembre': 12, 'dec': 12, 'december': 12,
+}
+
+
+def _parsear_fecha_vigencia(texto):
+    """Convierte vigencias (DD/MM/YYYY, YYYY-MM-DD, DD-MM-YY, DIC 2026, 12/2026, 2026) a datetime.date o None."""
+    if not texto:
+        return None
+    s = re.sub(r'\s+', ' ', str(texto).strip())
+    if not s:
+        return None
+    # 1. ISO YYYY-MM-DD o YYYY/MM/DD
+    m = re.match(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$', s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        try:
+            return date(y, mo, d)
+        except ValueError:
+            return None
+    # 2. DD/MM/YYYY, DD-MM-YYYY, DD/MM/YY
+    m = re.match(r'^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})$', s)
+    if m:
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 100:
+            y += 2000
+        try:
+            return date(y, mo, d)
+        except ValueError:
+            return None
+    # 3. MM/YYYY o MM-YYYY
+    m = re.match(r'^(\d{1,2})\s*[-/.]\s*(\d{4})$', s)
+    if m:
+        mo, y = int(m.group(1)), int(m.group(2))
+        if 1 <= mo <= 12:
+            return date(y, mo, calendar.monthrange(y, mo)[1])
+    # 4. MES YYYY (ej. DIC 2026, Diciembre 2026, JUN/2027)
+    s_norm = _normalizar_busqueda(s)
+    m = re.match(r'^([a-z]+)\s*[-/. ]+\s*(\d{2,4})$', s_norm)
+    if m and m.group(1) in _MESES_VIGENCIA_MAP:
+        mo = _MESES_VIGENCIA_MAP[m.group(1)]
+        y = int(m.group(2))
+        if y < 100:
+            y += 2000
+        return date(y, mo, calendar.monthrange(y, mo)[1])
+    # 5. Año solo YYYY
+    m = re.match(r'^(\d{4})$', s)
+    if m:
+        return date(int(m.group(1)), 12, 31)
+    return None
+
+
+def _normalizar_vigencia_input(texto):
+    """Normaliza una fecha ingresada (ej. YYYY-MM-DD o 5-6-2027) a DD/MM/YYYY manteniendo textos válidos."""
+    s = re.sub(r'\s+', ' ', (texto or '').strip())
+    if not s:
+        return ''
+    m_iso = re.match(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$', s)
+    if m_iso:
+        try:
+            dt = date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+            return dt.strftime('%d/%m/%Y')
+        except ValueError:
+            return s
+    m_dmy = re.match(r'^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})$', s)
+    if m_dmy:
+        d, mo, y = int(m_dmy.group(1)), int(m_dmy.group(2)), int(m_dmy.group(3))
+        if y < 100:
+            y += 2000
+        try:
+            return date(y, mo, d).strftime('%d/%m/%Y')
+        except ValueError:
+            return s
+    return s
+
+
+def _socio_esta_vencido(vigencia_str, hoy=None):
+    """Devuelve True si la vigencia del socio es una fecha válida estrictamente anterior a hoy."""
+    dt = _parsear_fecha_vigencia(vigencia_str)
+    if not dt:
+        return False
+    ref = hoy or date.today()
+    return dt < ref
+
+
+def _coincide_filtro_socio_masivo(socio_row, filtro_tipo, valor_filtro, hoy=None):
+    """Evalúa si un socio cumple con el filtro masivo seleccionado (exacta, fecha límite, vencidos, texto/mes/año o estatus)."""
+    ref_hoy = hoy or date.today()
+    vig_raw = (socio_row['vigencia'] or '').strip()
+    vig_dt = _parsear_fecha_vigencia(vig_raw)
+    est_up = (socio_row['estatus'] or '').strip().upper()
+    val = (valor_filtro or '').strip()
+
+    if filtro_tipo == 'todos':
+        return True
+    if filtro_tipo == 'activos':
+        return est_up == 'ACTIVO'
+    if filtro_tipo == 'inactivos':
+        return est_up != 'ACTIVO'
+    if filtro_tipo == 'vencidos':
+        return bool(vig_dt and vig_dt < ref_hoy)
+    if filtro_tipo == 'hasta_fecha':
+        lim_dt = _parsear_fecha_vigencia(val)
+        return bool(vig_dt and lim_dt and vig_dt <= lim_dt)
+    if filtro_tipo == 'exacta':
+        if not val:
+            return False
+        if _normalizar_busqueda(vig_raw) == _normalizar_busqueda(val):
+            return True
+        val_dt = _parsear_fecha_vigencia(val)
+        return bool(vig_dt and val_dt and vig_dt == val_dt)
+
+    # Modo 'texto' (compatible con año, mes+año como 'DIC 2026', fecha en cualquier formato o subcadena)
+    if not val:
+        return False
+    v_norm = _normalizar_busqueda(val)
+    s_norm = _normalizar_busqueda(vig_raw)
+    if v_norm in s_norm:
+        return True
+    # Verificar si el filtro es Mes + Año (ej. DIC 2026 o 12/2026) -> coincide con cualquier día de ese mes/año
+    m_my = re.match(r'^([a-z]+)\s*[-/. ]+\s*(\d{2,4})$', v_norm)
+    if m_my and m_my.group(1) in _MESES_VIGENCIA_MAP and vig_dt:
+        mo_f = _MESES_VIGENCIA_MAP[m_my.group(1)]
+        y_f = int(m_my.group(2)) + (2000 if int(m_my.group(2)) < 100 else 0)
+        return vig_dt.year == y_f and vig_dt.month == mo_f
+    m_num_my = re.match(r'^(\d{1,2})\s*[-/.]\s*(\d{4})$', val)
+    if m_num_my and vig_dt:
+        return vig_dt.year == int(m_num_my.group(2)) and vig_dt.month == int(m_num_my.group(1))
+    # Comparación por fecha exacta parseada (ej. 2026-12-31 == 31/12/2026 == 31-12-26)
+    val_dt = _parsear_fecha_vigencia(val)
+    if vig_dt and val_dt and vig_dt == val_dt:
+        return True
+    return False
+
+
 @app.route('/validar')
 def validar_socio():
     socio_id = re.sub(r'\s+', '', request.args.get('id', '').strip()).upper()
     socio = None
+    vigencia_vencida = False
     if socio_id:
         conn = get_db_connection()
         try:
             socio = conn.execute("SELECT * FROM socios WHERE UPPER(REPLACE(id, ' ', '')) = ?", (socio_id,)).fetchone()
         finally:
             conn.close()
-    return render_template('validar.html', socio=socio)
+        if socio:
+            vigencia_vencida = _socio_esta_vencido(socio['vigencia'])
+    return render_template('validar.html', socio=socio, vigencia_vencida=vigencia_vencida)
 
 @app.route('/login', methods=['GET', 'POST'])
 @app.route('/admin/login', methods=['GET', 'POST'])
@@ -2147,7 +2302,7 @@ def admin():
                 nombre = request.form.get('nombre', '').strip()
                 carrera = request.form.get('carrera', '').strip()
                 estatus = request.form.get('estatus', '').strip() or 'ACTIVO'
-                vigencia = request.form.get('vigencia', '').strip()
+                vigencia = _normalizar_vigencia_input(request.form.get('vigencia', '').strip())
                 modo_edicion = request.form.get('modo_edicion', '0').strip()
                 if not socio_id or not nombre or not carrera:
                     flash("Matrícula, Nombre completo y Carrera son obligatorios.", "warning")
@@ -2183,14 +2338,16 @@ def admin():
                         if os.path.exists(old_path):
                             os.remove(old_path)
 
+                ahora_socio = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 conn.execute('''
-                    INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                         nombre=excluded.nombre, carrera=excluded.carrera,
                         estatus=excluded.estatus, vigencia=excluded.vigencia,
-                        foto=COALESCE(excluded.foto, socios.foto)
-                ''', (socio_id, nombre, carrera, estatus, vigencia, filename))
+                        foto=COALESCE(excluded.foto, socios.foto),
+                        updated_at=excluded.updated_at
+                ''', (socio_id, nombre, carrera, estatus, vigencia, filename, ahora_socio))
                 conn.commit()
                 _registrar_auditoria("Editar socio" if existente else "Registrar socio", f"{nombre} ({socio_id}) · {estatus}")
                 flash(f"Socio {nombre} ({socio_id}) guardado correctamente.", "success")
@@ -2340,22 +2497,24 @@ def admin():
                         except Exception:
                             nueva_foto_excel = None
 
+                    ahora_imp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                    svig = _normalizar_vigencia_input(svig)
                     if ex_s:
                         if nueva_foto_excel and not ex_s['foto']:
                             conn.execute(
-                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ? WHERE id = ?',
-                                (snombre, scarrera, sest, svig, nueva_foto_excel, ex_s['id'])
+                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ?, updated_at = ? WHERE id = ?',
+                                (snombre, scarrera, sest, svig, nueva_foto_excel, ahora_imp, ex_s['id'])
                             )
                         else:
                             conn.execute(
-                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ? WHERE id = ?',
-                                (snombre, scarrera, sest, svig, ex_s['id'])
+                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, updated_at = ? WHERE id = ?',
+                                (snombre, scarrera, sest, svig, ahora_imp, ex_s['id'])
                             )
                         actualizados_s += 1
                     else:
                         conn.execute(
-                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, ?)',
-                            (sid, snombre, scarrera, sest, svig, nueva_foto_excel)
+                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                            (sid, snombre, scarrera, sest, svig, nueva_foto_excel, ahora_imp)
                         )
                         nuevos_s += 1
                 conn.commit()
@@ -2368,31 +2527,93 @@ def admin():
                 if not session.get("admin_is_superadmin"):
                     flash("Solo el administrador principal puede ejecutar renovaciones o cierres masivos.", "danger")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
+                filtro_tipo = request.form.get('filtro_tipo', '').strip().lower() or 'texto'
+                if filtro_tipo not in ('exacta', 'hasta_fecha', 'vencidos', 'texto', 'todos', 'activos', 'inactivos'):
+                    filtro_tipo = 'texto'
                 vig_origen = request.form.get('vigencia_origen', '').strip()
-                modo = request.form.get('modo_masivo', '').strip()
-                nueva_vig = request.form.get('nueva_vigencia', '').strip()
-                if not vig_origen:
-                    flash("Indica la vigencia actual que deseas filtrar (ej. DIC 2026).", "warning")
+                fecha_limite = request.form.get('fecha_limite', '').strip()
+                texto_filtro = request.form.get('texto_filtro', '').strip()
+                if filtro_tipo == 'hasta_fecha':
+                    valor_filtro = fecha_limite or vig_origen
+                elif filtro_tipo == 'texto':
+                    valor_filtro = texto_filtro or vig_origen
+                else:
+                    valor_filtro = vig_origen
+
+                modo = request.form.get('modo_masivo', '').strip().lower()
+                nueva_vig = _normalizar_vigencia_input(request.form.get('nueva_vigencia', '').strip())
+
+                if filtro_tipo in ('exacta', 'hasta_fecha', 'texto') and not valor_filtro:
+                    flash("Selecciona o escribe un valor de vigencia/fecha para aplicar la acción masiva.", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
+                if filtro_tipo == 'hasta_fecha' and not _parsear_fecha_vigencia(valor_filtro):
+                    flash(f"La fecha límite '{valor_filtro}' no tiene un formato válido (usa DD/MM/AAAA o el selector de fecha).", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                if modo not in ('desactivar', 'activar', 'renovar', 'solo_vigencia'):
+                    flash("Selecciona una acción masiva válida.", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+                if modo in ('renovar', 'solo_vigencia') and not nueva_vig:
+                    flash("Escribe o selecciona la nueva vigencia para actualizar a los socios.", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+
+                todos_socios = conn.execute('SELECT id, nombre, estatus, vigencia FROM socios').fetchall()
+                hoy_ref = date.today()
+                coinciden = [s for s in todos_socios if _coincide_filtro_socio_masivo(s, filtro_tipo, valor_filtro, hoy=hoy_ref)]
+
+                etiquetas_filtro = {
+                    'exacta': f"vigencia '{valor_filtro}'",
+                    'hasta_fecha': f"vigencia ≤ '{_normalizar_vigencia_input(valor_filtro)}'",
+                    'vencidos': f"vencidos antes de {hoy_ref.strftime('%d/%m/%Y')}",
+                    'texto': f"filtro '{valor_filtro}'",
+                    'todos': "todos los socios",
+                    'activos': "todos los socios ACTIVOS",
+                    'inactivos': "todos los socios INACTIVOS",
+                }
+                desc_filtro = etiquetas_filtro.get(filtro_tipo, valor_filtro)
+
+                if not coinciden:
+                    vigs_disp = sorted({(s['vigencia'] or '').strip() for s in todos_socios if (s['vigencia'] or '').strip()})
+                    sug = f" Vigencias registradas: {', '.join(vigs_disp[:6])}." if vigs_disp else ""
+                    flash(f"Ningún socio coincidió con {desc_filtro}.{sug}", "warning")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
+
+                ahora_masivo = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                modificados = 0
+                for sc in coinciden:
+                    est_cur = (sc['estatus'] or '').strip().upper()
+                    vig_cur = (sc['vigencia'] or '').strip()
+                    if modo == 'desactivar':
+                        if est_cur != 'INACTIVO':
+                            conn.execute("UPDATE socios SET estatus = 'INACTIVO', updated_at = ? WHERE id = ?", (ahora_masivo, sc['id']))
+                            modificados += 1
+                    elif modo == 'activar':
+                        if est_cur != 'ACTIVO':
+                            conn.execute("UPDATE socios SET estatus = 'ACTIVO', updated_at = ? WHERE id = ?", (ahora_masivo, sc['id']))
+                            modificados += 1
+                    elif modo == 'renovar':
+                        if est_cur != 'ACTIVO' or vig_cur != nueva_vig:
+                            conn.execute("UPDATE socios SET vigencia = ?, estatus = 'ACTIVO', updated_at = ? WHERE id = ?", (nueva_vig, ahora_masivo, sc['id']))
+                            modificados += 1
+                    elif modo == 'solo_vigencia':
+                        if vig_cur != nueva_vig:
+                            conn.execute("UPDATE socios SET vigencia = ?, updated_at = ? WHERE id = ?", (nueva_vig, ahora_masivo, sc['id']))
+                            modificados += 1
+                conn.commit()
+
+                sin_cambio = len(coinciden) - modificados
+                extra_sc = f" ({sin_cambio} ya estaban en ese estado)" if sin_cambio > 0 else ""
                 if modo == 'desactivar':
-                    cur_m = conn.execute(
-                        "UPDATE socios SET estatus = 'INACTIVO' WHERE LOWER(TRIM(COALESCE(vigencia, ''))) = LOWER(?)",
-                        (vig_origen,)
-                    )
-                    conn.commit()
-                    _registrar_auditoria("Baja Masiva Socios", f"Desactivó {cur_m.rowcount} socio(s) con vigencia '{vig_origen}'")
-                    flash(f"✓ Se pasaron a INACTIVO {cur_m.rowcount} socio(s) con vigencia '{vig_origen}'.", "success")
+                    _registrar_auditoria("Baja Masiva Socios", f"Desactivó {modificados}/{len(coinciden)} socio(s) con {desc_filtro}")
+                    flash(f"✓ Se pasaron a INACTIVO {modificados} socio(s) con {desc_filtro}{extra_sc}.", "success" if modificados else "warning")
+                elif modo == 'activar':
+                    _registrar_auditoria("Activación Masiva Socios", f"Activó {modificados}/{len(coinciden)} socio(s) con {desc_filtro}")
+                    flash(f"✓ Se pasaron a ACTIVO {modificados} socio(s) con {desc_filtro}{extra_sc}.", "success" if modificados else "warning")
                 elif modo == 'renovar':
-                    if not nueva_vig:
-                        flash("Escribe la nueva vigencia para renovar los socios.", "warning")
-                        return redirect(url_for('admin', tab='tab-socios-lista'))
-                    cur_m = conn.execute(
-                        "UPDATE socios SET vigencia = ?, estatus = 'ACTIVO' WHERE LOWER(TRIM(COALESCE(vigencia, ''))) = LOWER(?)",
-                        (nueva_vig, vig_origen)
-                    )
-                    conn.commit()
-                    _registrar_auditoria("Renovación Masiva Socios", f"Renovó {cur_m.rowcount} socio(s) de '{vig_origen}' a '{nueva_vig}'")
-                    flash(f"✓ Se renovaron {cur_m.rowcount} socio(s) de '{vig_origen}' → '{nueva_vig}' (ACTIVO).", "success")
+                    _registrar_auditoria("Renovación Masiva Socios", f"Renovó {modificados}/{len(coinciden)} socio(s) ({desc_filtro}) → '{nueva_vig}' (ACTIVO)")
+                    flash(f"✓ Se renovaron {modificados} socio(s) ({desc_filtro}) → '{nueva_vig}' (ACTIVO){extra_sc}.", "success" if modificados else "warning")
+                elif modo == 'solo_vigencia':
+                    _registrar_auditoria("Cambio Masivo Vigencia", f"Actualizó vigencia de {modificados}/{len(coinciden)} socio(s) ({desc_filtro}) → '{nueva_vig}'")
+                    flash(f"✓ Se actualizó la vigencia de {modificados} socio(s) ({desc_filtro}) → '{nueva_vig}' conservando su estatus{extra_sc}.", "success" if modificados else "warning")
                 return redirect(url_for('admin', tab='tab-socios-lista'))
 
             elif action == 'toggle_estatus_socio':
@@ -2404,7 +2625,10 @@ def admin():
                     row = conn.execute('SELECT nombre, estatus FROM socios WHERE id = ?', (socio_id,)).fetchone()
                     if row:
                         nuevo_estatus = 'INACTIVO' if (row['estatus'] or '').upper() == 'ACTIVO' else 'ACTIVO'
-                        conn.execute('UPDATE socios SET estatus = ? WHERE id = ?', (nuevo_estatus, socio_id))
+                        conn.execute(
+                            'UPDATE socios SET estatus = ?, updated_at = ? WHERE id = ?',
+                            (nuevo_estatus, datetime.now().strftime('%Y-%m-%d %H:%M:%S'), socio_id)
+                        )
                         conn.commit()
                         _registrar_auditoria("Cambiar estatus socio", f"{row['nombre']} ({socio_id}) → {nuevo_estatus}")
                         flash(f"Socio {row['nombre']} ({socio_id}) ahora está {nuevo_estatus}.", "success")
@@ -2460,16 +2684,19 @@ def admin():
                                 if os.path.exists(old_path):
                                     os.remove(old_path)
 
+                        ahora_ap = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                        vigencia_in = _normalizar_vigencia_input(vigencia_in)
                         conn.execute('''
-                            INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto)
-                            VALUES (?, ?, ?, 'ACTIVO', ?, ?)
+                            INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
+                            VALUES (?, ?, ?, 'ACTIVO', ?, ?, ?)
                             ON CONFLICT(id) DO UPDATE SET
                                 nombre=excluded.nombre,
                                 carrera=excluded.carrera,
                                 estatus='ACTIVO',
                                 vigencia=excluded.vigencia,
-                                foto=COALESCE(excluded.foto, socios.foto)
-                        ''', (mat_norm, sol['nombre'], sol['carrera'], vigencia_in, foto_socio))
+                                foto=COALESCE(excluded.foto, socios.foto),
+                                updated_at=excluded.updated_at
+                        ''', (mat_norm, sol['nombre'], sol['carrera'], vigencia_in, foto_socio, ahora_ap))
 
                         conn.execute(
                             'UPDATE solicitudes_credencial SET estatus = ?, notas = ? WHERE id = ?',
@@ -2907,7 +3134,25 @@ def admin():
     }
 
     patriarca_user, _, _, usando_clave_default = _obtener_config_admin()
+    hoy_ref = date.today()
     vigencia_default = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
+    vigencias_conteo = {}
+    socios_vencidos_ids = set()
+    socios_vigencia_iso = {}
+    for s in socios:
+        v_str = (s['vigencia'] or '').strip()
+        v_dt = _parsear_fecha_vigencia(v_str)
+        socios_vigencia_iso[s['id']] = v_dt.strftime('%Y-%m-%d') if v_dt else ''
+        if v_dt and v_dt < hoy_ref:
+            socios_vencidos_ids.add(s['id'])
+        if v_str:
+            bucket = vigencias_conteo.setdefault(v_str, {'vigencia': v_str, 'total': 0, 'activos': 0, 'inactivos': 0, 'vencida': bool(v_dt and v_dt < hoy_ref)})
+            bucket['total'] += 1
+            if (s['estatus'] or '').upper() == 'ACTIVO':
+                bucket['activos'] += 1
+            else:
+                bucket['inactivos'] += 1
+    vigencias_resumen = sorted(vigencias_conteo.values(), key=lambda x: (_parsear_fecha_vigencia(x['vigencia']) or date(9999, 12, 31), x['vigencia']))
     tabs_validas = {'tab-socios-lista', 'tab-locales-lista'}
     if permisos['perm_solicitudes']:
         tabs_validas.add('tab-solicitudes')
@@ -2937,6 +3182,10 @@ def admin():
         csrf_token=_get_csrf_token(),
         usando_clave_default=usando_clave_default,
         vigencia_default=vigencia_default,
+        vigencias_resumen=vigencias_resumen,
+        socios_vencidos_ids=socios_vencidos_ids,
+        socios_vigencia_iso=socios_vigencia_iso,
+        hoy_iso=hoy_ref.strftime('%Y-%m-%d'),
         active_tab=active_tab,
         admin_user=session.get('admin_user', 'admin'),
         is_superadmin=is_superadmin,
@@ -3475,32 +3724,37 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                     except sqlite3.OperationalError:
                         pass
 
-                    # 5. Socios (sin borrar los existentes)
+                    # 5. Socios (sin borrar los existentes y respetando updated_at más reciente)
                     try:
-                        src_socios = src_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios').fetchall()
+                        src_cols_s = {r[1] for r in src_conn.execute('PRAGMA table_info(socios)').fetchall()}
+                        sel_upd_src = 'updated_at' if 'updated_at' in src_cols_s else "'' AS updated_at"
+                        src_socios = src_conn.execute(f'SELECT id, nombre, carrera, estatus, vigencia, foto, {sel_upd_src} FROM socios').fetchall()
                         ex_socios = {
                             re.sub(r'\s+', '', (r['id'] or '')).upper(): dict(r)
-                            for r in dst_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios').fetchall()
+                            for r in dst_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto, COALESCE(updated_at, "") AS updated_at FROM socios').fetchall()
                         }
                         for ss in src_socios:
                             sid = re.sub(r'\s+', '', (ss['id'] or '')).upper()
                             if not sid:
                                 continue
+                            src_s_upd = (ss['updated_at'] or '').strip()
                             if sid not in ex_socios:
                                 resumen["socios_nuevos"] += 1
                                 if aplicar:
                                     dst_conn.execute(
-                                        'INSERT OR IGNORE INTO socios (id, nombre, carrera, estatus, vigencia, foto) VALUES (?, ?, ?, ?, ?, ?)',
-                                        (sid, ss['nombre'], ss['carrera'], ss['estatus'], ss['vigencia'], ss['foto'])
+                                        'INSERT OR IGNORE INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                                        (sid, ss['nombre'], ss['carrera'], ss['estatus'], ss['vigencia'], ss['foto'], src_s_upd)
                                     )
                             else:
                                 cur_s = ex_socios[sid]
-                                if any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in ('nombre', 'carrera', 'estatus', 'vigencia', 'foto')):
+                                ex_s_upd = (cur_s.get('updated_at') or '').strip()
+                                socio_zip_viejo = bool(ex_s_upd and (not src_s_upd or src_s_upd < ex_s_upd))
+                                if not socio_zip_viejo and any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in ('nombre', 'carrera', 'estatus', 'vigencia', 'foto')):
                                     resumen["socios_actualizados"] += 1
                                     if aplicar:
                                         dst_conn.execute(
-                                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = COALESCE(NULLIF(?, ""), foto) WHERE id = ?',
-                                            (ss['nombre'] or cur_s['nombre'], ss['carrera'] or cur_s['carrera'], ss['estatus'] or cur_s['estatus'], ss['vigencia'] or cur_s['vigencia'], ss['foto'] or '', cur_s['id'])
+                                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = COALESCE(NULLIF(?, ""), foto), updated_at = COALESCE(NULLIF(?, ""), updated_at) WHERE id = ?',
+                                            (ss['nombre'] or cur_s['nombre'], ss['carrera'] or cur_s['carrera'], ss['estatus'] or cur_s['estatus'], ss['vigencia'] or cur_s['vigencia'], ss['foto'] or '', src_s_upd, cur_s['id'])
                                         )
                     except sqlite3.OperationalError:
                         pass

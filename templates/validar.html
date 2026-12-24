@@ -36,8 +36,11 @@
                 <div class="socio-foto-placeholder">Sin fotografía</div>
             {% endif %}
 
-            {% if socio.estatus == 'ACTIVO' %}
+            {% if socio.estatus == 'ACTIVO' and not vigencia_vencida %}
                 <div class="badge activo">SOCIO ACTIVO</div>
+            {% elif socio.estatus == 'ACTIVO' and vigencia_vencida %}
+                <div class="badge inactivo">MEMBRESÍA VENCIDA</div>
+                <p style="color:#991b1b; font-size:0.85em; margin:-6px 0 12px 0;">Esta membresía expiró el <strong>{{ socio.vigencia }}</strong>.</p>
             {% else %}
                 <div class="badge inactivo">SOCIO INACTIVO</div>
             {% endif %}

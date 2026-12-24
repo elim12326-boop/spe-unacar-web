@@ -2109,25 +2109,65 @@
                 <summary style="cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; color:#003366; text-transform:uppercase;">
                     ⚙️ Renovación o cierre masivo por semestre (Solo Patriarca)
                 </summary>
-                <form action="/admin" method="POST" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px;" onsubmit="return confirm('¿Aplicar esta acción masiva a todos los socios con esa vigencia?');">
+                <form id="form-masivo-socios" action="/admin" method="POST" style="margin-top:12px;" onsubmit="return confirmarAccionMasivaSocios();">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="action" value="accion_masiva_socios">
-                    <div style="flex:1; min-width:170px;">
-                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Vigencia actual a filtrar *</label>
-                        <input type="text" name="vigencia_origen" placeholder="Ej. DIC 2026" required style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;">
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+                        <div style="flex:1.1; min-width:210px;">
+                            <label for="masivo-filtro-tipo" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Filtrar socios por *</label>
+                            <select name="filtro_tipo" id="masivo-filtro-tipo" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" onchange="actualizarUiMasivoSocios()">
+                                <option value="exacta">Vigencia existente (lista exacta)</option>
+                                <option value="hasta_fecha">Vigencia hasta fecha límite (≤ fecha)</option>
+                                <option value="vencidos">Solo socios ya vencidos (antes de hoy)</option>
+                                <option value="texto">Texto, mes o año (ej. 2026, DIC 2026)</option>
+                                <option value="activos">Todos los socios ACTIVOS</option>
+                                <option value="inactivos">Todos los socios INACTIVOS</option>
+                                <option value="todos">Todos los socios registrados</option>
+                            </select>
+                        </div>
+
+                        <div id="box-masivo-exacta" style="flex:1.1; min-width:200px;">
+                            <label for="masivo-vig-select" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Vigencia registrada *</label>
+                            <select name="vigencia_origen" id="masivo-vig-select" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" onchange="calcularPreviewMasivoSocios()">
+                                {% for vr in vigencias_resumen %}
+                                <option value="{{ vr.vigencia }}">{{ vr.vigencia }} ({{ vr.total }} {{ 'socio' if vr.total == 1 else 'socios' }}{% if vr.vencida %} · VENCIDA{% endif %})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div id="box-masivo-fecha" style="flex:1; min-width:185px; display:none;">
+                            <label for="masivo-fecha-limite" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Fecha límite (incluye esa fecha) *</label>
+                            <input type="date" name="fecha_limite" id="masivo-fecha-limite" value="{{ hoy_iso }}" style="width:100%; padding:7px 8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" onchange="calcularPreviewMasivoSocios()">
+                        </div>
+
+                        <div id="box-masivo-texto" style="flex:1; min-width:190px; display:none;">
+                            <label for="masivo-texto-filtro" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Buscar vigencia (año, mes o fecha) *</label>
+                            <input type="text" name="texto_filtro" id="masivo-texto-filtro" placeholder="Ej. 2026, DIC 2026 o 31/12/2026" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" oninput="calcularPreviewMasivoSocios()">
+                        </div>
+
+                        <div style="flex:1.1; min-width:205px;">
+                            <label for="masivo-modo" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Acción *</label>
+                            <select name="modo_masivo" id="masivo-modo" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" onchange="actualizarUiMasivoSocios()">
+                                <option value="desactivar">Pasar a INACTIVO</option>
+                                <option value="activar">Pasar a ACTIVO (conservar vigencia)</option>
+                                <option value="renovar">Renovar vigencia y activar</option>
+                                <option value="solo_vigencia">Solo cambiar vigencia (respetar estatus)</option>
+                            </select>
+                        </div>
+
+                        <div id="box-nueva-vig-masiva" style="flex:1.1; min-width:205px; display:none;">
+                            <label for="masivo-nueva-vigencia" style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Nueva vigencia (DD/MM/AAAA) *</label>
+                            <input type="text" name="nueva_vigencia" id="masivo-nueva-vigencia" placeholder="Ej. {{ vigencia_default }}" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem; background:#fff;" oninput="calcularPreviewMasivoSocios()">
+                            <div class="quick-chips" style="margin-top:4px;">
+                                <button type="button" class="quick-chip" onclick="aplicarVigenciaRapida(6, 'masivo-nueva-vigencia'); calcularPreviewMasivoSocios();">+6 meses</button>
+                                <button type="button" class="quick-chip" onclick="aplicarVigenciaRapida(12, 'masivo-nueva-vigencia'); calcularPreviewMasivoSocios();">+1 año</button>
+                                <button type="button" class="quick-chip" onclick="aplicarVigenciaRapida('fin', 'masivo-nueva-vigencia'); calcularPreviewMasivoSocios();">Fin de año</button>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-aplicar-masivo" class="btn-edit" style="padding:9px 14px; white-space:nowrap;">Aplicar en lote</button>
                     </div>
-                    <div style="flex:1; min-width:170px;">
-                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Acción *</label>
-                        <select name="modo_masivo" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;" onchange="document.getElementById('box-nueva-vig-masiva').style.display = this.value === 'renovar' ? 'block' : 'none';">
-                            <option value="desactivar">Pasar todos a INACTIVO</option>
-                            <option value="renovar">Renovar vigencia y activar</option>
-                        </select>
-                    </div>
-                    <div id="box-nueva-vig-masiva" style="flex:1; min-width:170px; display:none;">
-                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Nueva vigencia</label>
-                        <input type="text" name="nueva_vigencia" placeholder="Ej. JUN 2027" style="width:100%; padding:8px; border:1px solid #94a3b8; font-size:0.84rem;">
-                    </div>
-                    <button type="submit" class="btn-edit" style="padding:9px 14px; white-space:nowrap;">Aplicar en lote</button>
+                    <div id="masivo-preview-box" style="margin-top:10px; padding:8px 12px; border-radius:6px; font-family:'Space Mono',monospace; font-size:11px; background:#eff6ff; border:1px solid #bfdbfe; color:#003366;"></div>
                 </form>
             </details>
             {% endif %}
@@ -2147,7 +2187,12 @@
                     </thead>
                     <tbody>
                         {% for s in socios %}
-                        <tr data-socio-estatus="{{ (s.estatus or '') | upper }}">
+                        <tr data-socio-estatus="{{ (s.estatus or '') | upper }}"
+                            data-socio-id="{{ s.id }}"
+                            data-socio-nombre="{{ s.nombre or '' }}"
+                            data-socio-vigencia="{{ (s.vigencia or '') | trim }}"
+                            data-socio-vigencia-iso="{{ socios_vigencia_iso.get(s.id, '') }}"
+                            data-socio-vencido="{{ '1' if s.id in socios_vencidos_ids else '0' }}">
                             <td>
                                 {% if s.foto %}
                                     <img src="{{ url_for('static', filename='fotos/' + s.foto) }}" class="thumb-img" loading="lazy">
@@ -2163,7 +2208,12 @@
                                     {{ s.estatus }}
                                 </span>
                             </td>
-                            <td>{{ s.vigencia }}</td>
+                            <td>
+                                {{ s.vigencia }}
+                                {% if s.id in socios_vencidos_ids and (s.estatus or '')|upper == 'ACTIVO' %}
+                                    <span style="display:inline-block; margin-left:4px; padding:1px 6px; font-family:'Space Mono',monospace; font-size:9px; font-weight:700; background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5; border-radius:4px;">VENCIDA</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 <div class="action-btns">
                                     {% if permisos.perm_socios_modificar %}
@@ -3699,20 +3749,170 @@
             renderGaleriaPreview();
         }
 
-        function aplicarVigenciaRapida(modo) {
+        function aplicarVigenciaRapida(modo, targetId = 'socio_vigencia') {
             const hoy = new Date();
-            let destino = new Date(hoy);
+            let destino;
             if (modo === 'fin') {
                 destino = new Date(hoy.getFullYear(), 11, 31);
             } else {
-                destino.setMonth(destino.getMonth() + Number(modo || 12));
+                const meses = Number(modo || 12);
+                const targetMonth = hoy.getMonth() + meses;
+                const y = hoy.getFullYear() + Math.floor(targetMonth / 12);
+                const m = ((targetMonth % 12) + 12) % 12;
+                const ultimoDia = new Date(y, m + 1, 0).getDate();
+                destino = new Date(y, m, Math.min(hoy.getDate(), ultimoDia));
             }
             const dd = String(destino.getDate()).padStart(2, '0');
             const mm = String(destino.getMonth() + 1).padStart(2, '0');
             const yyyy = destino.getFullYear();
-            const campo = document.getElementById('socio_vigencia');
+            const campo = document.getElementById(targetId);
             if (campo) campo.value = `${dd}/${mm}/${yyyy}`;
         }
+
+        const _MESES_JS = {
+            ene: 1, enero: 1, jan: 1, feb: 2, febrero: 2, mar: 3, marzo: 3,
+            abr: 4, abril: 4, apr: 4, may: 5, mayo: 5, jun: 6, junio: 6,
+            jul: 7, julio: 7, ago: 8, agosto: 8, aug: 8, sep: 9, sept: 9, septiembre: 9,
+            oct: 10, octubre: 10, nov: 11, noviembre: 11, dic: 12, diciembre: 12, dec: 12
+        };
+
+        function _normTxt(s) {
+            return (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        }
+
+        function _parseFechaIsoJs(raw) {
+            const s = (raw || '').trim();
+            if (!s) return '';
+            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+            if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+            m = s.match(/^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})$/);
+            if (m) {
+                const y = m[3].length === 2 ? `20${m[3]}` : m[3];
+                return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+            }
+            return '';
+        }
+
+        function _obtenerSociosCoincidentesMasivo() {
+            const tipoEl = document.getElementById('masivo-filtro-tipo');
+            if (!tipoEl) return { coinciden: [], cambios: [], tipo: 'exacta', modo: 'desactivar' };
+            const tipo = tipoEl.value;
+            const modo = (document.getElementById('masivo-modo') || {}).value || 'desactivar';
+            const vigSel = ((document.getElementById('masivo-vig-select') || {}).value || '').trim();
+            const fechaLim = ((document.getElementById('masivo-fecha-limite') || {}).value || '').trim();
+            const txtVal = ((document.getElementById('masivo-texto-filtro') || {}).value || '').trim();
+            const nuevaVig = ((document.getElementById('masivo-nueva-vigencia') || {}).value || '').trim();
+
+            const rows = Array.from(document.querySelectorAll('#table-socios tbody tr[data-socio-id]'));
+            const coinciden = [];
+            const txtNorm = _normTxt(txtVal);
+            const txtIso = _parseFechaIsoJs(txtVal);
+            const myMatch = txtNorm.match(/^([a-z]+)\s*[-/. ]+\s*(\d{2,4})$/);
+            const numMyMatch = txtVal.match(/^(\d{1,2})\s*[-/.]\s*(\d{4})$/);
+
+            rows.forEach(tr => {
+                const id = tr.getAttribute('data-socio-id') || '';
+                const nombre = tr.getAttribute('data-socio-nombre') || '';
+                const est = (tr.getAttribute('data-socio-estatus') || '').toUpperCase();
+                const vig = (tr.getAttribute('data-socio-vigencia') || '').trim();
+                const vigIso = tr.getAttribute('data-socio-vigencia-iso') || '';
+                const vencido = tr.getAttribute('data-socio-vencido') === '1';
+
+                let ok = false;
+                if (tipo === 'todos') ok = true;
+                else if (tipo === 'activos') ok = (est === 'ACTIVO');
+                else if (tipo === 'inactivos') ok = (est !== 'ACTIVO');
+                else if (tipo === 'vencidos') ok = vencido;
+                else if (tipo === 'exacta') ok = Boolean(vigSel && _normTxt(vig) === _normTxt(vigSel));
+                else if (tipo === 'hasta_fecha') ok = Boolean(fechaLim && vigIso && vigIso <= fechaLim);
+                else if (tipo === 'texto' && txtNorm) {
+                    if (_normTxt(vig).includes(txtNorm)) ok = true;
+                    else if (txtIso && vigIso && txtIso === vigIso) ok = true;
+                    else if (myMatch && _MESES_JS[myMatch[1]] && vigIso) {
+                        const y = myMatch[2].length === 2 ? `20${myMatch[2]}` : myMatch[2];
+                        const mo = String(_MESES_JS[myMatch[1]]).padStart(2, '0');
+                        ok = vigIso.startsWith(`${y}-${mo}-`);
+                    } else if (numMyMatch && vigIso) {
+                        ok = vigIso.startsWith(`${numMyMatch[2]}-${numMyMatch[1].padStart(2,'0')}-`);
+                    }
+                }
+                if (ok) coinciden.push({ id, nombre, est, vig });
+            });
+
+            const cambios = coinciden.filter(s => {
+                if (modo === 'desactivar') return s.est !== 'INACTIVO';
+                if (modo === 'activar') return s.est !== 'ACTIVO';
+                if (modo === 'renovar') return s.est !== 'ACTIVO' || (nuevaVig && s.vig !== nuevaVig);
+                if (modo === 'solo_vigencia') return Boolean(!nuevaVig || s.vig !== nuevaVig);
+                return true;
+            });
+            return { coinciden, cambios, tipo, modo, nuevaVig };
+        }
+
+        function actualizarUiMasivoSocios() {
+            const tipoEl = document.getElementById('masivo-filtro-tipo');
+            if (!tipoEl) return;
+            const tipo = tipoEl.value;
+            const modo = (document.getElementById('masivo-modo') || {}).value || 'desactivar';
+
+            const bEx = document.getElementById('box-masivo-exacta');
+            const bFe = document.getElementById('box-masivo-fecha');
+            const bTx = document.getElementById('box-masivo-texto');
+            const bNv = document.getElementById('box-nueva-vig-masiva');
+            if (bEx) bEx.style.display = tipo === 'exacta' ? 'block' : 'none';
+            if (bFe) bFe.style.display = tipo === 'hasta_fecha' ? 'block' : 'none';
+            if (bTx) bTx.style.display = tipo === 'texto' ? 'block' : 'none';
+            if (bNv) bNv.style.display = (modo === 'renovar' || modo === 'solo_vigencia') ? 'block' : 'none';
+            calcularPreviewMasivoSocios();
+        }
+
+        function calcularPreviewMasivoSocios() {
+            const box = document.getElementById('masivo-preview-box');
+            if (!box) return;
+            const { coinciden, cambios } = _obtenerSociosCoincidentesMasivo();
+            if (coinciden.length === 0) {
+                box.style.background = '#fffbeb';
+                box.style.borderColor = '#fcd34d';
+                box.style.color = '#92400e';
+                box.textContent = '⚠ Vista previa: ningún socio coincide con el filtro seleccionado.';
+                return;
+            }
+            const nombres = coinciden.slice(0, 5).map(s => `${s.nombre} (${s.id})`).join(', ');
+            const extra = coinciden.length > 5 ? ` y ${coinciden.length - 5} más` : '';
+            if (cambios.length === 0) {
+                box.style.background = '#f1f5f9';
+                box.style.borderColor = '#cbd5e1';
+                box.style.color = '#475569';
+                box.textContent = `ℹ Coinciden ${coinciden.length} socio(s) (${nombres}${extra}), pero todos ya tienen ese estatus/vigencia.`;
+                return;
+            }
+            box.style.background = '#eff6ff';
+            box.style.borderColor = '#93c5fd';
+            box.style.color = '#003366';
+            box.textContent = `✓ Vista previa: se actualizarán ${cambios.length} de ${coinciden.length} socio(s) → ${nombres}${extra}`;
+        }
+
+        function confirmarAccionMasivaSocios() {
+            const { coinciden, cambios, modo, nuevaVig } = _obtenerSociosCoincidentesMasivo();
+            if ((modo === 'renovar' || modo === 'solo_vigencia') && !nuevaVig) {
+                alert('Escribe o selecciona la nueva vigencia antes de aplicar.');
+                return false;
+            }
+            if (coinciden.length === 0) {
+                alert('Ningún socio coincide con el filtro elegido. Ajusta el filtro antes de aplicar.');
+                return false;
+            }
+            const labels = {
+                desactivar: 'Pasar a INACTIVO',
+                activar: 'Pasar a ACTIVO',
+                renovar: `Renovar a "${nuevaVig}" y ACTIVAR`,
+                solo_vigencia: `Cambiar vigencia a "${nuevaVig}" (respetando estatus)`
+            };
+            const nombres = coinciden.slice(0, 4).map(s => s.nombre).join(', ') + (coinciden.length > 4 ? ` y ${coinciden.length - 4} más` : '');
+            return confirm(`¿Aplicar "${labels[modo] || modo}" a ${cambios.length} socio(s) (${nombres})?`);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { actualizarUiMasivoSocios(); });
 
         function toggleServicioChip(btn) {
             const input = document.getElementById('local_servicios_extra');
