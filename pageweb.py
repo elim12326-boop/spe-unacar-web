@@ -872,12 +872,39 @@ def procesar_url_mapa(mapa_input, direccion=""):
     if "/maps/embed" in mapa_input or "output=embed" in mapa_input:
         return mapa_input
 
+    # Si el enlace de Google Maps incluye coordenadas exactas (@lat,lng), usarlas directamente
+    match_coords = re.search(r'@(-?\d+\.\d+),(-?\d+\.\d+)', mapa_input)
+    if match_coords:
+        coords = f"{match_coords.group(1)},{match_coords.group(2)}"
+        return f"https://maps.google.com/maps?q={coords}&t=&z=16&ie=UTF8&iwloc=&output=embed"
+
     if "maps.app.goo.gl" in mapa_input or "google.com/maps" in mapa_input or "maps.google.com" in mapa_input:
         query = direccion if direccion else mapa_input
     else:
         query = mapa_input
 
     return f"https://maps.google.com/maps?q={urllib.parse.quote(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed"
+
+
+@app.template_filter('social_url')
+def _filtro_social_url(valor, red='web'):
+    """Normaliza links de redes sociales o sitios web sin romper si omiten https:// o pegan www./@."""
+    s = (valor or '').strip()
+    if not s:
+        return ''
+    low = s.lower()
+    if low.startswith('http://') or low.startswith('https://'):
+        return s
+    if low.startswith('www.') or any(dom in low for dom in ('facebook.com', 'fb.com', 'instagram.com', 'tiktok.com', 'wa.me', 'youtu.be', 'youtube.com', '.com/', '.mx/', '.org/')):
+        return 'https://' + s.lstrip('/')
+    handle = s.lstrip('@').strip().lstrip('/')
+    if red == 'facebook':
+        return f'https://facebook.com/{handle}'
+    if red == 'instagram':
+        return f'https://instagram.com/{handle}'
+    if red == 'tiktok':
+        return f'https://tiktok.com/@{handle}'
+    return 'https://' + s.lstrip('/')
 
 @app.route('/')
 @app.route('/index.html')
