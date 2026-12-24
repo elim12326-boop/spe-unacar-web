@@ -349,12 +349,12 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
             UPDATE locales
             SET nombre=?, descuento=?, categoria=?, direccion=?, descripcion=?, foto_portada=?, foto_perfil=?,
                 telefono=?, facebook=?, instagram=?, tiktok=?, mapa_url=?, condiciones=?, titulo_especiales=?,
-                horarios=?, rango_precio=?, servicios_extra=?, archivo_menu=?, enlace_citas=?, fecha_registro=?
+                horarios=?, rango_precio=?, servicios_extra=?, archivo_menu=?, enlace_citas=?, fecha_registro=?, updated_at=?
             WHERE id=?
         ''', (
             nombre, descuento, categoria, direccion, descripcion, filename_portada, filename_perfil,
             telefono, facebook, instagram, tiktok, mapa_url, condiciones, titulo_especiales,
-            horarios, rango_precio, servicios_extra, filename_menu, enlace_citas, fecha_reg, target_local_id
+            horarios, rango_precio, servicios_extra, filename_menu, enlace_citas, fecha_reg, fecha_actual_str, target_local_id
         ))
     else:
         cursor = conn.cursor()
@@ -362,13 +362,13 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
             INSERT INTO locales (
                 nombre, descuento, categoria, direccion, descripcion, foto_portada, foto_perfil,
                 telefono, facebook, instagram, tiktok, mapa_url, condiciones, titulo_especiales,
-                horarios, rango_precio, servicios_extra, archivo_menu, enlace_citas, fecha_registro
+                horarios, rango_precio, servicios_extra, archivo_menu, enlace_citas, fecha_registro, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             nombre, descuento, categoria, direccion, descripcion, filename_portada, filename_perfil,
             telefono, facebook, instagram, tiktok, mapa_url, condiciones, titulo_especiales,
-            horarios, rango_precio, servicios_extra, filename_menu, enlace_citas, fecha_actual_str
+            horarios, rango_precio, servicios_extra, filename_menu, enlace_citas, fecha_actual_str, fecha_actual_str
         ))
         target_local_id = cursor.lastrowid
 
@@ -797,7 +797,8 @@ def init_db():
             ('servicios_extra', 'TEXT'),
             ('archivo_menu', 'TEXT'),
             ('enlace_citas', 'TEXT'),
-            ('fecha_registro', 'TEXT')
+            ('fecha_registro', 'TEXT'),
+            ('updated_at', 'TEXT')
         ]
         for col_nombre, col_tipo in columnas_nuevas:
             try:
@@ -2584,22 +2585,40 @@ def descargar_respaldo_completo():
         flash("Solo el Patriarca puede descargar el respaldo completo del sistema.", "danger")
         return redirect(url_for('admin'))
     _portal_ensure_storage()
+    import tempfile
     buf = BytesIO()
     ts = datetime.now().strftime('%Y%m%d_%H%M')
-    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-        if os.path.isfile(DB_NAME):
-            zf.write(DB_NAME, arcname='spe_database.db')
-        if _PORTAL_CONTENT_FILE.is_file():
-            zf.write(str(_PORTAL_CONTENT_FILE), arcname='static/data/site-content.json')
-        if os.path.isdir(UPLOAD_FOLDER):
-            for fname in os.listdir(UPLOAD_FOLDER):
-                fpath = os.path.join(UPLOAD_FOLDER, fname)
-                if os.path.isfile(fpath):
-                    zf.write(fpath, arcname=f'static/fotos/{fname}')
-        if _PORTAL_UPLOADS_DIR.is_dir():
-            for pfile in _PORTAL_UPLOADS_DIR.iterdir():
-                if pfile.is_file():
-                    zf.write(str(pfile), arcname=f'static/fotos/uploads/{pfile.name}')
+    tmp_db = None
+    try:
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            if os.path.isfile(DB_NAME):
+                with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as tf:
+                    tmp_db = tf.name
+                src_db = sqlite3.connect(DB_NAME)
+                dst_db = sqlite3.connect(tmp_db)
+                try:
+                    src_db.backup(dst_db)
+                finally:
+                    dst_db.close()
+                    src_db.close()
+                zf.write(tmp_db, arcname='spe_database.db')
+            if _PORTAL_CONTENT_FILE.is_file():
+                zf.write(str(_PORTAL_CONTENT_FILE), arcname='static/data/site-content.json')
+            if os.path.isdir(UPLOAD_FOLDER):
+                for fname in os.listdir(UPLOAD_FOLDER):
+                    fpath = os.path.join(UPLOAD_FOLDER, fname)
+                    if os.path.isfile(fpath):
+                        zf.write(fpath, arcname=f'static/fotos/{fname}')
+            if _PORTAL_UPLOADS_DIR.is_dir():
+                for pfile in _PORTAL_UPLOADS_DIR.iterdir():
+                    if pfile.is_file():
+                        zf.write(str(pfile), arcname=f'static/fotos/uploads/{pfile.name}')
+    finally:
+        if tmp_db and os.path.exists(tmp_db):
+            try:
+                os.remove(tmp_db)
+            except OSError:
+                pass
     buf.seek(0)
     _registrar_auditoria("Respaldo completo", f"Descarga de Respaldo_SPE_UNACAR_{ts}.zip")
     return send_file(
@@ -2676,8 +2695,8 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
     cols_local = (
         'categoria', 'descuento', 'direccion', 'descripcion', 'condiciones',
         'horarios', 'telefono', 'facebook', 'instagram', 'tiktok',
-        'enlace_citas', 'mapa_url', 'precio', 'servicios', 'foto_portada', 'foto_perfil', 'foto',
-        'archivo_menu', 'titulo_especiales'
+        'enlace_citas', 'mapa_url', 'rango_precio', 'servicios_extra', 'foto_portada', 'foto_perfil', 'foto',
+        'archivo_menu', 'titulo_especiales', 'updated_at'
     )
 
     with zipfile.ZipFile(BytesIO(zip_bytes), 'r') as zf:
@@ -2826,21 +2845,49 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                         else:
                             cambios = []
                             updates = {}
-                            for c in ('nombre',) + cols_local:
-                                if c in sl_d and (sl_d.get(c) or '') != (ex.get(c) or '') and (sl_d.get(c) or '') != '':
-                                    cambios.append(f"{c}: '{ex.get(c) or ''}' → '{sl_d.get(c)}'")
-                                    updates[c] = sl_d.get(c)
+                            src_upd = (sl_d.get('updated_at') or '').strip()
+                            ex_upd = (ex.get('updated_at') or '').strip()
+                            # Si la copia local ya tiene una fecha más reciente que el .zip entrante, no sobrescribir
+                            zip_es_mas_viejo = bool(ex_upd and src_upd and src_upd < ex_upd)
+                            if not zip_es_mas_viejo:
+                                for c in ('nombre',) + cols_local:
+                                    if c == 'updated_at':
+                                        continue
+                                    if c in sl_d and (sl_d.get(c) or '') != (ex.get(c) or '') and (sl_d.get(c) or '') != '':
+                                        cambios.append(f"{c}: '{ex.get(c) or ''}' → '{sl_d.get(c)}'")
+                                        updates[c] = sl_d.get(c)
+                                if updates and src_upd:
+                                    updates['updated_at'] = src_upd
 
-                            # También detectar fotos de galería y especiales nuevos en comercios existentes
+                            # También detectar fotos de galería y especiales nuevos o modificados en comercios existentes
                             ex_fotos = {r['foto'] for r in dst_conn.execute('SELECT foto FROM fotos_locales WHERE local_id = ?', (ex['id'],)).fetchall()}
                             nuevas_fotos = [f['foto'] for f in src_fotos if f['foto'] and f['foto'] not in ex_fotos]
                             if nuevas_fotos:
                                 cambios.append(f"+{len(nuevas_fotos)} foto(s) galería")
 
-                            ex_esps = {_normalizar_busqueda(r['titulo']) for r in dst_conn.execute('SELECT titulo FROM especiales_locales WHERE local_id = ?', (ex['id'],)).fetchall() if r['titulo']}
-                            nuevos_esps = [e for e in src_esps if e['titulo'] and _normalizar_busqueda(e['titulo']) not in ex_esps]
+                            ex_esps_rows = dst_conn.execute('SELECT id, titulo, descripcion, precio, foto, terminos FROM especiales_locales WHERE local_id = ?', (ex['id'],)).fetchall()
+                            ex_esps_by_title = {_normalizar_busqueda(r['titulo']): dict(r) for r in ex_esps_rows if r['titulo']}
+                            nuevos_esps = []
+                            esps_editados = []
+                            for e in src_esps:
+                                t_norm = _normalizar_busqueda(e['titulo'] or '')
+                                if not t_norm:
+                                    continue
+                                if t_norm not in ex_esps_by_title:
+                                    nuevos_esps.append(e)
+                                elif not zip_es_mas_viejo:
+                                    cur_e = ex_esps_by_title[t_norm]
+                                    if (
+                                        (e['descripcion'] or '') != (cur_e.get('descripcion') or '') or
+                                        (e['precio'] or '') != (cur_e.get('precio') or '') or
+                                        ((e['foto'] or '') and (e['foto'] or '') != (cur_e.get('foto') or '')) or
+                                        (e['terminos'] or '') != (cur_e.get('terminos') or '')
+                                    ):
+                                        esps_editados.append((cur_e['id'], e))
                             if nuevos_esps:
                                 cambios.append(f"+{len(nuevos_esps)} especial(es)")
+                            if esps_editados:
+                                cambios.append(f"~{len(esps_editados)} especial(es) editado(s)")
 
                             if cambios:
                                 resumen["comercios_actualizados"].append({
@@ -2860,6 +2907,11 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                         dst_conn.execute(
                                             'INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos) VALUES (?, ?, ?, ?, ?, ?)',
                                             (ex['id'], ne['titulo'], ne['descripcion'], ne['precio'], ne['foto'], ne['terminos'])
+                                        )
+                                    for eid, ee in esps_editados:
+                                        dst_conn.execute(
+                                            'UPDATE especiales_locales SET descripcion = ?, precio = ?, foto = COALESCE(NULLIF(?, ""), foto), terminos = ? WHERE id = ?',
+                                            (ee['descripcion'], ee['precio'], ee['foto'] or '', ee['terminos'], eid)
                                         )
                     if aplicar:
                         dst_conn.commit()
@@ -4032,6 +4084,7 @@ def api_comercio_detalle(local_id):
             updates['mapa_url'] = procesar_url_mapa(mapa_raw, dir_val)
 
         if updates:
+            updates['updated_at'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             set_clause = ", ".join(f"{k} = ?" for k in updates.keys())
             values = list(updates.values()) + [local_id]
             conn.execute(f"UPDATE locales SET {set_clause} WHERE id = ?", values)
@@ -4075,12 +4128,14 @@ def api_comercio_foto(local_id):
         with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
             f.write(raw_bytes)
 
+        now_ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         if tipo == 'portada':
-            conn.execute('UPDATE locales SET foto_portada = ? WHERE id = ?', (filename, local_id))
+            conn.execute('UPDATE locales SET foto_portada = ?, updated_at = ? WHERE id = ?', (filename, now_ts, local_id))
         elif tipo == 'perfil':
-            conn.execute('UPDATE locales SET foto_perfil = ? WHERE id = ?', (filename, local_id))
+            conn.execute('UPDATE locales SET foto_perfil = ?, updated_at = ? WHERE id = ?', (filename, now_ts, local_id))
         else:
             conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (local_id, filename))
+            conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (now_ts, local_id))
         conn.commit()
     finally:
         conn.close()
@@ -4139,7 +4194,7 @@ def api_comercio_menu_upload(local_id):
 
     conn = get_db_connection()
     try:
-        conn.execute('UPDATE locales SET archivo_menu = ? WHERE id = ?', (filename, local_id))
+        conn.execute('UPDATE locales SET archivo_menu = ?, updated_at = ? WHERE id = ?', (filename, datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
         conn.commit()
     finally:
         conn.close()

@@ -338,7 +338,37 @@
     const readDataUrl = (file) =>
         new Promise((resolve, reject) => {
             const r = new FileReader();
-            r.onload = () => resolve(r.result);
+            r.onload = () => {
+                const rawUrl = r.result;
+                // Comprimir automáticamente fotos pesadas (JPG/PNG/WebP) en celular y escritorio
+                if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+                    return resolve(rawUrl);
+                }
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1600;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w <= maxDim && h <= maxDim && file.size < 450 * 1024) {
+                        return resolve(rawUrl);
+                    }
+                    if (w > maxDim || h > maxDim) {
+                        const scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * scale);
+                        h = Math.round(h * scale);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const outMime = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+                    const compressed = canvas.toDataURL(outMime, 0.82);
+                    resolve(compressed && compressed.length < rawUrl.length ? compressed : rawUrl);
+                };
+                img.onerror = () => resolve(rawUrl);
+                img.src = rawUrl;
+            };
             r.onerror = () => reject(new Error('No se pudo leer el archivo'));
             r.readAsDataURL(file);
         });
