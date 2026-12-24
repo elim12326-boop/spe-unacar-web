@@ -1749,12 +1749,12 @@ def api_membresia_estatus():
 
 @app.route('/validar')
 def validar_socio():
-    socio_id = request.args.get('id', '').strip()
+    socio_id = re.sub(r'\s+', '', request.args.get('id', '').strip()).upper()
     socio = None
     if socio_id:
         conn = get_db_connection()
         try:
-            socio = conn.execute('SELECT * FROM socios WHERE id = ?', (socio_id,)).fetchone()
+            socio = conn.execute("SELECT * FROM socios WHERE UPPER(REPLACE(id, ' ', '')) = ?", (socio_id,)).fetchone()
         finally:
             conn.close()
     return render_template('validar.html', socio=socio)
