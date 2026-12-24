@@ -2374,8 +2374,8 @@ def admin():
                     if not re.match(r'^[A-Za-z0-9._-]{3,30}$', nuevo_user):
                         flash("El usuario debe tener entre 3 y 30 caracteres (solo letras, números, punto, guion o guion bajo).", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
-                    if len(nuevo_pass) < 6:
-                        flash("La contraseña del nuevo administrador debe tener al menos 6 caracteres.", "warning")
+                    if len(nuevo_pass) < 8 or nuevo_pass.lower() == nuevo_user.lower():
+                        flash("La contraseña del nuevo administrador debe tener al menos 8 caracteres y ser distinta al usuario.", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
                     if nuevo_user.lower() == patriarca_user.lower():
                         flash("No puedes crear un administrador con el mismo usuario que el administrador principal.", "danger")
@@ -2456,23 +2456,28 @@ def admin():
                             conn.execute('UPDATE admin_users SET activo = ? WHERE id = ?', (nuevo_estado, int(adm_id)))
                             conn.commit()
                             etiqueta = "ACTIVADO" if nuevo_estado == 1 else "DESACTIVADO"
+                            _registrar_auditoria("Estado Administrador", f"Administrador '{row['username']}' {etiqueta}")
                             flash(f"Administrador '{row['username']}' {etiqueta}.", "success")
                     return redirect(url_for('admin', tab='tab-admins'))
 
                 elif action == 'cambiar_password_admin':
                     adm_id = request.form.get('admin_id', '').strip()
                     nueva_clave = request.form.get('new_password', '')
-                    if len(nueva_clave) < 6:
-                        flash("La nueva contraseña debe tener al menos 6 caracteres.", "warning")
+                    if len(nueva_clave) < 8:
+                        flash("La nueva contraseña debe tener al menos 8 caracteres.", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
                     if adm_id.isdigit():
                         row = conn.execute('SELECT username FROM admin_users WHERE id = ?', (int(adm_id),)).fetchone()
                         if row:
+                            if nueva_clave.lower() == row['username'].lower():
+                                flash("La contraseña no puede ser igual al nombre de usuario.", "warning")
+                                return redirect(url_for('admin', tab='tab-admins'))
                             conn.execute(
                                 'UPDATE admin_users SET password_hash = ? WHERE id = ?',
                                 (generate_password_hash(nueva_clave), int(adm_id))
                             )
                             conn.commit()
+                            _registrar_auditoria("Cambiar Contraseña Admin", f"Actualizó contraseña de '{row['username']}'")
                             flash(f"Contraseña actualizada para '{row['username']}'.", "success")
                     return redirect(url_for('admin', tab='tab-admins'))
 
@@ -2486,6 +2491,7 @@ def admin():
                             else:
                                 conn.execute('DELETE FROM admin_users WHERE id = ?', (int(adm_id),))
                                 conn.commit()
+                                _registrar_auditoria("Eliminar Administrador", f"Eliminó permanentemente a '{row['username']}'")
                                 flash(f"Administrador '{row['username']}' eliminado permanentemente.", "success")
                     return redirect(url_for('admin', tab='tab-admins'))
 
