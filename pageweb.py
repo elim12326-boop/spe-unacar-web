@@ -588,6 +588,38 @@ def sitemap_xml():
     return app.response_class(xml, mimetype='application/xml; charset=utf-8')
 
 
+def _generar_qr_bytes(target_url):
+    """Genera código QR oficial SPE (#051B36 sobre blanco) en PNG de alta resolución (o SVG si PIL no está disponible)."""
+    import qrcode
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=12, border=3)
+    qr.add_data(target_url)
+    qr.make(fit=True)
+    try:
+        img = qr.make_image(fill_color="#051B36", back_color="white").convert("RGB")
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue(), "png", "image/png"
+    except Exception:
+        import qrcode.image.svg
+        img_svg = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+        buf = BytesIO()
+        img_svg.save(buf)
+        return buf.getvalue(), "svg", "image/svg+xml"
+
+
+@app.template_filter('whatsapp_aviso')
+def _whatsapp_aviso_filter(telefono, mensaje=""):
+    """Construye enlace wa.me/52... con mensaje prellenado listo para avisar por WhatsApp."""
+    digs = re.sub(r'\D+', '', str(telefono or ''))
+    if len(digs) < 10:
+        return ""
+    if len(digs) == 10:
+        digs = "52" + digs
+    if mensaje:
+        return f"https://wa.me/{digs}?text={urllib.parse.quote(str(mensaje))}"
+    return f"https://wa.me/{digs}"
+
+
 @app.route('/comercio/<int:local_id>/qr')
 def descargar_qr_comercio(local_id):
     """Genera y descarga el código QR oficial del comercio apuntando a su perfil público en Render."""
@@ -602,25 +634,75 @@ def descargar_qr_comercio(local_id):
     target_url = f"{public_base}/perfil/{local_id}"
     safe_nom = secure_filename(loc['nombre'] or f'comercio_{local_id}') or f'comercio_{local_id}'
     try:
-        import qrcode
-        qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=12, border=3)
-        qr.add_data(target_url)
-        qr.make(fit=True)
-        try:
-            img = qr.make_image(fill_color="#051B36", back_color="white").convert("RGB")
-            buf = BytesIO()
-            img.save(buf, format="PNG")
-            buf.seek(0)
-            return send_file(buf, mimetype="image/png", as_attachment=True, download_name=f"QR_{safe_nom}_SPE.png")
-        except Exception:
-            import qrcode.image.svg
-            img_svg = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
-            buf = BytesIO()
-            img_svg.save(buf)
-            buf.seek(0)
-            return send_file(buf, mimetype="image/svg+xml", as_attachment=True, download_name=f"QR_{safe_nom}_SPE.svg")
+        raw, ext, mime = _generar_qr_bytes(target_url)
+        return send_file(BytesIO(raw), mimetype=mime, as_attachment=True, download_name=f"QR_{safe_nom}_SPE.{ext}")
     except Exception as exc:
         abort(500, description=f"No se pudo generar el QR: {exc}")
+
+
+@app.route('/admin/socio/<path:socio_id>/qr')
+@admin_required
+def descargar_qr_socio(socio_id):
+    """Genera y descarga el código QR oficial de un socio (apuntando siempre a /validar en el portal público)."""
+    sid_norm = re.sub(r'\s+', '', (socio_id or '').strip()).upper()
+    conn = get_db_connection()
+    try:
+        socio = conn.execute("SELECT id, nombre FROM socios WHERE UPPER(REPLACE(id, ' ', '')) = ?", (sid_norm,)).fetchone()
+    finally:
+        conn.close()
+    if not socio:
+        abort(404)
+    public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
+    target_url = f"{public_base}/validar?id={urllib.parse.quote(socio['id'])}"
+    safe_id = secure_filename(socio['id']) or 'socio'
+    safe_nom = secure_filename((socio['nombre'] or '')[:32]) or 'SPE'
+    try:
+        raw, ext, mime = _generar_qr_bytes(target_url)
+        return send_file(BytesIO(raw), mimetype=mime, as_attachment=True, download_name=f"QR_{safe_id}_{safe_nom}.{ext}")
+    except Exception as exc:
+        abort(500, description=f"No se pudo generar el QR del socio: {exc}")
+
+
+@app.route('/admin/socios/qrs-zip')
+@admin_required
+def descargar_qrs_socios_zip():
+    """Empaqueta en un .zip todos los códigos QR de socios activos (o todos si ?solo_activos=0) listos para imprenta."""
+    permisos = _obtener_permisos_actuales()
+    if not (session.get("admin_is_superadmin") or permisos.get('perm_exportar_excel')):
+        flash("No tienes permiso para descargar el paquete masivo de QRs.", "danger")
+        return redirect(url_for('admin', tab='tab-socios-lista'))
+    solo_activos = request.args.get('solo_activos', '1').strip() != '0'
+    conn = get_db_connection()
+    try:
+        socios_rows = conn.execute('SELECT id, nombre, carrera, estatus, vigencia FROM socios ORDER BY id ASC').fetchall()
+    finally:
+        conn.close()
+    elegibles = [s for s in socios_rows if (not solo_activos) or (s['estatus'] or '').upper() == 'ACTIVO']
+    if not elegibles:
+        flash("No hay socios activos para generar el paquete de códigos QR.", "warning")
+        return redirect(url_for('admin', tab='tab-socios-lista'))
+
+    public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
+    buf = BytesIO()
+    indice_lineas = ["MATRICULA\tNOMBRE\tESTATUS\tVIGENCIA\tURL_VALIDACION"]
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for s in elegibles:
+            url_val = f"{public_base}/validar?id={urllib.parse.quote(s['id'])}"
+            raw, ext, _ = _generar_qr_bytes(url_val)
+            safe_id = secure_filename(s['id']) or 'socio'
+            safe_nom = secure_filename((s['nombre'] or '')[:32]) or 'SPE'
+            zf.writestr(f"QR_{safe_id}_{safe_nom}.{ext}", raw)
+            indice_lineas.append(f"{s['id']}\t{s['nombre'] or ''}\t{s['estatus'] or ''}\t{s['vigencia'] or ''}\t{url_val}")
+        zf.writestr("INDICE_QRS_SPE.txt", "\r\n".join(indice_lineas).encode('utf-8'))
+    buf.seek(0)
+    _registrar_auditoria("Descargar QRs Socios ZIP", f"Generó {len(elegibles)} código(s) QR para imprenta")
+    ts = datetime.now().strftime('%Y%m%d_%H%M')
+    return send_file(
+        buf,
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name=f"QRs_Socios_SPE_UNACAR_{ts}.zip"
+    )
 
 @app.route('/static/fotos/<path:filename>')
 def servir_foto_comercio(filename):
@@ -2656,55 +2738,45 @@ def admin():
                     flash("No tienes permiso para gestionar solicitudes.", "danger")
                     return redirect(url_for('admin'))
                 sol_id = request.form.get('solicitud_id', '').strip()
-                vigencia_in = request.form.get('vigencia', '').strip()
+                vigencia_in = _normalizar_vigencia_input(request.form.get('vigencia', '').strip())
                 notas_in = request.form.get('notas', '').strip()
                 if not vigencia_in:
                     vigencia_in = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
 
                 if sol_id.isdigit():
-                    sol = conn.execute('SELECT * FROM solicitudes_credencial WHERE id = ?', (int(sol_id),)).fetchone()
-                    if sol:
-                        mat_norm = re.sub(r'\s+', '', (sol['matricula'] or '').strip()).upper()
-                        foto_socio = None
-                        if sol['foto_rostro']:
-                            origen_foto = os.path.join(FOTOS_FOLDER, sol['foto_rostro'])
-                            if os.path.isfile(origen_foto):
-                                ext = os.path.splitext(sol['foto_rostro'])[1].lower() or '.jpg'
-                                safe_mat = secure_filename(mat_norm) or f"socio_{sol['id']}"
-                                foto_socio = secure_filename(f"socio_{safe_mat}_{int(time.time())}_{secrets.token_hex(2)}{ext}")
-                                destino_foto = os.path.join(app.config['UPLOAD_FOLDER'], foto_socio)
-                                shutil.copy2(origen_foto, destino_foto)
-
-                        existente = conn.execute('SELECT foto FROM socios WHERE UPPER(id) = ?', (mat_norm,)).fetchone()
-                        if existente:
-                            if not foto_socio:
-                                foto_socio = existente['foto']
-                            elif existente['foto'] and existente['foto'] != foto_socio:
-                                old_path = os.path.join(app.config['UPLOAD_FOLDER'], existente['foto'])
-                                if os.path.exists(old_path):
-                                    os.remove(old_path)
-
-                        ahora_ap = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-                        vigencia_in = _normalizar_vigencia_input(vigencia_in)
-                        conn.execute('''
-                            INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
-                            VALUES (?, ?, ?, 'ACTIVO', ?, ?, ?)
-                            ON CONFLICT(id) DO UPDATE SET
-                                nombre=excluded.nombre,
-                                carrera=excluded.carrera,
-                                estatus='ACTIVO',
-                                vigencia=excluded.vigencia,
-                                foto=COALESCE(excluded.foto, socios.foto),
-                                updated_at=excluded.updated_at
-                        ''', (mat_norm, sol['nombre'], sol['carrera'], vigencia_in, foto_socio, ahora_ap))
-
-                        conn.execute(
-                            'UPDATE solicitudes_credencial SET estatus = ?, notas = ? WHERE id = ?',
-                            ('Aprobada', notas_in or f"Activado como socio (vigencia {vigencia_in})", int(sol_id))
-                        )
+                    res_ap = _aprobar_una_solicitud(conn, int(sol_id), vigencia_in, notas_in)
+                    if res_ap:
                         conn.commit()
-                        _registrar_auditoria("Aprobar Solicitud", f"{sol['nombre']} ({mat_norm}) · Vigencia {vigencia_in}")
-                        flash(f"Solicitud de {sol['nombre']} ({mat_norm}) aprobada y activada como socio.", "success")
+                        _registrar_auditoria("Aprobar Solicitud", f"{res_ap['nombre']} ({res_ap['matricula']}) · Vigencia {vigencia_in}")
+                        flash(f"Solicitud de {res_ap['nombre']} ({res_ap['matricula']}) aprobada y activada como socio.", "success")
+                return redirect(url_for('admin', tab='tab-solicitudes'))
+
+            elif action == 'aprobar_solicitudes_masivo':
+                if not permisos['perm_solicitudes']:
+                    flash("No tienes permiso para gestionar solicitudes.", "danger")
+                    return redirect(url_for('admin'))
+                raw_ids = request.form.getlist('solicitud_ids[]')
+                vigencia_in = _normalizar_vigencia_input(request.form.get('vigencia_masiva', '').strip())
+                if not vigencia_in:
+                    vigencia_in = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
+                ids_validos = [int(x) for x in raw_ids if str(x).strip().isdigit()]
+                if not ids_validos:
+                    flash("Selecciona al menos una solicitud para aprobar en lote.", "warning")
+                    return redirect(url_for('admin', tab='tab-solicitudes'))
+                aprobados = []
+                for sid_int in ids_validos:
+                    res_ap = _aprobar_una_solicitud(conn, sid_int, vigencia_in, '')
+                    if res_ap:
+                        aprobados.append(res_ap)
+                conn.commit()
+                if aprobados:
+                    _registrar_auditoria(
+                        "Aprobación Masiva Solicitudes",
+                        f"Aprobó {len(aprobados)} solicitud(es) con vigencia {vigencia_in}"
+                    )
+                    flash(f"✓ Se aprobaron y activaron {len(aprobados)} solicitud(es) como socios SPE (vigencia {vigencia_in}).", "success")
+                else:
+                    flash("No se encontraron solicitudes válidas para aprobar.", "warning")
                 return redirect(url_for('admin', tab='tab-solicitudes'))
 
             elif action == 'rechazar_solicitud':
@@ -3090,7 +3162,7 @@ def admin():
             if is_superadmin else []
         )
         audit_logs = (
-            conn.execute('SELECT id, fecha, usuario, rol, accion, detalle FROM audit_log ORDER BY id DESC LIMIT 50').fetchall()
+            conn.execute('SELECT id, fecha, usuario, rol, accion, detalle FROM audit_log ORDER BY id DESC LIMIT 150').fetchall()
             if is_superadmin else []
         )
 
@@ -3196,8 +3268,99 @@ def admin():
         comercios_users_map=comercios_users_map,
         visitas_map=visitas_map,
         comentarios_map=comentarios_map,
-        audit_logs=audit_logs
+        audit_logs=audit_logs,
+        estado_respaldo=_estado_respaldo_offline()
     )
+
+
+def _aprobar_una_solicitud(conn, sol_id_int, vigencia_in, notas_in=''):
+    """Aprueba una solicitud individual, copia su fotografía y activa/actualiza al socio en SQLite."""
+    sol = conn.execute('SELECT * FROM solicitudes_credencial WHERE id = ?', (sol_id_int,)).fetchone()
+    if not sol:
+        return None
+    mat_norm = re.sub(r'\s+', '', (sol['matricula'] or '').strip()).upper()
+    if not mat_norm:
+        return None
+    foto_socio = None
+    if sol['foto_rostro']:
+        origen_foto = os.path.join(FOTOS_FOLDER, sol['foto_rostro'])
+        if os.path.isfile(origen_foto):
+            ext = os.path.splitext(sol['foto_rostro'])[1].lower() or '.jpg'
+            safe_mat = secure_filename(mat_norm) or f"socio_{sol['id']}"
+            foto_socio = secure_filename(f"socio_{safe_mat}_{int(time.time())}_{secrets.token_hex(2)}{ext}")
+            destino_foto = os.path.join(app.config['UPLOAD_FOLDER'], foto_socio)
+            shutil.copy2(origen_foto, destino_foto)
+
+    existente = conn.execute('SELECT foto FROM socios WHERE UPPER(id) = ?', (mat_norm,)).fetchone()
+    if existente:
+        if not foto_socio:
+            foto_socio = existente['foto']
+        elif existente['foto'] and existente['foto'] != foto_socio:
+            old_path = os.path.join(app.config['UPLOAD_FOLDER'], existente['foto'])
+            if os.path.exists(old_path):
+                os.remove(old_path)
+
+    ahora_ap = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    vig_norm = _normalizar_vigencia_input(vigencia_in) or (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
+    conn.execute('''
+        INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
+        VALUES (?, ?, ?, 'ACTIVO', ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            nombre=excluded.nombre,
+            carrera=excluded.carrera,
+            estatus='ACTIVO',
+            vigencia=excluded.vigencia,
+            foto=COALESCE(excluded.foto, socios.foto),
+            updated_at=excluded.updated_at
+    ''', (mat_norm, sol['nombre'], sol['carrera'], vig_norm, foto_socio, ahora_ap))
+
+    conn.execute(
+        'UPDATE solicitudes_credencial SET estatus = ?, notas = ? WHERE id = ?',
+        ('Aprobada', notas_in or f"Activado como socio (vigencia {vig_norm})", sol_id_int)
+    )
+    return {'matricula': mat_norm, 'nombre': sol['nombre']}
+
+
+def _ruta_marca_respaldo():
+    base_dir = DATA_DIR if DATA_DIR else BASE_DIR
+    return os.path.join(base_dir, '.last_backup_ts')
+
+
+def _marcar_ultimo_respaldo_zip():
+    try:
+        marca = _ruta_marca_respaldo()
+        os.makedirs(os.path.dirname(marca), exist_ok=True)
+        with open(marca, 'w', encoding='utf-8') as f:
+            f.write(f"{time.time():.3f}|{datetime.now().strftime('%d/%m/%Y %H:%M')}")
+    except Exception:
+        pass
+
+
+def _estado_respaldo_offline():
+    """Detecta si existen cambios en BD o portal posteriores a la última descarga de Respaldo (.zip) en modo offline."""
+    es_offline = os.environ.get('SPE_OFFLINE_MODE') == '1'
+    if not es_offline:
+        return {'es_offline': False, 'pendiente': False, 'ultimo_txt': ''}
+    ultimo_ts = 0.0
+    ultimo_txt = ''
+    marca = _ruta_marca_respaldo()
+    if os.path.isfile(marca):
+        try:
+            raw = open(marca, 'r', encoding='utf-8').read().strip()
+            parts = raw.split('|', 1)
+            ultimo_ts = float(parts[0])
+            ultimo_txt = parts[1] if len(parts) > 1 else ''
+        except Exception:
+            ultimo_ts = 0.0
+    max_mtime = 0.0
+    for p in (DB_NAME, str(_PORTAL_CONTENT_FILE)):
+        try:
+            if os.path.isfile(p):
+                max_mtime = max(max_mtime, os.path.getmtime(p))
+        except OSError:
+            pass
+    pendiente = bool(max_mtime > 0 and (ultimo_ts <= 0 or max_mtime > ultimo_ts + 2.0))
+    return {'es_offline': True, 'pendiente': pendiente, 'ultimo_txt': ultimo_txt}
 
 @app.route('/admin/respaldo-completo')
 @admin_required
@@ -3282,11 +3445,59 @@ def descargar_respaldo_completo():
                 pass
     buf.seek(0)
     _registrar_auditoria("Respaldo completo", f"Descarga de Respaldo_SPE_UNACAR_{ts}.zip")
+    _marcar_ultimo_respaldo_zip()
     return send_file(
         buf,
         mimetype='application/zip',
         as_attachment=True,
         download_name=f'Respaldo_SPE_UNACAR_{ts}.zip'
+    )
+
+
+@app.route('/admin/exportar-bitacora-excel')
+@admin_required
+def exportar_bitacora_excel():
+    """Exporta la bitácora completa de auditoría en formato Excel oficial SPE UNACAR (.xlsx)."""
+    if not session.get("admin_is_superadmin"):
+        flash("Solo el administrador principal puede exportar la bitácora.", "danger")
+        return redirect(url_for('admin'))
+    conn = get_db_connection()
+    try:
+        logs_rows = conn.execute(
+            'SELECT id, fecha, usuario, rol, accion, detalle FROM audit_log ORDER BY id DESC LIMIT 2000'
+        ).fetchall()
+    finally:
+        conn.close()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Bitacora"
+    enc_log = ["ID", "Fecha y Hora", "Usuario", "Rol", "Acción", "Detalle"]
+    cell_align = Alignment(vertical="center", wrap_text=True)
+    ws.append(enc_log)
+    for idx_l, lg in enumerate(logs_rows, start=2):
+        ws.append([
+            lg["id"],
+            _sanitizar_celda_excel(lg["fecha"]),
+            _sanitizar_celda_excel(lg["usuario"]),
+            _sanitizar_celda_excel(lg["rol"]),
+            _sanitizar_celda_excel(lg["accion"]),
+            _sanitizar_celda_excel(lg["detalle"]),
+        ])
+        for col_i in range(1, len(enc_log) + 1):
+            ws.cell(row=idx_l, column=col_i).alignment = cell_align
+    _estilizar_hoja_spe(ws, enc_log, text_cols={'B'})
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    wb.close()
+    ts = datetime.now().strftime("%Y%m%d_%H%M")
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=f"Bitacora_SPE_UNACAR_{ts}.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 @app.route('/admin/importar-respaldo', methods=['POST'])
