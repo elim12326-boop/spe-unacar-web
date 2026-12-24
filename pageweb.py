@@ -3607,8 +3607,23 @@ def api_admin_merge_apply():
     except Exception as exc:
         return jsonify({"error": f"No se pudo aplicar la actualización: {exc}"}), 400
 
+_EXCEL_ILLEGAL_CHARS_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+
+
+def _sanitizar_celda_excel(valor):
+    """Elimina caracteres ilegales XML (evita IllegalCharacterError) y neutraliza inyección de fórmulas Excel."""
+    if valor is None:
+        return ""
+    if isinstance(valor, (int, float)):
+        return valor
+    texto = _EXCEL_ILLEGAL_CHARS_RE.sub('', str(valor))
+    if texto and texto[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + texto
+    return texto
+
+
 def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
-    """Convierte y redimensiona una imagen (respetando orientación EXIF) para incrustarla en Excel."""
+    """Convierte y redimensiona una imagen en JPEG ligero (respetando orientación EXIF) para incrustarla en Excel."""
     if not ruta_archivo or not os.path.isfile(ruta_archivo):
         return None
     ext = os.path.splitext(ruta_archivo)[1].lower()
@@ -3626,7 +3641,7 @@ def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
                 im = im.convert('RGB')
             im.thumbnail((max_w, max_h), PILImage.Resampling.LANCZOS)
             buf = BytesIO()
-            im.save(buf, format='PNG')
+            im.save(buf, format='JPEG', quality=78, optimize=True)
             buf.seek(0)
             xl_img = XLImage(buf)
             xl_img.width = im.width
@@ -3647,30 +3662,51 @@ def exportar_excel():
     try:
         solicitudes = conn.execute('SELECT * FROM solicitudes_credencial ORDER BY id ASC').fetchall()
         reimpresiones = conn.execute('SELECT * FROM solicitudes_reimpresion ORDER BY id ASC').fetchall()
+        socios_rows = conn.execute('SELECT id, nombre, carrera, estatus, vigencia FROM socios ORDER BY id ASC').fetchall()
+        locales_rows = conn.execute(
+            'SELECT id, nombre, categoria, descuento, telefono, direccion, horarios, rango_precio, fecha_registro FROM locales ORDER BY id ASC'
+        ).fetchall()
     finally:
         conn.close()
 
+    sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
     wb = openpyxl.Workbook()
+    header_fill = PatternFill(start_color="003366", end_color="003366", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    cell_align = Alignment(vertical="center", wrap_text=True)
+
+    def _estilizar_hoja(ws_obj, headers_list, img_cols=None, text_cols=None):
+        img_cols = img_cols or {}
+        text_cols = text_cols or set()
+        ws_obj.row_dimensions[1].height = 26
+        ws_obj.freeze_panes = "A2"
+        last_col = openpyxl.utils.get_column_letter(len(headers_list))
+        ws_obj.auto_filter.ref = f"A1:{last_col}{max(ws_obj.max_row, 1)}"
+        for col_num in range(1, len(headers_list) + 1):
+            cell = ws_obj.cell(row=1, column=col_num)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        for col in ws_obj.columns:
+            col_letter = openpyxl.utils.get_column_letter(col[0].column)
+            if col_letter in text_cols:
+                for c_cell in col[1:]:
+                    c_cell.number_format = '@'
+            if col_letter in img_cols:
+                ws_obj.column_dimensions[col_letter].width = img_cols[col_letter]
+            else:
+                max_len = max(len(str(cell.value or '')) for cell in col)
+                ws_obj.column_dimensions[col_letter].width = min(max(max_len + 4, 12), 48)
+
+    # Hoja 1: Solicitudes de Credencial
     ws = wb.active
     ws.title = "BD_General"
-
     encabezados = [
         "ID", "Fecha Registro", "Nombre Completo", "Matrícula / ID",
         "Correo Universitario", "Teléfono", "Carrera", "Facultad Asignada",
         "Semestre", "Foto Rostro", "Credencial Inst", "Origen", "Estatus Credencial", "Notas"
     ]
     ws.append(encabezados)
-    ws.row_dimensions[1].height = 26
-
-    header_fill = PatternFill(start_color="003366", end_color="003366", fill_type="solid")
-    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-    cell_align = Alignment(vertical="center", wrap_text=True)
-
-    for col_num in range(1, len(encabezados) + 1):
-        cell = ws.cell(row=1, column=col_num)
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal="center", vertical="center")
 
     for row_idx, s in enumerate(solicitudes, start=2):
         foto_name = (s["foto_rostro"] or "").strip()
@@ -3679,8 +3715,8 @@ def exportar_excel():
         ruta_foto = os.path.join(FOTOS_FOLDER, os.path.basename(foto_name)) if foto_name else ""
         ruta_cred = os.path.join(CREDENCIALES_FOLDER, os.path.basename(cred_name)) if cred_name else ""
 
-        img_foto = _preparar_imagen_excel(ruta_foto, max_w=130, max_h=108)
-        img_cred = _preparar_imagen_excel(ruta_cred, max_w=145, max_h=108)
+        img_foto = None if sin_fotos else _preparar_imagen_excel(ruta_foto, max_w=130, max_h=108)
+        img_cred = None if sin_fotos else _preparar_imagen_excel(ruta_cred, max_w=145, max_h=108)
 
         texto_foto = "" if img_foto else (foto_name or "Sin foto")
         if img_cred:
@@ -3691,77 +3727,110 @@ def exportar_excel():
             texto_cred = cred_name or "Sin archivo"
 
         ws.append([
-            s["id"], s["fecha_registro"], s["nombre"], s["matricula"],
-            s["correo"], s["telefono"], s["carrera"], s["facultad"],
-            s["semestre"], texto_foto, texto_cred,
-            s["origen"], s["estatus"], s["notas"]
+            s["id"],
+            _sanitizar_celda_excel(s["fecha_registro"]),
+            _sanitizar_celda_excel(s["nombre"]),
+            _sanitizar_celda_excel(str(s["matricula"] or "")),
+            _sanitizar_celda_excel(s["correo"]),
+            _sanitizar_celda_excel(str(s["telefono"] or "")),
+            _sanitizar_celda_excel(s["carrera"]),
+            _sanitizar_celda_excel(s["facultad"]),
+            _sanitizar_celda_excel(s["semestre"]),
+            _sanitizar_celda_excel(texto_foto),
+            _sanitizar_celda_excel(texto_cred),
+            _sanitizar_celda_excel(s["origen"]),
+            _sanitizar_celda_excel(s["estatus"]),
+            _sanitizar_celda_excel(s["notas"]),
         ])
-
         for col_i in range(1, len(encabezados) + 1):
             ws.cell(row=row_idx, column=col_i).alignment = cell_align
-
         if img_foto:
             ws.add_image(img_foto, f"J{row_idx}")
         if img_cred:
             ws.add_image(img_cred, f"K{row_idx}")
         if img_foto or img_cred:
             ws.row_dimensions[row_idx].height = 90
+    _estilizar_hoja(ws, encabezados, img_cols={'J': 22, 'K': 25}, text_cols={'D', 'F'})
 
-    for col in ws.columns:
-        col_letter = openpyxl.utils.get_column_letter(col[0].column)
-        if col_letter == 'J':
-            ws.column_dimensions[col_letter].width = 22
-        elif col_letter == 'K':
-            ws.column_dimensions[col_letter].width = 25
-        else:
-            max_len = max(len(str(cell.value or '')) for cell in col)
-            ws.column_dimensions[col_letter].width = min(max(max_len + 4, 12), 48)
-
-    # Hoja 2: Solicitudes de Reimpresión ($70 MXN) con foto nueva incrustada si existe
+    # Hoja 2: Solicitudes de Reimpresión ($70 MXN)
     ws_reimp = wb.create_sheet(title="Reimpresiones")
     enc_reimp = ["ID", "Fecha Registro", "Matrícula", "Nombre", "Teléfono", "Carrera", "Motivo", "Costo", "Foto Nueva", "Estatus"]
     ws_reimp.append(enc_reimp)
-    ws_reimp.row_dimensions[1].height = 26
-    for col_num in range(1, len(enc_reimp) + 1):
-        cell = ws_reimp.cell(row=1, column=col_num)
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal="center", vertical="center")
 
     for r_idx, r in enumerate(reimpresiones, start=2):
         fn = (r["foto_nueva"] or "").strip()
         ruta_fn = os.path.join(FOTOS_FOLDER, os.path.basename(fn)) if fn else ""
-        img_fn = _preparar_imagen_excel(ruta_fn, max_w=130, max_h=108)
+        img_fn = None if sin_fotos else _preparar_imagen_excel(ruta_fn, max_w=130, max_h=108)
         ws_reimp.append([
-            r["id"], r["fecha_registro"], r["matricula"], r["nombre"],
-            r["telefono"], r["carrera"], r["motivo"], r["costo"] or "$70 MXN",
-            "" if img_fn else ("Conservar anterior" if not fn else fn),
-            r["estatus"]
+            r["id"],
+            _sanitizar_celda_excel(r["fecha_registro"]),
+            _sanitizar_celda_excel(str(r["matricula"] or "")),
+            _sanitizar_celda_excel(r["nombre"]),
+            _sanitizar_celda_excel(str(r["telefono"] or "")),
+            _sanitizar_celda_excel(r["carrera"]),
+            _sanitizar_celda_excel(r["motivo"]),
+            _sanitizar_celda_excel(r["costo"] or "$70 MXN"),
+            _sanitizar_celda_excel("" if img_fn else ("Conservar anterior" if not fn else fn)),
+            _sanitizar_celda_excel(r["estatus"]),
         ])
         for col_i in range(1, len(enc_reimp) + 1):
             ws_reimp.cell(row=r_idx, column=col_i).alignment = cell_align
         if img_fn:
             ws_reimp.add_image(img_fn, f"I{r_idx}")
             ws_reimp.row_dimensions[r_idx].height = 90
+    _estilizar_hoja(ws_reimp, enc_reimp, img_cols={'I': 22}, text_cols={'C', 'E'})
 
-    for col in ws_reimp.columns:
-        col_letter = openpyxl.utils.get_column_letter(col[0].column)
-        if col_letter == 'I':
-            ws_reimp.column_dimensions[col_letter].width = 22
-        else:
-            max_len = max(len(str(cell.value or '')) for cell in col)
-            ws_reimp.column_dimensions[col_letter].width = min(max(max_len + 4, 12), 40)
+    # Hoja 3: Padrón de Socios Registrados
+    ws_soc = wb.create_sheet(title="Socios")
+    enc_soc = ["Matrícula / ID", "Nombre Completo", "Carrera", "Estatus", "Vigencia"]
+    ws_soc.append(enc_soc)
+    for idx_s, sc in enumerate(socios_rows, start=2):
+        ws_soc.append([
+            _sanitizar_celda_excel(str(sc["id"] or "")),
+            _sanitizar_celda_excel(sc["nombre"]),
+            _sanitizar_celda_excel(sc["carrera"]),
+            _sanitizar_celda_excel(sc["estatus"]),
+            _sanitizar_celda_excel(sc["vigencia"]),
+        ])
+        for col_i in range(1, len(enc_soc) + 1):
+            ws_soc.cell(row=idx_s, column=col_i).alignment = cell_align
+    _estilizar_hoja(ws_soc, enc_soc, text_cols={'A'})
+
+    # Hoja 4: Comercios Afiliados
+    ws_com = wb.create_sheet(title="Comercios")
+    enc_com = ["ID", "Nombre del Comercio", "Categoría", "Descuento SPE", "Teléfono / WhatsApp", "Dirección", "Horarios", "Rango Precio", "Fecha Registro"]
+    ws_com.append(enc_com)
+    for idx_c, lc in enumerate(locales_rows, start=2):
+        ws_com.append([
+            lc["id"],
+            _sanitizar_celda_excel(lc["nombre"]),
+            _sanitizar_celda_excel(lc["categoria"]),
+            _sanitizar_celda_excel(lc["descuento"]),
+            _sanitizar_celda_excel(str(lc["telefono"] or "")),
+            _sanitizar_celda_excel(lc["direccion"]),
+            _sanitizar_celda_excel(lc["horarios"]),
+            _sanitizar_celda_excel(lc["rango_precio"]),
+            _sanitizar_celda_excel(lc["fecha_registro"]),
+        ])
+        for col_i in range(1, len(enc_com) + 1):
+            ws_com.cell(row=idx_c, column=col_i).alignment = cell_align
+    _estilizar_hoja(ws_com, enc_com, text_cols={'E'})
 
     output = BytesIO()
     wb.save(output)
     output.seek(0)
     wb.close()
 
+    _registrar_auditoria(
+        "Exportar Excel",
+        f"Descargó Excel ({len(solicitudes)} solicitudes, {len(reimpresiones)} reimpresiones, {len(socios_rows)} socios, {len(locales_rows)} comercios)"
+    )
+
     fecha_descarga = datetime.now().strftime("%Y%m%d_%H%M")
     return send_file(
         output,
         as_attachment=True,
-        download_name=f"Reporte_Solicitudes_SPE_{fecha_descarga}.xlsx",
+        download_name=f"Reporte_SPE_UNACAR_{fecha_descarga}.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
