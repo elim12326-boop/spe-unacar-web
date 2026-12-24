@@ -307,20 +307,26 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
     safe_name = secure_filename(nombre.lower()) or "local"
     ts = int(time.time())
 
+    _img_exts = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+    _menu_exts = _img_exts + ('.pdf',)
+
     if foto_portada and foto_portada.filename != '':
         ext = os.path.splitext(foto_portada.filename)[1].lower()
-        filename_portada = secure_filename(f"portada_{safe_name}_{ts}{ext}")
-        foto_portada.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_portada))
+        if ext in _img_exts:
+            filename_portada = secure_filename(f"portada_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
+            foto_portada.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_portada))
 
     if foto_perfil and foto_perfil.filename != '':
         ext = os.path.splitext(foto_perfil.filename)[1].lower()
-        filename_perfil = secure_filename(f"perfil_{safe_name}_{ts}{ext}")
-        foto_perfil.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_perfil))
+        if ext in _img_exts:
+            filename_perfil = secure_filename(f"perfil_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
+            foto_perfil.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_perfil))
 
     if archivo_menu_file and archivo_menu_file.filename != '':
         ext = os.path.splitext(archivo_menu_file.filename)[1].lower()
-        filename_menu = secure_filename(f"menu_{safe_name}_{ts}{ext}")
-        archivo_menu_file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_menu))
+        if ext in _menu_exts:
+            filename_menu = secure_filename(f"menu_{safe_name}_{ts}_{secrets.token_hex(2)}{ext}")
+            archivo_menu_file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename_menu))
 
     fecha_actual_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
@@ -374,9 +380,11 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
 
     for idx, g_file in enumerate(archivos_galeria):
         if g_file and g_file.filename != '':
-            g_filename = secure_filename(f"galeria_{target_local_id}_{ts}_{idx}_{g_file.filename}")
-            g_file.save(os.path.join(app.config['UPLOAD_FOLDER'], g_filename))
-            conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (target_local_id, g_filename))
+            g_ext = os.path.splitext(g_file.filename)[1].lower()
+            if g_ext in _img_exts:
+                g_filename = secure_filename(f"galeria_{target_local_id}_{ts}_{idx}_{secrets.token_hex(2)}{g_ext}")
+                g_file.save(os.path.join(app.config['UPLOAD_FOLDER'], g_filename))
+                conn.execute('INSERT INTO fotos_locales (local_id, foto) VALUES (?, ?)', (target_local_id, g_filename))
 
     esp_titulos = form_data.getlist('esp_titulo[]')
     esp_descs = form_data.getlist('esp_desc[]')
@@ -397,8 +405,10 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
             foto_esp_name = esp_existentes[i] if i < len(esp_existentes) else ""
             if i < len(esp_fotos) and esp_fotos[i] and esp_fotos[i].filename != '':
                 f_esp = esp_fotos[i]
-                foto_esp_name = secure_filename(f"esp_{target_local_id}_{ts}_{i}_{f_esp.filename}")
-                f_esp.save(os.path.join(app.config['UPLOAD_FOLDER'], foto_esp_name))
+                e_ext = os.path.splitext(f_esp.filename)[1].lower()
+                if e_ext in _img_exts:
+                    foto_esp_name = secure_filename(f"esp_{target_local_id}_{ts}_{i}_{secrets.token_hex(2)}{e_ext}")
+                    f_esp.save(os.path.join(app.config['UPLOAD_FOLDER'], foto_esp_name))
 
             conn.execute('''
                 INSERT INTO especiales_locales (local_id, titulo, descripcion, precio, foto, terminos)
@@ -411,6 +421,8 @@ def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
 _GEMINI_CLIENT_CACHE = {"api_key": None, "vertexai": None, "client": None}
 
 def get_gemini_client():
+    if os.environ.get("SPE_OFFLINE_MODE") == "1":
+        return None
     api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
     if not api_key:
         return None
@@ -2105,17 +2117,18 @@ def admin():
                 if sol_id.isdigit():
                     sol = conn.execute('SELECT * FROM solicitudes_credencial WHERE id = ?', (int(sol_id),)).fetchone()
                     if sol:
+                        mat_norm = re.sub(r'\s+', '', (sol['matricula'] or '').strip()).upper()
                         foto_socio = None
                         if sol['foto_rostro']:
                             origen_foto = os.path.join(FOTOS_FOLDER, sol['foto_rostro'])
                             if os.path.isfile(origen_foto):
                                 ext = os.path.splitext(sol['foto_rostro'])[1].lower() or '.jpg'
-                                safe_mat = secure_filename(sol['matricula']) or f"socio_{sol['id']}"
-                                foto_socio = secure_filename(f"socio_{safe_mat}_{int(time.time())}{ext}")
+                                safe_mat = secure_filename(mat_norm) or f"socio_{sol['id']}"
+                                foto_socio = secure_filename(f"socio_{safe_mat}_{int(time.time())}_{secrets.token_hex(2)}{ext}")
                                 destino_foto = os.path.join(app.config['UPLOAD_FOLDER'], foto_socio)
                                 shutil.copy2(origen_foto, destino_foto)
 
-                        existente = conn.execute('SELECT foto FROM socios WHERE id = ?', (sol['matricula'],)).fetchone()
+                        existente = conn.execute('SELECT foto FROM socios WHERE UPPER(id) = ?', (mat_norm,)).fetchone()
                         if existente:
                             if not foto_socio:
                                 foto_socio = existente['foto']
@@ -2133,14 +2146,15 @@ def admin():
                                 estatus='ACTIVO',
                                 vigencia=excluded.vigencia,
                                 foto=COALESCE(excluded.foto, socios.foto)
-                        ''', (sol['matricula'], sol['nombre'], sol['carrera'], vigencia_in, foto_socio))
+                        ''', (mat_norm, sol['nombre'], sol['carrera'], vigencia_in, foto_socio))
 
                         conn.execute(
                             'UPDATE solicitudes_credencial SET estatus = ?, notas = ? WHERE id = ?',
                             ('Aprobada', notas_in or f"Activado como socio (vigencia {vigencia_in})", int(sol_id))
                         )
                         conn.commit()
-                        flash(f"Solicitud de {sol['nombre']} ({sol['matricula']}) aprobada y activada como socio.", "success")
+                        _registrar_auditoria("Aprobar Solicitud", f"{sol['nombre']} ({mat_norm}) · Vigencia {vigencia_in}")
+                        flash(f"Solicitud de {sol['nombre']} ({mat_norm}) aprobada y activada como socio.", "success")
                 return redirect(url_for('admin', tab='tab-solicitudes'))
 
             elif action == 'rechazar_solicitud':
@@ -2287,6 +2301,7 @@ def admin():
 
                 conn.commit()
                 invalidar_cache_asistente()
+                _registrar_auditoria("Guardar Comercio", f"Comercio '{nombre}' (#{target_local_id})")
                 flash(f"Comercio '{nombre}' guardado correctamente.{msg_extra}", "success")
                 return redirect(url_for('admin', tab='tab-local-form'))
 
@@ -2329,6 +2344,7 @@ def admin():
                     conn.execute('DELETE FROM locales WHERE id = ?', (local_id,))
                     conn.commit()
                     invalidar_cache_asistente()
+                    _registrar_auditoria("Eliminar Comercio", f"Eliminó '{row_del['nombre'] if row_del else local_id}' (#{local_id})")
                     flash("Comercio eliminado correctamente.", "success")
                 return_tab = request.form.get('return_tab', '').strip()
                 dest_tab = return_tab if return_tab in ('tab-locales-lista', 'tab-local-form') else 'tab-locales-lista'
@@ -2646,6 +2662,16 @@ def descargar_respaldo_completo():
                 for pfile in _PORTAL_UPLOADS_DIR.iterdir():
                     if pfile.is_file():
                         zf.write(str(pfile), arcname=f'static/fotos/uploads/{pfile.name}')
+            if os.path.isdir(FOTOS_FOLDER):
+                for fname in os.listdir(FOTOS_FOLDER):
+                    fpath = os.path.join(FOTOS_FOLDER, fname)
+                    if os.path.isfile(fpath):
+                        zf.write(fpath, arcname=f'uploads/fotos/{fname}')
+            if os.path.isdir(CREDENCIALES_FOLDER):
+                for fname in os.listdir(CREDENCIALES_FOLDER):
+                    fpath = os.path.join(CREDENCIALES_FOLDER, fname)
+                    if os.path.isfile(fpath):
+                        zf.write(fpath, arcname=f'uploads/credenciales/{fname}')
     finally:
         if tmp_db and os.path.exists(tmp_db):
             try:
@@ -2706,6 +2732,20 @@ def importar_respaldo_completo():
                             with zf.open(info) as src, open(os.path.join(UPLOAD_FOLDER, fname), 'wb') as out:
                                 out.write(src.read())
                             importados += 1
+                elif name.startswith('uploads/fotos/'):
+                    fname = secure_filename(os.path.basename(name))
+                    if fname:
+                        os.makedirs(FOTOS_FOLDER, exist_ok=True)
+                        with zf.open(info) as src, open(os.path.join(FOTOS_FOLDER, fname), 'wb') as out:
+                            out.write(src.read())
+                        importados += 1
+                elif name.startswith('uploads/credenciales/'):
+                    fname = secure_filename(os.path.basename(name))
+                    if fname:
+                        os.makedirs(CREDENCIALES_FOLDER, exist_ok=True)
+                        with zf.open(info) as src, open(os.path.join(CREDENCIALES_FOLDER, fname), 'wb') as out:
+                            out.write(src.read())
+                        importados += 1
         _registrar_auditoria("Importar respaldo", f"Importó {importados} archivo(s) desde {secure_filename(archivo.filename)}")
         flash(f"✓ Respaldo importado correctamente ({importados} archivos actualizados).", "success")
     except Exception as exc:
@@ -4138,9 +4178,9 @@ def api_comercios_nuevo():
         cursor.execute('''
             INSERT INTO locales (
                 nombre, descuento, categoria, direccion, descripcion,
-                condiciones, titulo_especiales, rango_precio, fecha_registro
+                condiciones, titulo_especiales, rango_precio, fecha_registro, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             "Nuevo Comercio SPE",
             "10% OFF",
@@ -4151,11 +4191,14 @@ def api_comercios_nuevo():
             "Especiales para Estudiantes",
             "$$",
             fecha_actual_str,
+            fecha_actual_str,
         ))
         new_id = cursor.lastrowid
         conn.commit()
     finally:
         conn.close()
+    invalidar_cache_asistente()
+    _registrar_auditoria("Nuevo Comercio Visual", f"Creó comercio #{new_id} desde el editor visual")
     return jsonify({"ok": True, "id": new_id, "url": f"/perfil/{new_id}"})
 
 @app.route('/api/comercios/<int:local_id>', methods=['GET', 'PUT'])
@@ -4193,6 +4236,7 @@ def api_comercio_detalle(local_id):
             values = list(updates.values()) + [local_id]
             conn.execute(f"UPDATE locales SET {set_clause} WHERE id = ?", values)
             conn.commit()
+            invalidar_cache_asistente()
         return jsonify({"ok": True, "updated": list(updates.keys())})
     finally:
         conn.close()
@@ -4438,8 +4482,8 @@ def api_comercio_cuenta(local_id):
         cuenta_actual = conn.execute('SELECT id FROM comercio_users WHERE local_id = ?', (local_id,)).fetchone()
         if cuenta_actual:
             if com_pass:
-                if len(com_pass) < 6:
-                    return jsonify({"error": "La contraseña debe tener al menos 6 caracteres."}), 400
+                if len(com_pass) < 8 or com_pass.lower() == com_user.lower():
+                    return jsonify({"error": "La contraseña debe tener al menos 8 caracteres y ser distinta al usuario."}), 400
                 conn.execute(
                     'UPDATE comercio_users SET username = ?, password_hash = ?, activo = ? WHERE local_id = ?',
                     (com_user, generate_password_hash(com_pass), com_activo, local_id)
@@ -4450,8 +4494,8 @@ def api_comercio_cuenta(local_id):
                     (com_user, com_activo, local_id)
                 )
         else:
-            if len(com_pass) < 6:
-                return jsonify({"error": "Para crear una cuenta nueva, escribe una contraseña de al menos 6 caracteres."}), 400
+            if len(com_pass) < 8 or com_pass.lower() == com_user.lower():
+                return jsonify({"error": "Para crear una cuenta nueva, escribe una contraseña de al menos 8 caracteres distinta al usuario."}), 400
             conn.execute(
                 'INSERT INTO comercio_users (local_id, username, password_hash, activo, fecha_registro) VALUES (?, ?, ?, ?, ?)',
                 (local_id, com_user, generate_password_hash(com_pass), com_activo, datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
@@ -4462,6 +4506,27 @@ def api_comercio_cuenta(local_id):
 
     _registrar_auditoria("Cuenta de Comercio", f"Actualizó acceso '{com_user}' para local #{local_id}")
     return jsonify({"ok": True, "username": com_user, "activo": com_activo})
+
+
+@app.errorhandler(413)
+def _handle_413(exc):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "El archivo supera el tamaño máximo permitido (150 MB)."}), 413
+    flash("El archivo supera el tamaño máximo permitido.", "danger")
+    return redirect(request.referrer or url_for('admin'))
+
+
+@app.errorhandler(Exception)
+def _handle_unexpected_api_error(exc):
+    from werkzeug.exceptions import HTTPException
+    if isinstance(exc, HTTPException):
+        if request.path.startswith('/api/'):
+            return jsonify({"error": exc.description or f"Error HTTP {exc.code}"}), exc.code
+        return exc
+    app.logger.exception("Error inesperado en %s: %s", request.path, exc)
+    if request.path.startswith('/api/'):
+        return jsonify({"error": f"Error interno del servidor: {exc}"}), 500
+    raise exc
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8000))
