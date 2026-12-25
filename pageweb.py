@@ -1196,18 +1196,20 @@ def convenios_inicio():
             FROM locales l
             LEFT JOIN comentarios_locales c ON c.local_id = l.id
             GROUP BY l.id
-            ORDER BY COALESCE(promedio_cal, 0) DESC, total_resenas DESC, l.id DESC
-            LIMIT 6
+            ORDER BY RANDOM()
+            LIMIT 3
             '''
         ).fetchall()
     finally:
         conn.close()
 
-    return render_template(
+    resp = app.make_response(render_template(
         'index.html',
         categorias_home=categorias_home,
         locales_destacados=locales_destacados
-    )
+    ))
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+    return resp
 
 @app.route('/directorio')
 def directorio():
