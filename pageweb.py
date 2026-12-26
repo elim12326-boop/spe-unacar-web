@@ -20,7 +20,13 @@ from werkzeug.utils import secure_filename
 import openpyxl
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Font, PatternFill, Alignment
-from PIL import Image as PILImage, ImageOps
+try:
+    from PIL import Image as PILImage, ImageOps
+    HAS_PIL = hasattr(PILImage, "Image")
+except ImportError:
+    PILImage = None
+    ImageOps = None
+    HAS_PIL = False
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -301,7 +307,7 @@ def _guardar_imagen_optimizada(file_obj, carpeta, base_name, ext):
     """Optimiza imágenes JPG/PNG/WebP (máx. 1600px, WebP q=82) con Pillow; si no está disponible (Android), guarda directo."""
     os.makedirs(carpeta, exist_ok=True)
     ext_l = (ext or '').lower()
-    if ext_l in ('.jpg', '.jpeg', '.png', '.webp'):
+    if HAS_PIL and ext_l in ('.jpg', '.jpeg', '.png', '.webp'):
         try:
             raw = file_obj.read()
             if raw:
@@ -2486,6 +2492,16 @@ def admin():
                 hoja_usada = ""
                 try:
                     raw_bytes = archivo.read()
+                    if not raw_bytes:
+                        flash("El archivo seleccionado está vacío (0 bytes).", "warning")
+                        return redirect(url_for('admin', tab='tab-socios-lista'))
+                    if ext_s in ('.xlsx', '.xlsm') and raw_bytes[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1':
+                        flash(
+                            "Este archivo está en formato antiguo (.xls) o protegido con contraseña de apertura. "
+                            "Ábrelo en Excel, guárdalo sin contraseña como 'Libro de Excel (.xlsx)' y vuelve a importarlo.",
+                            "warning",
+                        )
+                        return redirect(url_for('admin', tab='tab-socios-lista'))
                     if ext_s == '.csv':
                         import csv
                         try:
@@ -2493,7 +2509,7 @@ def admin():
                         except UnicodeDecodeError:
                             text_csv = raw_bytes.decode('latin-1')
                         sample_line = text_csv.splitlines()[0] if text_csv.splitlines() else ''
-                        delim = ';' if sample_line.count(';') > sample_line.count(',') else ','
+                        delim = '\t' if sample_line.count('\t') > max(sample_line.count(','), sample_line.count(';')) else (';' if sample_line.count(';') > sample_line.count(',') else ',')
                         reader = csv.reader(text_csv.splitlines(), delimiter=delim)
                         for idx_csv, r in enumerate(reader, start=1):
                             row_vals = [_celda_excel_a_texto(c) for c in r]
@@ -2501,49 +2517,75 @@ def admin():
                                 filas.append((idx_csv, row_vals))
                     else:
                         from openpyxl import load_workbook
-                        wb_in = load_workbook(BytesIO(raw_bytes), data_only=True)
+                        wb_in = None
+                        try:
+                            wb_in = load_workbook(BytesIO(raw_bytes), read_only=True, data_only=True)
+                        except Exception:
+                            wb_in = load_workbook(BytesIO(raw_bytes), data_only=True)
 
-                        def _tiene_datos_hoja(ws_obj):
-                            for r_i, r_v in enumerate(ws_obj.iter_rows(values_only=True)):
-                                if r_i == 0:
-                                    continue
-                                if any(c is not None and str(c).strip() != '' for c in r_v):
-                                    return True
-                            return False
+                        def _leer_filas_hoja(ws_obj, max_vacias=5000):
+                            res_f = []
+                            vacias = 0
+                            for r_num_i, r_v in enumerate(ws_obj.iter_rows(values_only=True), start=1):
+                                row_vals_i = [_celda_excel_a_texto(c) for c in r_v]
+                                if any(row_vals_i):
+                                    res_f.append((r_num_i, row_vals_i))
+                                    vacias = 0
+                                else:
+                                    vacias += 1
+                                    if vacias >= max_vacias and res_f:
+                                        break
+                            return res_f
 
-                        ws_in = None
-                        sheet_map = {name.strip().lower(): wb_in[name] for name in wb_in.sheetnames}
-                        if 'socios' in sheet_map and _tiene_datos_hoja(sheet_map['socios']):
-                            ws_in = sheet_map['socios']
-                        elif 'bd_general' in sheet_map and _tiene_datos_hoja(sheet_map['bd_general']):
-                            ws_in = sheet_map['bd_general']
-                        elif 'socios' in sheet_map:
-                            ws_in = sheet_map['socios']
-                        elif 'bd_general' in sheet_map:
-                            ws_in = sheet_map['bd_general']
-                        else:
-                            ws_in = wb_in.active
-                        hoja_usada = ws_in.title
+                        sheet_map = {name.strip().lower(): name for name in wb_in.sheetnames}
+                        hojas_omitir_baja = {
+                            'dashboard', 'guia_uso', 'panel_captura', 'vista_qrs',
+                            'catálogo_unacar', 'catalogo_unacar', 'bitacora', 'comercios', 'reimpresiones'
+                        }
+                        orden_hojas = []
+                        for pref in ('socios', 'bd_general'):
+                            if pref in sheet_map:
+                                orden_hojas.append(sheet_map[pref])
+                        for nm in wb_in.sheetnames:
+                            if nm not in orden_hojas and nm.strip().lower() not in hojas_omitir_baja:
+                                orden_hojas.append(nm)
+                        for nm in wb_in.sheetnames:
+                            if nm not in orden_hojas:
+                                orden_hojas.append(nm)
 
-                        for r_num, r in enumerate(ws_in.iter_rows(values_only=True), start=1):
-                            row_vals = [_celda_excel_a_texto(c) for c in r]
-                            if any(row_vals):
-                                filas.append((r_num, row_vals))
-
-                        # Extraer imágenes incrustadas por (fila_1idx, col_0idx) para distinguir Foto Rostro vs Credencial
-                        for xl_img in getattr(ws_in, '_images', []) or []:
+                        mejor_hoja = None
+                        mejor_filas = []
+                        fallback_hoja = None
+                        fallback_filas = []
+                        for nm in orden_hojas:
                             try:
-                                anchor = getattr(xl_img, 'anchor', None)
-                                anchor_from = getattr(anchor, '_from', None)
-                                if anchor_from is not None:
-                                    img_row = int(anchor_from.row) + 1
-                                    img_col = int(anchor_from.col)
-                                    img_data = xl_img._data() if callable(getattr(xl_img, '_data', None)) else None
-                                    if img_data and (img_row, img_col) not in imagenes_por_celda:
-                                        imagenes_por_celda[(img_row, img_col)] = img_data
+                                cand_filas = _leer_filas_hoja(wb_in[nm])
                             except Exception:
-                                pass
+                                continue
+                            if not cand_filas:
+                                continue
+                            if fallback_hoja is None:
+                                fallback_hoja, fallback_filas = nm, cand_filas
+                            h_idx_c, _ = _detectar_encabezado_socios(cand_filas)
+                            if h_idx_c is not None and len(cand_filas) > h_idx_c + 1:
+                                mejor_hoja, mejor_filas = nm, cand_filas
+                                break
+                            if mejor_hoja is None and h_idx_c is not None:
+                                mejor_hoja, mejor_filas = nm, cand_filas
+
+                        if mejor_hoja is not None:
+                            hoja_usada = mejor_hoja
+                            filas = mejor_filas
+                        elif fallback_hoja is not None:
+                            hoja_usada = fallback_hoja
+                            filas = fallback_filas
                         wb_in.close()
+
+                        if hoja_usada:
+                            imagenes_por_celda = _extraer_imagenes_xlsx_zip(raw_bytes, hoja_usada)
+                except zipfile.BadZipFile:
+                    flash("El archivo no es un Excel (.xlsx / .xlsm) válido o está dañado/encriptado.", "danger")
+                    return redirect(url_for('admin', tab='tab-socios-lista'))
                 except Exception as exc:
                     flash(f"No se pudo leer el archivo: {exc}", "danger")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
@@ -2552,27 +2594,39 @@ def admin():
                     flash("El archivo no contiene registros de socios para importar.", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
 
-                # Detección inteligente de columnas por encabezado (100% compatible con BD_General 20 cols, Socios, .xlsm y CSV)
-                hdr_norm = [_normalizar_busqueda(c) for c in filas[0][1]]
-                col_mat = next((i for i, h in enumerate(hdr_norm) if 'matric' in h), None)
-                if col_mat is None:
-                    col_mat = next((i for i, h in enumerate(hdr_norm) if h in ('id', 'id / matricula', 'matricula / id', 'clave')), None)
-                col_nom = next((i for i, h in enumerate(hdr_norm) if 'nombre' in h), None)
-                col_car = next((i for i, h in enumerate(hdr_norm) if 'carrera' in h), None)
-                col_est = next((i for i, h in enumerate(hdr_norm) if ('estatus' in h or 'estado' in h) and 'qr' not in h), None)
-                col_vig = next((i for i, h in enumerate(hdr_norm) if 'vigencia' in h or 'vencimiento' in h), None)
-                col_cor = next((i for i, h in enumerate(hdr_norm) if 'correo' in h or 'email' in h), None)
-                col_tel = next((i for i, h in enumerate(hdr_norm) if 'tel' in h or 'whatsapp' in h), None)
-                col_sem = next((i for i, h in enumerate(hdr_norm) if 'semestre' in h), None)
-                col_ori = next((i for i, h in enumerate(hdr_norm) if 'origen' in h), None)
-                col_not = next((i for i, h in enumerate(hdr_norm) if 'nota' in h or 'entrega' in h), None)
-                col_idspe = next((i for i, h in enumerate(hdr_norm) if 'idspe' in h), None)
-                col_rol = next((i for i, h in enumerate(hdr_norm) if 'cargo' in h or 'rol' in h), None)
-                col_freg = next((i for i, h in enumerate(hdr_norm) if 'fecha' in h and 'entrega' not in h), None)
-                col_foto = next((i for i, h in enumerate(hdr_norm) if 'foto' in h), None)
-
-                tiene_encabezado = (col_mat is not None and col_nom is not None)
-                filas_datos = filas[1:] if tiene_encabezado else filas
+                # Detección inteligente de fila de encabezado (soporta Fila 1 BD_General/Socios, Fila 2 Fac_*, Fila 3 Lista_Entrega, etc.)
+                hdr_idx, col_map = _detectar_encabezado_socios(filas)
+                tiene_encabezado = (hdr_idx is not None)
+                if tiene_encabezado:
+                    col_mat = col_map['mat']
+                    col_nom = col_map['nom']
+                    col_car = col_map['car']
+                    col_est = col_map['est']
+                    col_vig = col_map['vig']
+                    col_cor = col_map['cor']
+                    col_tel = col_map['tel']
+                    col_sem = col_map['sem']
+                    col_ori = col_map['ori']
+                    col_not = col_map['not']
+                    col_idspe = col_map['idspe']
+                    col_rol = col_map['rol']
+                    col_freg = col_map['freg']
+                    col_foto = col_map['foto']
+                    filas_datos = filas[hdr_idx + 1:]
+                else:
+                    # Sin encabezados reconocibles: solo aceptar si parece un CSV/lista simple (2..6 cols, sin banner ni hoja ajena)
+                    primera_no_vacia = [c for c in filas[0][1] if c.strip()]
+                    primera_txt = _normalizar_busqueda(" ".join(primera_no_vacia))
+                    if len(primera_no_vacia) < 2 or any(w in primera_txt for w in ('comercio', 'dashboard', 'padron', 'bitacora', 'guia de uso')):
+                        flash(
+                            f"No se encontraron columnas de Matrícula y Nombre en la hoja '{hoja_usada or 'activa'}'. "
+                            "Asegúrate de subir un Excel de Socios, BD_General, Fac_* o Lista de Entrega válido.",
+                            "warning",
+                        )
+                        return redirect(url_for('admin', tab='tab-socios-lista'))
+                    col_mat = col_nom = col_car = col_est = col_vig = col_cor = col_tel = None
+                    col_sem = col_ori = col_not = col_idspe = col_rol = col_freg = col_foto = None
+                    filas_datos = filas
 
                 nuevos_s, actualizados_s = 0, 0
                 vig_def = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
@@ -2585,7 +2639,7 @@ def admin():
                     if tiene_encabezado:
                         raw_mat = _gv(col_mat)
                         snombre = _gv(col_nom)
-                        scarrera = _gv(col_car) or 'UNACAR'
+                        scarrera = _gv(col_car)
                         raw_est = _gv(col_est)
                         raw_vig = _gv(col_vig)
                         scorreo = _gv(col_cor)
@@ -2599,7 +2653,7 @@ def admin():
                     else:
                         raw_mat = row_vals[0]
                         snombre = row_vals[1] if len(row_vals) > 1 else ''
-                        scarrera = (row_vals[2] if len(row_vals) > 2 else '') or 'UNACAR'
+                        scarrera = (row_vals[2] if len(row_vals) > 2 else '')
                         c3 = row_vals[3] if len(row_vals) > 3 else ''
                         c4 = row_vals[4] if len(row_vals) > 4 else ''
                         if c3.upper() in ('ACTIVO', 'INACTIVO'):
@@ -2610,10 +2664,12 @@ def admin():
 
                     sid = re.sub(r'\s+', '', raw_mat).upper()
                     snombre = snombre.strip()
-                    scarrera = scarrera.strip() or 'UNACAR'
-                    if scarrera == "Ingeniería en Tecnologías de Cómputo y Comunica":
-                        scarrera = "Ingeniería en Tecnologías de Cómputo y Comunicaciones"
-                    svig = raw_vig.strip() or vig_def
+                    scarrera_raw = scarrera.strip()
+                    if scarrera_raw == "Ingeniería en Tecnologías de Cómputo y Comunica":
+                        scarrera_raw = "Ingeniería en Tecnologías de Cómputo y Comunicaciones"
+                    scarrera = scarrera_raw or 'UNACAR'
+                    raw_vig_clean = raw_vig.strip()
+                    svig = raw_vig_clean or vig_def
                     est_up = raw_est.strip().upper()
                     es_rechazo_explicito = any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND'))
                     es_pendiente = ('PENDIENT' in est_up)
@@ -2626,7 +2682,7 @@ def admin():
                         continue
 
                     ex_s = conn.execute(
-                        'SELECT id, foto, estatus, correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro FROM socios WHERE UPPER(id) = ?',
+                        'SELECT id, foto, estatus, carrera, vigencia, correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro FROM socios WHERE UPPER(id) = ?',
                         (sid,)
                     ).fetchone()
                     nueva_foto_excel = None
@@ -2638,9 +2694,10 @@ def admin():
                             if ir == r_num:
                                 raw_img = ib
                                 break
-                    if raw_img:
+                    if raw_img and len(raw_img) >= 16 and (raw_img[:2] == b'\xff\xd8' or raw_img[:4] in (b'\x89PNG', b'RIFF', b'GIF8')):
                         try:
-                            img_ext = '.png' if raw_img[:4] == b'\x89PNG' else ('.webp' if raw_img[:4] == b'RIFF' else '.jpg')
+                            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+                            img_ext = '.png' if raw_img[:4] == b'\x89PNG' else ('.webp' if raw_img[:4] == b'RIFF' else ('.gif' if raw_img[:4] == b'GIF8' else '.jpg'))
                             safe_id = secure_filename(sid) or "socio"
                             fname_img = f"socio_{safe_id}_{int(time.time())}_{secrets.token_hex(2)}{img_ext}"
                             dst_img = os.path.join(app.config['UPLOAD_FOLDER'], fname_img)
@@ -2656,6 +2713,8 @@ def admin():
                         # No degradar accidentalmente un socio ya ACTIVO si en Excel solo estaba Pendiente de Validación
                         est_actual_s = (ex_s['estatus'] or '').strip().upper()
                         sest_final = 'ACTIVO' if (est_actual_s == 'ACTIVO' and es_pendiente and not es_rechazo_explicito) else sest
+                        carrera_fin = scarrera_raw or (ex_s['carrera'] or 'UNACAR')
+                        vig_fin = _normalizar_vigencia_input(raw_vig_clean) if raw_vig_clean else (ex_s['vigencia'] or svig)
                         foto_fin = nueva_foto_excel or ex_s['foto']
                         if nueva_foto_excel and ex_s['foto'] and ex_s['foto'] != nueva_foto_excel:
                             try:
@@ -2676,7 +2735,7 @@ def admin():
                                cargo_rol = COALESCE(NULLIF(?, ''), cargo_rol),
                                fecha_registro = COALESCE(NULLIF(?, ''), fecha_registro)
                                WHERE id = ?''',
-                            (snombre, scarrera, sest_final, svig, foto_fin, ahora_imp,
+                            (snombre, carrera_fin, sest_final, vig_fin, foto_fin, ahora_imp,
                              scorreo, stelefono, ssemestre, sorigen, snotas, sidspe, srol, sfreg, ex_s['id'])
                         )
                         actualizados_s += 1
@@ -4394,6 +4453,11 @@ def _sanitizar_celda_excel(valor):
     return texto
 
 
+_EXCEL_ERROR_TOKENS = {
+    "#VALUE!", "#REF!", "#N/A", "#NAME?", "#DIV/0!", "#NUM!", "#NULL!", "#GETTING_DATA"
+}
+
+
 def _celda_excel_a_texto(valor):
     """Convierte cualquier celda leída de Excel/CSV (fecha, float entero, texto escapado) en texto limpio."""
     if valor is None:
@@ -4409,7 +4473,136 @@ def _celda_excel_a_texto(valor):
     texto = str(valor).strip()
     if len(texto) > 1 and texto[0] == "'":
         texto = texto[1:].strip()
+    if texto.upper() in _EXCEL_ERROR_TOKENS:
+        return ""
     return texto
+
+
+def _detectar_encabezado_socios(filas_hoja, max_scan=15):
+    """
+    Busca en las primeras filas no vacías la fila real de encabezados que contenga Matrícula/ID y Nombre.
+    Soporta BD_General (Fila 1), Socios (Fila 1), Fac_* (Fila 2), Lista_Entrega (Fila 3) y plantillas con título.
+    Devuelve (indice_en_filas, dict_columnas) o (None, None).
+    """
+    for idx_f, (_, row_vals) in enumerate(filas_hoja[:max_scan]):
+        hdr_norm = [_normalizar_busqueda(c) for c in row_vals]
+        col_mat = next((i for i, h in enumerate(hdr_norm) if 'matric' in h), None)
+        if col_mat is None:
+            col_mat = next((i for i, h in enumerate(hdr_norm) if h in ('id', 'id / matricula', 'matricula / id', 'clave')), None)
+        col_nom = next((i for i, h in enumerate(hdr_norm) if 'nombre' in h and 'comercio' not in h), None)
+        if col_mat is not None and col_nom is not None:
+            return idx_f, {
+                'mat': col_mat,
+                'nom': col_nom,
+                'car': next((i for i, h in enumerate(hdr_norm) if 'carrera' in h or 'programa academico' in h), None),
+                'est': next((i for i, h in enumerate(hdr_norm) if ('estatus' in h or 'estado' in h) and 'qr' not in h), None),
+                'vig': next((i for i, h in enumerate(hdr_norm) if 'vigencia' in h or 'vencimiento' in h), None),
+                'cor': next((i for i, h in enumerate(hdr_norm) if 'correo' in h or 'email' in h), None),
+                'tel': next((i for i, h in enumerate(hdr_norm) if 'tel' in h or 'whatsapp' in h), None),
+                'sem': next((i for i, h in enumerate(hdr_norm) if 'semestre' in h), None),
+                'ori': next((i for i, h in enumerate(hdr_norm) if 'origen' in h), None),
+                'not': next((i for i, h in enumerate(hdr_norm) if 'nota' in h or 'entrega' in h), None),
+                'idspe': next((i for i, h in enumerate(hdr_norm) if 'idspe' in h), None),
+                'rol': next((i for i, h in enumerate(hdr_norm) if 'cargo' in h or 'rol' in h), None),
+                'freg': next((i for i, h in enumerate(hdr_norm) if 'fecha' in h and 'entrega' not in h), None),
+                'foto': next((i for i, h in enumerate(hdr_norm) if 'foto' in h), None),
+            }
+    return None, None
+
+
+def _extraer_imagenes_xlsx_zip(raw_bytes, sheet_title):
+    """
+    Extrae imágenes incrustadas de una hoja .xlsx/.xlsm leyendo directamente el XML del ZIP (sin Pillow ni openpyxl).
+    Soporta oneCellAnchor y twoCellAnchor en Windows, Render y Android offline.
+    Devuelve {(fila_1idx, col_0idx): bytes_imagen}.
+    """
+    import posixpath
+    import xml.etree.ElementTree as ET
+
+    resultado = {}
+    if not raw_bytes or not sheet_title:
+        return resultado
+    try:
+        with zipfile.ZipFile(BytesIO(raw_bytes), 'r') as zf:
+            names = set(zf.namelist())
+            if 'xl/workbook.xml' not in names or 'xl/_rels/workbook.xml.rels' not in names:
+                return resultado
+
+            wb_root = ET.fromstring(zf.read('xl/workbook.xml'))
+            wb_rels_root = ET.fromstring(zf.read('xl/_rels/workbook.xml.rels'))
+            wb_rels = {
+                el.attrib.get('Id', ''): el.attrib.get('Target', '')
+                for el in wb_rels_root
+                if el.tag.endswith('Relationship')
+            }
+
+            sheet_path = None
+            for el in wb_root.iter():
+                if el.tag.endswith('sheet') and el.attrib.get('name') == sheet_title:
+                    rid = next((v for k, v in el.attrib.items() if k.endswith('}id') or k == 'r:id'), '')
+                    tgt = wb_rels.get(rid, '')
+                    if tgt:
+                        sheet_path = tgt.lstrip('/') if tgt.startswith('/') else posixpath.normpath(posixpath.join('xl', tgt))
+                    break
+            if not sheet_path or sheet_path not in names:
+                return resultado
+
+            sh_dir, sh_base = posixpath.split(sheet_path)
+            sh_rels_path = posixpath.join(sh_dir, '_rels', f'{sh_base}.rels')
+            if sh_rels_path not in names:
+                return resultado
+
+            sh_rels_root = ET.fromstring(zf.read(sh_rels_path))
+            drawing_paths = []
+            for el in sh_rels_root:
+                if el.tag.endswith('Relationship') and 'drawing' in (el.attrib.get('Type', '').lower()):
+                    tgt = el.attrib.get('Target', '')
+                    if tgt:
+                        dp = tgt.lstrip('/') if tgt.startswith('/') else posixpath.normpath(posixpath.join(sh_dir, tgt))
+                        if dp in names:
+                            drawing_paths.append(dp)
+
+            for dp in drawing_paths:
+                d_dir, d_base = posixpath.split(dp)
+                d_rels_path = posixpath.join(d_dir, '_rels', f'{d_base}.rels')
+                if d_rels_path not in names:
+                    continue
+                d_rels_root = ET.fromstring(zf.read(d_rels_path))
+                d_rels = {
+                    el.attrib.get('Id', ''): el.attrib.get('Target', '')
+                    for el in d_rels_root
+                    if el.tag.endswith('Relationship')
+                }
+                d_root = ET.fromstring(zf.read(dp))
+                for anchor in d_root:
+                    tag_l = anchor.tag.lower()
+                    if not (tag_l.endswith('onecellanchor') or tag_l.endswith('twocellanchor')):
+                        continue
+                    row_i = col_i = None
+                    embed_id = None
+                    for child in anchor:
+                        if child.tag.lower().endswith('from'):
+                            for fc in child:
+                                if fc.tag.lower().endswith('row') and fc.text:
+                                    row_i = int(fc.text.strip()) + 1
+                                elif fc.tag.lower().endswith('col') and fc.text:
+                                    col_i = int(fc.text.strip())
+                    for desc in anchor.iter():
+                        if desc.tag.lower().endswith('blip'):
+                            for ak, av in desc.attrib.items():
+                                if ak.endswith('}embed') or ak == 'r:embed':
+                                    embed_id = av
+                                    break
+                            if embed_id:
+                                break
+                    if row_i is not None and col_i is not None and embed_id and embed_id in d_rels:
+                        tgt = d_rels[embed_id]
+                        media_p = tgt.lstrip('/') if tgt.startswith('/') else posixpath.normpath(posixpath.join(d_dir, tgt))
+                        if media_p in names and (row_i, col_i) not in resultado:
+                            resultado[(row_i, col_i)] = zf.read(media_p)
+    except Exception:
+        pass
+    return resultado
 
 
 def _resolver_facultad_carrera(carrera):
@@ -4559,7 +4752,7 @@ def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_ma
 
 def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
     """Convierte y redimensiona una imagen en JPEG ligero (respetando orientación EXIF) para incrustarla en Excel."""
-    if not ruta_archivo or not os.path.isfile(ruta_archivo):
+    if not HAS_PIL or not ruta_archivo or not os.path.isfile(ruta_archivo):
         return None
     ext = os.path.splitext(ruta_archivo)[1].lower()
     if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
@@ -5612,7 +5805,7 @@ def portal_api_upload():
     # Compresión automática a WebP (máx 1600px, calidad 82) para carga rápida en móvil (respeta GIFs animados)
     final_bytes = raw_bytes
     final_ext = ext
-    if mime != "image/gif":
+    if HAS_PIL and mime != "image/gif":
         try:
             with PILImage.open(BytesIO(raw_bytes)) as im:
                 im = ImageOps.exif_transpose(im)
