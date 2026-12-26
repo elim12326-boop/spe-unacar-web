@@ -761,7 +761,6 @@ CATALOGO_CARRERAS = {
     "Ingeniería en Sistemas Computacionales": ("Facultad de Ciencias de la Información", "Fac_Informática"),
     "Ingeniería en Computación": ("Facultad de Ciencias de la Información", "Fac_Informática"),
     "Ingeniería en Diseño Multimedia": ("Facultad de Ciencias de la Información", "Fac_Informática"),
-    "Ingeniería en Tecnologías de Cómputo y Comunica": ("Facultad de Ciencias de la Información", "Fac_Informática"),
     "Ingeniería en Tecnologías de Cómputo y Comunicaciones": ("Facultad de Ciencias de la Información", "Fac_Informática"),
 
     # Facultad de Ciencias de la Salud (Filas 15 a 20)
@@ -4272,7 +4271,10 @@ def _celda_excel_a_texto(valor):
 
 
 def _resolver_facultad_carrera(carrera):
-    info = CATALOGO_CARRERAS.get((carrera or '').strip())
+    c_clean = (carrera or '').strip()
+    if c_clean == "Ingeniería en Tecnologías de Cómputo y Comunica":
+        c_clean = "Ingeniería en Tecnologías de Cómputo y Comunicaciones"
+    info = CATALOGO_CARRERAS.get(c_clean)
     if isinstance(info, (tuple, list)) and info:
         return str(info[0])
     return str(info) if info else ""
