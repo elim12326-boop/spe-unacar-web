@@ -802,9 +802,10 @@ CONDICIONES_DEFAULT = """✔ Válido al presentar tu membresía física de SPE v
 ✔ No acumulable con otras promociones o descuentos vigentes."""
 
 def get_db_connection():
-    conn = sqlite3.connect(DB_NAME, timeout=20.0)
+    conn = sqlite3.connect(DB_NAME, timeout=25.0)
     conn.row_factory = sqlite3.Row
     conn.execute('PRAGMA foreign_keys = ON')
+    conn.execute('PRAGMA busy_timeout = 25000')
     return conn
 
 def init_db():
@@ -4304,10 +4305,15 @@ def exportar_socios_excel():
         for sr in sols_rows if sr['matricula']
     }
     sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
+    calidad_forzada = request.args.get('calidad', '').strip().lower()
+    max_store_s, jpeg_q_s = _resolver_calidad_excel(len(socios_rows), calidad_forzada)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "BD_General"
-    _llenar_hoja_socios_spe(ws, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat)
+    _llenar_hoja_socios_spe(
+        ws, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat,
+        max_store=max_store_s, jpeg_quality=jpeg_q_s, img_cache={},
+    )
 
     output = BytesIO()
     wb.save(output)
@@ -4666,9 +4672,32 @@ def _get_row_val(row_obj, key, default=""):
         return default
 
 
-def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_map=None):
+def _resolver_calidad_excel(total_filas_img, calidad_param=""):
+    """
+    Escala adaptativa de resolución para incrustar fotos en Excel sin agotar los 512 MB de RAM en Render:
+      - <= 80 filas (o ?calidad=hd): 1200 px, JPEG q=92 (600 DPI nítido para credencial física)
+      - 81..200 filas              :  800 px, JPEG q=86
+      - > 200 filas                :  500 px, JPEG q=82
+    """
+    if calidad_param == "hd":
+        return 1200, 92
+    if calidad_param == "ligero":
+        return 500, 82
+    if total_filas_img <= 80:
+        return 1200, 92
+    if total_filas_img <= 200:
+        return 800, 86
+    return 500, 82
+
+
+def _llenar_hoja_socios_spe(
+    ws_soc, socios_rows, sin_fotos=False, solicitudes_map=None,
+    max_store=1200, jpeg_quality=92, img_cache=None,
+):
     """Llena y estiliza una hoja con la estructura exacta de 20 columnas (A..T) de BD_General en el Excel maestro."""
     solicitudes_map = solicitudes_map or {}
+    if img_cache is None:
+        img_cache = {}
     public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
     cell_align = Alignment(vertical="center", wrap_text=True)
     ws_soc.append(BD_GENERAL_HEADERS_SPE)
@@ -4694,8 +4723,12 @@ def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_ma
         cred_name = str(_get_row_val(sol_match, "credencial_inst", "") or "").strip() if sol_match else ""
         ruta_cred = os.path.join(CREDENCIALES_FOLDER, os.path.basename(cred_name)) if cred_name else ""
 
-        img_foto = None if sin_fotos else _preparar_imagen_excel(ruta_foto, max_w=120, max_h=102)
-        img_cred = None if sin_fotos else _preparar_imagen_excel(ruta_cred, max_w=135, max_h=102)
+        img_foto = None if sin_fotos else _preparar_imagen_excel(
+            ruta_foto, max_w=120, max_h=102, max_store=max_store, jpeg_quality=jpeg_quality, img_cache=img_cache
+        )
+        img_cred = None if sin_fotos else _preparar_imagen_excel(
+            ruta_cred, max_w=135, max_h=102, max_store=max_store, jpeg_quality=jpeg_quality, img_cache=img_cache
+        )
         texto_foto = "" if img_foto else (foto_name or "Sin foto")
         if img_cred:
             texto_cred = ""
@@ -4750,11 +4783,11 @@ def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_ma
     _estilizar_hoja_spe(ws_soc, BD_GENERAL_HEADERS_SPE, img_cols={'I': 22, 'J': 24}, text_cols={'D', 'F', 'R', 'T'})
 
 
-def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108, max_store=1200):
+def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108, max_store=1200, jpeg_quality=92, img_cache=None):
     """
     Incrusta la foto en Excel en alta resolución de impresión (hasta 1200x1200 px, JPEG q=92)
     conservando exactamente el tamaño visual miniatura (max_w x max_h) dentro de la celda,
-    para que al importar a Excel y generar credenciales 600 DPI salga nítida sin pixelarse.
+    con caché por ruta para evitar recomprimir duplicados entre hojas.
     """
     if not HAS_PIL or not ruta_archivo or not os.path.isfile(ruta_archivo):
         return None
@@ -4762,26 +4795,32 @@ def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108, max_store=1200):
     if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
         return None
     try:
-        with PILImage.open(ruta_archivo) as im:
-            im = ImageOps.exif_transpose(im)
-            if im.mode in ('RGBA', 'LA', 'P'):
-                fondo = PILImage.new('RGB', im.size, (255, 255, 255))
-                im_rgba = im.convert('RGBA')
-                fondo.paste(im_rgba, mask=im_rgba.split()[-1])
-                im = fondo
-            else:
-                im = im.convert('RGB')
-            # Mantener resolución HD (600 DPI para recuadro 620x854 px) en el archivo embebido
-            im.thumbnail((max_store, max_store), PILImage.Resampling.LANCZOS)
-            orig_w, orig_h = im.size
-            escala_celda = min(max_w / max(orig_w, 1), max_h / max(orig_h, 1), 1.0)
-            buf = BytesIO()
-            im.save(buf, format='JPEG', quality=92, subsampling=0, optimize=True)
-            buf.seek(0)
-            xl_img = XLImage(buf)
-            xl_img.width = max(1, int(round(orig_w * escala_celda)))
-            xl_img.height = max(1, int(round(orig_h * escala_celda)))
-            return xl_img
+        cache_key = (os.path.abspath(ruta_archivo), int(max_store), int(jpeg_quality))
+        cached = img_cache.get(cache_key) if isinstance(img_cache, dict) else None
+        if cached is not None:
+            raw_jpg, orig_w, orig_h = cached
+        else:
+            with PILImage.open(ruta_archivo) as im:
+                im = ImageOps.exif_transpose(im)
+                if im.mode in ('RGBA', 'LA', 'P'):
+                    fondo = PILImage.new('RGB', im.size, (255, 255, 255))
+                    im_rgba = im.convert('RGBA')
+                    fondo.paste(im_rgba, mask=im_rgba.split()[-1])
+                    im = fondo
+                else:
+                    im = im.convert('RGB')
+                im.thumbnail((max_store, max_store), PILImage.Resampling.LANCZOS)
+                orig_w, orig_h = im.size
+                tmp_buf = BytesIO()
+                im.save(tmp_buf, format='JPEG', quality=jpeg_quality, subsampling=0 if jpeg_quality >= 90 else 2, optimize=True)
+                raw_jpg = tmp_buf.getvalue()
+            if isinstance(img_cache, dict):
+                img_cache[cache_key] = (raw_jpg, orig_w, orig_h)
+        escala_celda = min(max_w / max(orig_w, 1), max_h / max(orig_h, 1), 1.0)
+        xl_img = XLImage(BytesIO(raw_jpg))
+        xl_img.width = max(1, int(round(orig_w * escala_celda)))
+        xl_img.height = max(1, int(round(orig_h * escala_celda)))
+        return xl_img
     except Exception as e:
         app.logger.warning(f"[EXCEL IMG]: No se pudo incrustar {ruta_archivo}: {e}")
         return None
@@ -4805,6 +4844,10 @@ def exportar_excel():
         conn.close()
 
     sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
+    calidad_forzada = request.args.get('calidad', '').strip().lower()
+    total_img_filas = len(solicitudes) + len(reimpresiones) + len(socios_rows)
+    max_store_exp, jpeg_q_exp = _resolver_calidad_excel(total_img_filas, calidad_forzada)
+    img_cache_exp = {}
     public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
     socios_por_mat = {
         re.sub(r'\s+', '', str(sc['id'] or '')).upper(): sc
@@ -4832,8 +4875,12 @@ def exportar_excel():
         ruta_foto = os.path.join(FOTOS_FOLDER, os.path.basename(foto_name)) if foto_name else ""
         ruta_cred = os.path.join(CREDENCIALES_FOLDER, os.path.basename(cred_name)) if cred_name else ""
 
-        img_foto = None if sin_fotos else _preparar_imagen_excel(ruta_foto, max_w=130, max_h=108)
-        img_cred = None if sin_fotos else _preparar_imagen_excel(ruta_cred, max_w=145, max_h=108)
+        img_foto = None if sin_fotos else _preparar_imagen_excel(
+            ruta_foto, max_w=130, max_h=108, max_store=max_store_exp, jpeg_quality=jpeg_q_exp, img_cache=img_cache_exp
+        )
+        img_cred = None if sin_fotos else _preparar_imagen_excel(
+            ruta_cred, max_w=145, max_h=108, max_store=max_store_exp, jpeg_quality=jpeg_q_exp, img_cache=img_cache_exp
+        )
 
         texto_foto = "" if img_foto else (foto_name or "Sin foto")
         if img_cred:
@@ -4883,7 +4930,9 @@ def exportar_excel():
     for r_idx, r in enumerate(reimpresiones, start=2):
         fn = (r["foto_nueva"] or "").strip()
         ruta_fn = os.path.join(FOTOS_FOLDER, os.path.basename(fn)) if fn else ""
-        img_fn = None if sin_fotos else _preparar_imagen_excel(ruta_fn, max_w=130, max_h=108)
+        img_fn = None if sin_fotos else _preparar_imagen_excel(
+            ruta_fn, max_w=130, max_h=108, max_store=max_store_exp, jpeg_quality=jpeg_q_exp, img_cache=img_cache_exp
+        )
         ws_reimp.append([
             r["id"],
             _sanitizar_celda_excel(r["fecha_registro"]),
@@ -4905,7 +4954,10 @@ def exportar_excel():
 
     # Hoja 3: Padrón de Socios Registrados (estructura exacta 20 columnas A..T de BD_General)
     ws_soc = wb.create_sheet(title="Socios")
-    _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat)
+    _llenar_hoja_socios_spe(
+        ws_soc, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat,
+        max_store=max_store_exp, jpeg_quality=jpeg_q_exp, img_cache=img_cache_exp,
+    )
 
     # Hoja 4: Comercios Afiliados
     ws_com = wb.create_sheet(title="Comercios")
