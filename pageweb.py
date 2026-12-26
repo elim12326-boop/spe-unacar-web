@@ -1,4 +1,5 @@
 import calendar
+import hashlib
 import hmac
 import os
 import random
@@ -40,7 +41,19 @@ _env_secret_key = (os.environ.get("SECRET_KEY") or "").strip()
 if _env_secret_key:
     app.secret_key = _env_secret_key
 elif os.environ.get("RENDER"):
-    app.secret_key = secrets.token_hex(32)
+    # Respaldo determinista si SECRET_KEY no fue definida en Render: evita romper sesiones/CSRF entre reinicios o workers
+    _seed_parts = [
+        (os.environ.get("RENDER_SERVICE_ID") or "").strip(),
+        (os.environ.get("RENDER_EXTERNAL_HOSTNAME") or "").strip(),
+        (os.environ.get("ADMIN_PASSWORD_HASH") or "").strip(),
+        (os.environ.get("ADMIN_PASSWORD") or "").strip(),
+        (os.environ.get("ADMIN_USERNAME") or "").strip(),
+    ]
+    if any(_seed_parts):
+        _seed_raw = "|".join(_seed_parts) + "|SPE_UNACAR_RENDER_SESSION_V1"
+        app.secret_key = hashlib.sha256(_seed_raw.encode("utf-8")).hexdigest()
+    else:
+        app.secret_key = secrets.token_hex(32)
 else:
     app.secret_key = "SPE_UNACAR_LOCAL_DEV_KEY_2026"
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -176,6 +189,18 @@ def _get_csrf_token():
 
 def _validar_csrf():
     esperado = session.get("admin_csrf") or ""
+    recibido = request.form.get("csrf_token", "")
+    return bool(esperado) and hmac.compare_digest(esperado, recibido)
+
+def _get_public_csrf_token():
+    token = session.get("public_csrf")
+    if not token:
+        token = secrets.token_urlsafe(24)
+        session["public_csrf"] = token
+    return token
+
+def _validar_public_csrf():
+    esperado = session.get("public_csrf") or ""
     recibido = request.form.get("csrf_token", "")
     return bool(esperado) and hmac.compare_digest(esperado, recibido)
 
@@ -328,6 +353,75 @@ def _guardar_imagen_optimizada(file_obj, carpeta, base_name, ext):
     out_name = secure_filename(f"{base_name}{ext_l}")
     file_obj.save(os.path.join(carpeta, out_name))
     return out_name
+
+
+def _guardar_archivo_solicitud(file_obj, carpeta, base_name, ext, permitir_pdf=False, max_bytes=10 * 1024 * 1024):
+    """
+    Valida y guarda archivos subidos en /credencial y /credencial/reimpresion:
+    - Limita tamaño individual (máx. 10 MB) para proteger el disco de Render.
+    - Para PDFs: verifica firma real %PDF-.
+    - Para imágenes: valida integridad, corrige orientación EXIF y optimiza a JPEG HD (máx. 1600px, q=90)
+      para conservar nitidez en credenciales 600 DPI y compatibilidad universal con Excel/Windows.
+    Devuelve (nombre_archivo, mensaje_error).
+    """
+    os.makedirs(carpeta, exist_ok=True)
+    ext_l = (ext or '').lower()
+    if not ext_l.startswith('.'):
+        ext_l = f'.{ext_l}'
+    try:
+        raw = file_obj.read(max_bytes + 1)
+    except Exception:
+        return None, "No se pudo leer el archivo subido. Intenta seleccionarlo nuevamente."
+    if not raw:
+        return None, "El archivo seleccionado está vacío."
+    if len(raw) > max_bytes:
+        return None, "El archivo supera el tamaño máximo permitido (10 MB). Por favor selecciona uno más ligero."
+
+    if ext_l == '.pdf':
+        if not permitir_pdf:
+            return None, "No se admiten archivos PDF en este campo."
+        if not raw.lstrip().startswith(b'%PDF-'):
+            return None, "El archivo PDF seleccionado no es válido o está dañado."
+        out_name = secure_filename(f"{base_name}.pdf")
+        with open(os.path.join(carpeta, out_name), 'wb') as f_out:
+            f_out.write(raw)
+        return out_name, None
+
+    if HAS_PIL:
+        try:
+            with PILImage.open(BytesIO(raw)) as im:
+                im = ImageOps.exif_transpose(im)
+                if max(im.size) > 1600:
+                    im.thumbnail((1600, 1600), PILImage.Resampling.LANCZOS)
+                if im.mode in ('RGBA', 'LA', 'P'):
+                    fondo = PILImage.new('RGB', im.size, (255, 255, 255))
+                    im_rgba = im.convert('RGBA')
+                    fondo.paste(im_rgba, mask=im_rgba.split()[-1])
+                    im = fondo
+                elif im.mode != 'RGB':
+                    im = im.convert('RGB')
+                out_name = secure_filename(f"{base_name}.jpg")
+                im.save(
+                    os.path.join(carpeta, out_name),
+                    format='JPEG',
+                    quality=90,
+                    subsampling=0,
+                    optimize=True,
+                )
+                return out_name, None
+        except Exception:
+            return None, "La imagen seleccionada está dañada o no es un archivo JPG/PNG válido."
+
+    # Entorno sin Pillow (Android offline): validar firma binaria real de imagen
+    es_jpeg = raw.startswith(b'\xff\xd8\xff')
+    es_png = raw.startswith(b'\x89PNG\r\n\x1a\n')
+    es_webp = len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
+    if not (es_jpeg or es_png or es_webp):
+        return None, "La imagen seleccionada está dañada o no es un archivo JPG/PNG válido."
+    out_name = secure_filename(f"{base_name}{ext_l}")
+    with open(os.path.join(carpeta, out_name), 'wb') as f_out:
+        f_out.write(raw)
+    return out_name, None
 
 
 def _guardar_datos_local(conn, form_data, files_data, target_local_id=None):
@@ -1065,6 +1159,23 @@ def init_db():
             )
         ''')
 
+        # Índices secundarios para mantener consultas rápidas al escalar socios, visitas, reseñas y auditoría
+        indices_sql = (
+            'CREATE INDEX IF NOT EXISTS idx_fotos_locales_local_id ON fotos_locales(local_id)',
+            'CREATE INDEX IF NOT EXISTS idx_especiales_locales_local_id ON especiales_locales(local_id)',
+            'CREATE INDEX IF NOT EXISTS idx_comentarios_locales_local_vis ON comentarios_locales(local_id, visible)',
+            'CREATE INDEX IF NOT EXISTS idx_visitas_locales_local_dia ON visitas_locales(local_id, dia)',
+            'CREATE INDEX IF NOT EXISTS idx_solicitudes_cred_mat ON solicitudes_credencial(matricula)',
+            'CREATE INDEX IF NOT EXISTS idx_solicitudes_reimp_mat_est ON solicitudes_reimpresion(matricula, estatus)',
+            'CREATE INDEX IF NOT EXISTS idx_audit_log_fecha ON audit_log(fecha)',
+            'CREATE INDEX IF NOT EXISTS idx_comercio_users_local ON comercio_users(local_id)',
+        )
+        for idx_stmt in indices_sql:
+            try:
+                cursor.execute(idx_stmt)
+            except sqlite3.OperationalError:
+                pass
+
         conn.commit()
     finally:
         conn.close()
@@ -1390,7 +1501,8 @@ def perfil(local_id):
                            total_comentarios=total_comentarios,
                            total_paginas_comentarios=total_paginas_comentarios,
                            promedio_calificacion=promedio_calificacion,
-                           distribucion_estrellas=distribucion_estrellas)
+                           distribucion_estrellas=distribucion_estrellas,
+                           public_csrf_token=_get_public_csrf_token())
 
 @app.route('/api/locales/<int:local_id>/comentarios', methods=['GET'])
 def api_comentarios_local(local_id):
@@ -1572,6 +1684,18 @@ def _normalizar_para_moderacion(texto):
 
     return [solo_letras, limpio, colapsado_3, colapsado_2, deletreo]
 
+def _obtener_modelos_gemini():
+    """Cascada priorizada de modelos Gemini estables (respeta GEMINI_MODEL si está configurado en entorno)."""
+    modelo_env = (os.environ.get("GEMINI_MODEL") or "").strip()
+    modelos = [
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-flash-lite-latest',
+    ]
+    if modelo_env and modelo_env not in modelos:
+        modelos.insert(0, modelo_env)
+    return modelos
+
 def _moderacion_ia_semantica(texto):
     """Capa 2: Verificación semántica rápida con Gemini para detectar racismo/ofensas sutiles."""
     client = get_gemini_client()
@@ -1586,21 +1710,27 @@ def _moderacion_ia_semantica(texto):
         "Responde ÚNICAMENTE con una sola palabra exacta: APROBADO o BLOQUEADO.\n\n"
         f"Texto a evaluar:\n\"\"\"{texto[:700]}\"\"\""
     )
-    try:
-        resp = client.models.generate_content(
-            model='gemini-3.5-flash-lite',
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.0,
-                max_output_tokens=16,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
+    for modelo in _obtener_modelos_gemini():
+        try:
+            resp = client.models.generate_content(
+                model=modelo,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.0,
+                    max_output_tokens=16,
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
+                )
             )
-        )
-        salida = (resp.text or "").strip().upper()
-        if "BLOQUEADO" in salida:
-            return False
-    except Exception as e:
-        app.logger.warning(f"[MODERACION IA]: No disponible ({e}); usando filtro local.")
+            salida = (resp.text or "").strip().upper()
+            if "BLOQUEADO" in salida:
+                return False
+            return True
+        except Exception as e:
+            err_s = str(e)
+            app.logger.warning(f"[MODERACION IA - {modelo}]: No disponible ({err_s}); intentando respaldo.")
+            if 'API_KEY_INVALID' in err_s or '401' in err_s or '403' in err_s:
+                break
+            continue
     return True
 
 def moderar_comentario_texto(autor, comentario):
@@ -1631,6 +1761,10 @@ def moderar_comentario_texto(autor, comentario):
 
 @app.route('/perfil/<int:local_id>/comentar', methods=['POST'])
 def comentar_local(local_id):
+    if not _validar_public_csrf():
+        flash("Tu sesión de formulario expiró o la solicitud no es válida. Recarga la página e intenta publicar tu opinión de nuevo.", "warning")
+        return redirect(url_for('perfil', local_id=local_id) + '#comentarios')
+
     # Solo el Patriarca (o estudiantes sin sesión de gestión) pueden publicar recomendaciones;
     # se bloquea para dueños de comercios y administradores secundarios creados por el Patriarca.
     if session.get('comercio_logged_in') or (session.get('admin_logged_in') and not session.get('admin_is_superadmin')):
@@ -1725,15 +1859,27 @@ def credencial():
 
         timestamp = int(time.time())
         ext_foto = archivo_foto.filename.rsplit(".", 1)[1].lower()
-        nombre_archivo_foto = f"foto_{safe_matricula}_{timestamp}.{ext_foto}"
+        nombre_archivo_foto, err_foto = _guardar_archivo_solicitud(
+            archivo_foto, FOTOS_FOLDER, f"foto_{safe_matricula}_{timestamp}", ext_foto, permitir_pdf=False
+        )
+        if err_foto:
+            flash(f"Foto de rostro: {err_foto}", "danger")
+            return redirect(url_for('credencial'))
         ruta_guardada_foto = os.path.join(FOTOS_FOLDER, nombre_archivo_foto)
 
         ext_cred = archivo_credencial.filename.rsplit(".", 1)[1].lower()
-        nombre_archivo_cred = f"credencial_{safe_matricula}_{timestamp}.{ext_cred}"
+        nombre_archivo_cred, err_cred = _guardar_archivo_solicitud(
+            archivo_credencial, CREDENCIALES_FOLDER, f"credencial_{safe_matricula}_{timestamp}", ext_cred, permitir_pdf=True
+        )
+        if err_cred:
+            try:
+                if os.path.exists(ruta_guardada_foto):
+                    os.remove(ruta_guardada_foto)
+            except OSError:
+                pass
+            flash(f"Credencial institucional: {err_cred}", "danger")
+            return redirect(url_for('credencial'))
         ruta_guardada_cred = os.path.join(CREDENCIALES_FOLDER, nombre_archivo_cred)
-
-        archivo_foto.save(ruta_guardada_foto)
-        archivo_credencial.save(ruta_guardada_cred)
 
         datos_alumno = {
             "nombre": nombre,
@@ -1841,9 +1987,13 @@ def solicitar_reimpresion():
 
         if archivo_foto and archivo_foto.filename:
             ext_f = archivo_foto.filename.rsplit(".", 1)[1].lower()
-            nombre_foto_nueva = f"reimp_{safe_matricula}_{int(time.time())}.{ext_f}"
+            nombre_foto_nueva, err_f_reimp = _guardar_archivo_solicitud(
+                archivo_foto, FOTOS_FOLDER, f"reimp_{safe_matricula}_{int(time.time())}", ext_f, permitir_pdf=False
+            )
+            if err_f_reimp:
+                flash(f"Foto nueva: {err_f_reimp}", "danger")
+                return redirect(url_for('credencial') + '#reimpresion')
             ruta_foto_nueva = os.path.join(FOTOS_FOLDER, nombre_foto_nueva)
-            archivo_foto.save(ruta_foto_nueva)
 
         carrera_final = (socio['carrera'] if socio else '') or (solicitud_prev['carrera'] if solicitud_prev else '')
         correo_final = solicitud_prev['correo'] if solicitud_prev else ''
@@ -5582,10 +5732,7 @@ def api_chat():
         )
     )
 
-    modelo_env = (os.environ.get("GEMINI_MODEL") or "").strip()
-    modelos_disponibles = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash']
-    if modelo_env and modelo_env not in modelos_disponibles:
-        modelos_disponibles.insert(0, modelo_env)
+    modelos_disponibles = _obtener_modelos_gemini()
 
     for modelo in modelos_disponibles:
         for intento in range(2):

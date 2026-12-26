@@ -2265,6 +2265,7 @@
 
                     <div id="review-form-collapse" class="review-form-collapse {% if ns_rev.abrir_form %}open{% endif %}">
                         <form id="review-form" action="{{ url_for('comentar_local', local_id=local['id']) }}" method="POST" class="review-form-box" novalidate>
+                            <input type="hidden" name="csrf_token" value="{{ public_csrf_token }}">
                             <div class="review-form-title">Califica tu experiencia en {{ local['nombre'] }}</div>
                             <input type="hidden" id="calificacion-input" name="calificacion" value="5">
 
