@@ -2290,6 +2290,11 @@
                                         data-carrera="{{ s.carrera or '' }}"
                                         data-estatus="{{ s.estatus or 'ACTIVO' }}"
                                         data-vigencia="{{ s.vigencia or '' }}"
+                                        data-correo="{{ s['correo'] if 'correo' in s.keys() and s['correo'] else '' }}"
+                                        data-telefono="{{ s['telefono'] if 'telefono' in s.keys() and s['telefono'] else '' }}"
+                                        data-semestre="{{ s['semestre'] if 'semestre' in s.keys() and s['semestre'] else '' }}"
+                                        data-idspe="{{ s['idspe'] if 'idspe' in s.keys() and s['idspe'] else s.id }}"
+                                        data-cargo-rol="{{ s['cargo_rol'] if 'cargo_rol' in s.keys() and s['cargo_rol'] else 'MEMBER' }}"
                                         data-foto="{{ url_for('static', filename='fotos/' + s.foto) if s.foto else '' }}"
                                         onclick="editarSocioBtn(this)">Editar</button>
                                     {% endif %}
@@ -2354,6 +2359,40 @@
                                     {% endfor %}
                                 </datalist>
                                 <div class="field-hint">Puedes elegir del catálogo oficial UNACAR o escribir otra carrera.</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="socio_correo">Correo Universitario (Opcional)</label>
+                                <input type="email" id="socio_correo" name="correo" placeholder="Ej. 210627@mail.unacar.mx">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="socio_telefono">Teléfono / WhatsApp (Opcional)</label>
+                                <input type="text" id="socio_telefono" name="telefono" placeholder="Ej. 9381234567">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="socio_semestre">Semestre (Opcional)</label>
+                                <select id="socio_semestre" name="semestre">
+                                    <option value="">Sin especificar</option>
+                                    {% for sem_op in ['1ro', '2do', '3ro', '4to', '5to', '6to', '7mo', '8vo', '9no', '10mo', 'Egresado'] %}
+                                    <option value="{{ sem_op }}">{{ sem_op }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="socio_cargo_rol">Cargo / Rol SPE</label>
+                                <select id="socio_cargo_rol" name="cargo_rol">
+                                    {% for rol_op in ['MEMBER', 'OFFICER', 'STAFF', 'PRESIDENT', 'VICE PRESIDENT', 'SECRETARY', 'TREASURER', 'ADVISOR'] %}
+                                    <option value="{{ rol_op }}">{{ rol_op }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group full-span">
+                                <label for="socio_idspe">IDSPE (Opcional — si se deja vacío usa la matrícula)</label>
+                                <input type="text" id="socio_idspe" name="idspe" placeholder="Ej. 210627 o número oficial SPE">
                             </div>
                         </div>
                     </div>
@@ -4089,6 +4128,11 @@
             document.getElementById('socio_carrera').value = btn.getAttribute('data-carrera') || '';
             document.getElementById('socio_estatus').value = btn.getAttribute('data-estatus') || 'ACTIVO';
             document.getElementById('socio_vigencia').value = btn.getAttribute('data-vigencia') || '';
+            if (document.getElementById('socio_correo')) document.getElementById('socio_correo').value = btn.getAttribute('data-correo') || '';
+            if (document.getElementById('socio_telefono')) document.getElementById('socio_telefono').value = btn.getAttribute('data-telefono') || '';
+            if (document.getElementById('socio_semestre')) document.getElementById('socio_semestre').value = btn.getAttribute('data-semestre') || '';
+            if (document.getElementById('socio_idspe')) document.getElementById('socio_idspe').value = btn.getAttribute('data-idspe') || '';
+            if (document.getElementById('socio_cargo_rol')) document.getElementById('socio_cargo_rol').value = btn.getAttribute('data-cargo-rol') || 'MEMBER';
 
             const prev = document.getElementById('preview-socio-foto');
             if (prev) {

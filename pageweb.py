@@ -2405,6 +2405,11 @@ def admin():
                 carrera = request.form.get('carrera', '').strip()
                 estatus = request.form.get('estatus', '').strip() or 'ACTIVO'
                 vigencia = _normalizar_vigencia_input(request.form.get('vigencia', '').strip())
+                correo_s = request.form.get('correo', '').strip().lower()
+                telefono_s = request.form.get('telefono', '').strip()
+                semestre_s = request.form.get('semestre', '').strip()
+                idspe_s = re.sub(r'\s+', '', request.form.get('idspe', '').strip()).upper() or socio_id
+                cargo_rol_s = request.form.get('cargo_rol', '').strip().upper() or 'MEMBER'
                 modo_edicion = request.form.get('modo_edicion', '0').strip()
                 if not socio_id or not nombre or not carrera:
                     flash("Matrícula, Nombre completo y Carrera son obligatorios.", "warning")
@@ -2442,14 +2447,23 @@ def admin():
 
                 ahora_socio = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 conn.execute('''
-                    INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO socios (
+                        id, nombre, carrera, estatus, vigencia, foto, updated_at,
+                        correo, telefono, semestre, origen, idspe, cargo_rol, fecha_registro
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Manual', ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                         nombre=excluded.nombre, carrera=excluded.carrera,
                         estatus=excluded.estatus, vigencia=excluded.vigencia,
                         foto=COALESCE(excluded.foto, socios.foto),
-                        updated_at=excluded.updated_at
-                ''', (socio_id, nombre, carrera, estatus, vigencia, filename, ahora_socio))
+                        updated_at=excluded.updated_at,
+                        correo=excluded.correo,
+                        telefono=excluded.telefono,
+                        semestre=excluded.semestre,
+                        idspe=excluded.idspe,
+                        cargo_rol=excluded.cargo_rol
+                ''', (socio_id, nombre, carrera, estatus, vigencia, filename, ahora_socio,
+                      correo_s, telefono_s, semestre_s, idspe_s, cargo_rol_s, ahora_socio))
                 conn.commit()
                 _registrar_auditoria("Editar socio" if existente else "Registrar socio", f"{nombre} ({socio_id}) · {estatus}")
                 flash(f"Socio {nombre} ({socio_id}) guardado correctamente.", "success")
