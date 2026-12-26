@@ -2147,8 +2147,8 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="action" value="importar_socios_masivo">
                     <div style="flex:1.5; min-width:220px;">
-                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Archivo Excel (.xlsx) o CSV — acepta el Excel de Socios, la Plantilla Excel o el Reporte General</label>
-                        <input type="file" name="archivo_socios" accept=".xlsx,.csv" required style="width:100%; padding:6px; border:1px solid #94a3b8; background:#fff; font-size:0.82rem;">
+                        <label style="display:block; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; margin-bottom:4px;">Archivo Excel (.xlsx / .xlsm) o CSV — estructura exacta BD_General (20 columnas) compatible 1:1 con tu Excel maestro</label>
+                        <input type="file" name="archivo_socios" accept=".xlsx,.xlsm,.csv" required style="width:100%; padding:6px; border:1px solid #94a3b8; background:#fff; font-size:0.82rem;">
                     </div>
                     <a href="{{ url_for('exportar_socios_excel') }}" class="nav-action-btn" style="padding:9px 12px; font-size:10px; background:#003366; color:#ffffff; border-color:#003366;">⬇ Descargar Socios (.xlsx)</a>
                     <a href="{{ url_for('descargar_plantilla_socios_excel') }}" class="nav-action-btn" style="padding:9px 12px; font-size:10px; background:#eff6ff; color:#003366; border-color:#93c5fd;">⬇ Plantilla Excel (.xlsx)</a>

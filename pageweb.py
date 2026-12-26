@@ -806,7 +806,7 @@ def init_db():
     try:
         cursor = conn.cursor()
         
-        # 1. Tabla de Socios Activos
+        # 1. Tabla de Socios Activos (con campos completos compatibles 1:1 con BD_General del Excel)
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS socios (
                 id TEXT PRIMARY KEY,
@@ -815,13 +815,32 @@ def init_db():
                 estatus TEXT,
                 vigencia TEXT,
                 foto TEXT,
-                updated_at TEXT DEFAULT ''
+                updated_at TEXT DEFAULT '',
+                correo TEXT DEFAULT '',
+                telefono TEXT DEFAULT '',
+                semestre TEXT DEFAULT '',
+                origen TEXT DEFAULT 'Manual',
+                notas TEXT DEFAULT '',
+                idspe TEXT DEFAULT '',
+                cargo_rol TEXT DEFAULT 'MEMBER',
+                fecha_registro TEXT DEFAULT ''
             )
         ''')
-        try:
-            cursor.execute("ALTER TABLE socios ADD COLUMN updated_at TEXT DEFAULT ''")
-        except sqlite3.OperationalError:
-            pass
+        for col_s, col_s_def in (
+            ('updated_at', "TEXT DEFAULT ''"),
+            ('correo', "TEXT DEFAULT ''"),
+            ('telefono', "TEXT DEFAULT ''"),
+            ('semestre', "TEXT DEFAULT ''"),
+            ('origen', "TEXT DEFAULT 'Manual'"),
+            ('notas', "TEXT DEFAULT ''"),
+            ('idspe', "TEXT DEFAULT ''"),
+            ('cargo_rol', "TEXT DEFAULT 'MEMBER'"),
+            ('fecha_registro', "TEXT DEFAULT ''"),
+        ):
+            try:
+                cursor.execute(f"ALTER TABLE socios ADD COLUMN {col_s} {col_s_def}")
+            except sqlite3.OperationalError:
+                pass
         
         # 2. Tabla de Solicitudes de Credencial Web
         cursor.execute('''
@@ -2442,14 +2461,14 @@ def admin():
                     return redirect(url_for('admin', tab='tab-socios-lista'))
                 archivo = request.files.get('archivo_socios')
                 if not archivo or not archivo.filename:
-                    flash("Selecciona un archivo .xlsx o .csv válido.", "warning")
+                    flash("Selecciona un archivo Excel (.xlsx / .xlsm) o CSV válido.", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
                 ext_s = os.path.splitext(archivo.filename)[1].lower()
-                if ext_s not in ('.csv', '.xlsx'):
-                    flash("Formato no soportado. Usa un archivo Excel (.xlsx) o CSV (.csv).", "warning")
+                if ext_s not in ('.csv', '.xlsx', '.xlsm'):
+                    flash("Formato no soportado. Usa un archivo Excel (.xlsx / .xlsm) o CSV (.csv).", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
                 filas = []
-                imagenes_por_fila = {}
+                imagenes_por_celda = {}
                 hoja_usada = ""
                 try:
                     raw_bytes = archivo.read()
@@ -2486,6 +2505,8 @@ def admin():
                             ws_in = sheet_map['bd_general']
                         elif 'socios' in sheet_map:
                             ws_in = sheet_map['socios']
+                        elif 'bd_general' in sheet_map:
+                            ws_in = sheet_map['bd_general']
                         else:
                             ws_in = wb_in.active
                         hoja_usada = ws_in.title
@@ -2495,17 +2516,17 @@ def admin():
                             if any(row_vals):
                                 filas.append((r_num, row_vals))
 
-                        # Extraer imágenes incrustadas (solo se usan para socios nuevos sin foto previa)
+                        # Extraer imágenes incrustadas por (fila_1idx, col_0idx) para distinguir Foto Rostro vs Credencial
                         for xl_img in getattr(ws_in, '_images', []) or []:
                             try:
                                 anchor = getattr(xl_img, 'anchor', None)
                                 anchor_from = getattr(anchor, '_from', None)
                                 if anchor_from is not None:
                                     img_row = int(anchor_from.row) + 1
-                                    if img_row not in imagenes_por_fila:
-                                        img_data = xl_img._data() if callable(getattr(xl_img, '_data', None)) else None
-                                        if img_data:
-                                            imagenes_por_fila[img_row] = img_data
+                                    img_col = int(anchor_from.col)
+                                    img_data = xl_img._data() if callable(getattr(xl_img, '_data', None)) else None
+                                    if img_data and (img_row, img_col) not in imagenes_por_celda:
+                                        imagenes_por_celda[(img_row, img_col)] = img_data
                             except Exception:
                                 pass
                         wb_in.close()
@@ -2517,7 +2538,7 @@ def admin():
                     flash("El archivo no contiene registros de socios para importar.", "warning")
                     return redirect(url_for('admin', tab='tab-socios-lista'))
 
-                # Detección inteligente de columnas por encabezado (compatible con Excel Socios, BD_General y CSV)
+                # Detección inteligente de columnas por encabezado (100% compatible con BD_General 20 cols, Socios, .xlsm y CSV)
                 hdr_norm = [_normalizar_busqueda(c) for c in filas[0][1]]
                 col_mat = next((i for i, h in enumerate(hdr_norm) if 'matric' in h), None)
                 if col_mat is None:
@@ -2526,6 +2547,15 @@ def admin():
                 col_car = next((i for i, h in enumerate(hdr_norm) if 'carrera' in h), None)
                 col_est = next((i for i, h in enumerate(hdr_norm) if 'estatus' in h or 'estado' in h), None)
                 col_vig = next((i for i, h in enumerate(hdr_norm) if 'vigencia' in h or 'vencimiento' in h), None)
+                col_cor = next((i for i, h in enumerate(hdr_norm) if 'correo' in h or 'email' in h), None)
+                col_tel = next((i for i, h in enumerate(hdr_norm) if 'tel' in h or 'whatsapp' in h), None)
+                col_sem = next((i for i, h in enumerate(hdr_norm) if 'semestre' in h), None)
+                col_ori = next((i for i, h in enumerate(hdr_norm) if 'origen' in h), None)
+                col_not = next((i for i, h in enumerate(hdr_norm) if 'nota' in h or 'entrega' in h), None)
+                col_idspe = next((i for i, h in enumerate(hdr_norm) if 'idspe' in h), None)
+                col_rol = next((i for i, h in enumerate(hdr_norm) if 'cargo' in h or 'rol' in h), None)
+                col_freg = next((i for i, h in enumerate(hdr_norm) if 'fecha' in h and 'entrega' not in h), None)
+                col_foto = next((i for i, h in enumerate(hdr_norm) if 'foto' in h), None)
 
                 tiene_encabezado = (col_mat is not None and col_nom is not None)
                 filas_datos = filas[1:] if tiene_encabezado else filas
@@ -2535,12 +2565,23 @@ def admin():
                 for r_num, row_vals in filas_datos:
                     if len(row_vals) < 2:
                         continue
+                    def _gv(idx_c):
+                        return row_vals[idx_c].strip() if (idx_c is not None and idx_c < len(row_vals)) else ''
+
                     if tiene_encabezado:
-                        raw_mat = row_vals[col_mat] if col_mat < len(row_vals) else ''
-                        snombre = row_vals[col_nom] if col_nom < len(row_vals) else ''
-                        scarrera = (row_vals[col_car] if (col_car is not None and col_car < len(row_vals)) else '') or 'UNACAR'
-                        raw_est = row_vals[col_est] if (col_est is not None and col_est < len(row_vals)) else ''
-                        raw_vig = row_vals[col_vig] if (col_vig is not None and col_vig < len(row_vals)) else ''
+                        raw_mat = _gv(col_mat)
+                        snombre = _gv(col_nom)
+                        scarrera = _gv(col_car) or 'UNACAR'
+                        raw_est = _gv(col_est)
+                        raw_vig = _gv(col_vig)
+                        scorreo = _gv(col_cor)
+                        stelefono = _gv(col_tel)
+                        ssemestre = _gv(col_sem)
+                        sorigen = _gv(col_ori)
+                        snotas = _gv(col_not)
+                        sidspe = re.sub(r'\s+', '', _gv(col_idspe)).upper()
+                        srol = _gv(col_rol).upper()
+                        sfreg = _gv(col_freg)
                     else:
                         raw_mat = row_vals[0]
                         snombre = row_vals[1] if len(row_vals) > 1 else ''
@@ -2551,13 +2592,16 @@ def admin():
                             raw_est, raw_vig = c3, c4
                         else:
                             raw_vig, raw_est = c3, c4
+                        scorreo = stelefono = ssemestre = sorigen = snotas = sidspe = srol = sfreg = ''
 
                     sid = re.sub(r'\s+', '', raw_mat).upper()
                     snombre = snombre.strip()
                     scarrera = scarrera.strip() or 'UNACAR'
+                    if scarrera == "Ingeniería en Tecnologías de Cómputo y Comunica":
+                        scarrera = "Ingeniería en Tecnologías de Cómputo y Comunicaciones"
                     svig = raw_vig.strip() or vig_def
                     est_up = raw_est.strip().upper()
-                    if any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND')):
+                    if any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND', 'PENDIENT')):
                         sest = 'INACTIVO'
                     else:
                         sest = 'ACTIVO'
@@ -2565,11 +2609,21 @@ def admin():
                     if not sid or not snombre:
                         continue
 
-                    ex_s = conn.execute('SELECT id, foto FROM socios WHERE UPPER(id) = ?', (sid,)).fetchone()
+                    ex_s = conn.execute(
+                        'SELECT id, foto, correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro FROM socios WHERE UPPER(id) = ?',
+                        (sid,)
+                    ).fetchone()
                     nueva_foto_excel = None
-                    if r_num in imagenes_por_fila and (not ex_s or not ex_s['foto']):
+                    raw_img = None
+                    if col_foto is not None and (r_num, col_foto) in imagenes_por_celda:
+                        raw_img = imagenes_por_celda[(r_num, col_foto)]
+                    elif col_foto is None:
+                        for (ir, ic), ib in imagenes_por_celda.items():
+                            if ir == r_num:
+                                raw_img = ib
+                                break
+                    if raw_img and (not ex_s or not ex_s['foto']):
                         try:
-                            raw_img = imagenes_por_fila[r_num]
                             img_ext = '.png' if raw_img[:4] == b'\x89PNG' else ('.webp' if raw_img[:4] == b'RIFF' else '.jpg')
                             safe_id = secure_filename(sid) or "socio"
                             fname_img = f"socio_{safe_id}_{int(time.time())}_{secrets.token_hex(2)}{img_ext}"
@@ -2583,21 +2637,32 @@ def admin():
                     ahora_imp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                     svig = _normalizar_vigencia_input(svig)
                     if ex_s:
-                        if nueva_foto_excel and not ex_s['foto']:
-                            conn.execute(
-                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ?, updated_at = ? WHERE id = ?',
-                                (snombre, scarrera, sest, svig, nueva_foto_excel, ahora_imp, ex_s['id'])
-                            )
-                        else:
-                            conn.execute(
-                                'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, updated_at = ? WHERE id = ?',
-                                (snombre, scarrera, sest, svig, ahora_imp, ex_s['id'])
-                            )
+                        foto_fin = ex_s['foto'] or nueva_foto_excel
+                        conn.execute(
+                            '''UPDATE socios SET
+                               nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ?, updated_at = ?,
+                               correo = COALESCE(NULLIF(?, ''), correo),
+                               telefono = COALESCE(NULLIF(?, ''), telefono),
+                               semestre = COALESCE(NULLIF(?, ''), semestre),
+                               origen = COALESCE(NULLIF(?, ''), origen),
+                               notas = COALESCE(NULLIF(?, ''), notas),
+                               idspe = COALESCE(NULLIF(?, ''), idspe),
+                               cargo_rol = COALESCE(NULLIF(?, ''), cargo_rol),
+                               fecha_registro = COALESCE(NULLIF(?, ''), fecha_registro)
+                               WHERE id = ?''',
+                            (snombre, scarrera, sest, svig, foto_fin, ahora_imp,
+                             scorreo, stelefono, ssemestre, sorigen, snotas, sidspe, srol, sfreg, ex_s['id'])
+                        )
                         actualizados_s += 1
                     else:
                         conn.execute(
-                            'INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                            (sid, snombre, scarrera, sest, svig, nueva_foto_excel, ahora_imp)
+                            '''INSERT INTO socios
+                               (id, nombre, carrera, estatus, vigencia, foto, updated_at,
+                                correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                            (sid, snombre, scarrera, sest, svig, nueva_foto_excel, ahora_imp,
+                             scorreo, stelefono, ssemestre, sorigen or 'Excel', snotas,
+                             sidspe or sid, srol or 'MEMBER', sfreg or ahora_imp)
                         )
                         nuevos_s += 1
                 conn.commit()
@@ -3304,16 +3369,30 @@ def _aprobar_una_solicitud(conn, sol_id_int, vigencia_in, notas_in=''):
     ahora_ap = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     vig_norm = _normalizar_vigencia_input(vigencia_in) or (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
     conn.execute('''
-        INSERT INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at)
-        VALUES (?, ?, ?, 'ACTIVO', ?, ?, ?)
+        INSERT INTO socios (
+            id, nombre, carrera, estatus, vigencia, foto, updated_at,
+            correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro
+        )
+        VALUES (?, ?, ?, 'ACTIVO', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MEMBER', ?)
         ON CONFLICT(id) DO UPDATE SET
             nombre=excluded.nombre,
             carrera=excluded.carrera,
             estatus='ACTIVO',
             vigencia=excluded.vigencia,
             foto=COALESCE(excluded.foto, socios.foto),
-            updated_at=excluded.updated_at
-    ''', (mat_norm, sol['nombre'], sol['carrera'], vig_norm, foto_socio, ahora_ap))
+            updated_at=excluded.updated_at,
+            correo=COALESCE(NULLIF(excluded.correo, ''), socios.correo),
+            telefono=COALESCE(NULLIF(excluded.telefono, ''), socios.telefono),
+            semestre=COALESCE(NULLIF(excluded.semestre, ''), socios.semestre),
+            origen=COALESCE(NULLIF(excluded.origen, ''), socios.origen),
+            notas=COALESCE(NULLIF(excluded.notas, ''), socios.notas),
+            fecha_registro=COALESCE(NULLIF(excluded.fecha_registro, ''), socios.fecha_registro)
+    ''', (
+        mat_norm, sol['nombre'], sol['carrera'], vig_norm, foto_socio, ahora_ap,
+        sol['correo'] or '', sol['telefono'] or '', sol['semestre'] or '',
+        sol['origen'] or 'Web', notas_in or sol['notas'] or '', mat_norm,
+        sol['fecha_registro'] or ahora_ap
+    ))
 
     conn.execute(
         'UPDATE solicitudes_credencial SET estatus = ?, notas = ? WHERE id = ?',
@@ -3936,15 +4015,19 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                     except sqlite3.OperationalError:
                         pass
 
-                    # 5. Socios (sin borrar los existentes y respetando updated_at más reciente)
+                    # 5. Socios (sin borrar los existentes, respetando updated_at y campos extendidos BD_General)
                     try:
                         src_cols_s = {r[1] for r in src_conn.execute('PRAGMA table_info(socios)').fetchall()}
-                        sel_upd_src = 'updated_at' if 'updated_at' in src_cols_s else "'' AS updated_at"
-                        src_socios = src_conn.execute(f'SELECT id, nombre, carrera, estatus, vigencia, foto, {sel_upd_src} FROM socios').fetchall()
+                        extra_s_cols = ('updated_at', 'correo', 'telefono', 'semestre', 'origen', 'notas', 'idspe', 'cargo_rol', 'fecha_registro')
+                        sel_parts = ['id', 'nombre', 'carrera', 'estatus', 'vigencia', 'foto'] + [
+                            (c if c in src_cols_s else f"'' AS {c}") for c in extra_s_cols
+                        ]
+                        src_socios = src_conn.execute(f"SELECT {', '.join(sel_parts)} FROM socios").fetchall()
                         ex_socios = {
                             re.sub(r'\s+', '', (r['id'] or '')).upper(): dict(r)
-                            for r in dst_conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto, COALESCE(updated_at, "") AS updated_at FROM socios').fetchall()
+                            for r in dst_conn.execute('SELECT * FROM socios').fetchall()
                         }
+                        cmp_s_cols = ('nombre', 'carrera', 'estatus', 'vigencia', 'foto', 'correo', 'telefono', 'semestre', 'notas', 'idspe', 'cargo_rol')
                         for ss in src_socios:
                             sid = re.sub(r'\s+', '', (ss['id'] or '')).upper()
                             if not sid:
@@ -3954,19 +4037,41 @@ def _procesar_merge_zip(zip_bytes, aplicar=False):
                                 resumen["socios_nuevos"] += 1
                                 if aplicar:
                                     dst_conn.execute(
-                                        'INSERT OR IGNORE INTO socios (id, nombre, carrera, estatus, vigencia, foto, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                                        (sid, ss['nombre'], ss['carrera'], ss['estatus'], ss['vigencia'], ss['foto'], src_s_upd)
+                                        '''INSERT OR IGNORE INTO socios
+                                           (id, nombre, carrera, estatus, vigencia, foto, updated_at,
+                                            correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro)
+                                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                                        (sid, ss['nombre'], ss['carrera'], ss['estatus'], ss['vigencia'], ss['foto'], src_s_upd,
+                                         ss['correo'] or '', ss['telefono'] or '', ss['semestre'] or '',
+                                         ss['origen'] or 'Manual', ss['notas'] or '', ss['idspe'] or sid,
+                                         ss['cargo_rol'] or 'MEMBER', ss['fecha_registro'] or '')
                                     )
                             else:
                                 cur_s = ex_socios[sid]
                                 ex_s_upd = (cur_s.get('updated_at') or '').strip()
                                 socio_zip_viejo = bool(ex_s_upd and (not src_s_upd or src_s_upd < ex_s_upd))
-                                if not socio_zip_viejo and any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in ('nombre', 'carrera', 'estatus', 'vigencia', 'foto')):
+                                if not socio_zip_viejo and any((ss[k] or '') and (ss[k] or '') != (cur_s.get(k) or '') for k in cmp_s_cols):
                                     resumen["socios_actualizados"] += 1
                                     if aplicar:
                                         dst_conn.execute(
-                                            'UPDATE socios SET nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = COALESCE(NULLIF(?, ""), foto), updated_at = COALESCE(NULLIF(?, ""), updated_at) WHERE id = ?',
-                                            (ss['nombre'] or cur_s['nombre'], ss['carrera'] or cur_s['carrera'], ss['estatus'] or cur_s['estatus'], ss['vigencia'] or cur_s['vigencia'], ss['foto'] or '', src_s_upd, cur_s['id'])
+                                            '''UPDATE socios SET
+                                               nombre = ?, carrera = ?, estatus = ?, vigencia = ?,
+                                               foto = COALESCE(NULLIF(?, ''), foto),
+                                               updated_at = COALESCE(NULLIF(?, ''), updated_at),
+                                               correo = COALESCE(NULLIF(?, ''), correo),
+                                               telefono = COALESCE(NULLIF(?, ''), telefono),
+                                               semestre = COALESCE(NULLIF(?, ''), semestre),
+                                               origen = COALESCE(NULLIF(?, ''), origen),
+                                               notas = COALESCE(NULLIF(?, ''), notas),
+                                               idspe = COALESCE(NULLIF(?, ''), idspe),
+                                               cargo_rol = COALESCE(NULLIF(?, ''), cargo_rol),
+                                               fecha_registro = COALESCE(NULLIF(?, ''), fecha_registro)
+                                               WHERE id = ?''',
+                                            (ss['nombre'] or cur_s['nombre'], ss['carrera'] or cur_s['carrera'],
+                                             ss['estatus'] or cur_s['estatus'], ss['vigencia'] or cur_s['vigencia'],
+                                             ss['foto'] or '', src_s_upd, ss['correo'] or '', ss['telefono'] or '',
+                                             ss['semestre'] or '', ss['origen'] or '', ss['notas'] or '',
+                                             ss['idspe'] or '', ss['cargo_rol'] or '', ss['fecha_registro'] or '', cur_s['id'])
                                         )
                     except sqlite3.OperationalError:
                         pass
@@ -4065,15 +4170,23 @@ def descargar_plantilla_socios_excel():
     vig_ejemplo = (datetime.now() + timedelta(days=365)).strftime('%d/%m/%Y')
     ejemplo = [{
         "id": "210627",
+        "fecha_registro": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         "nombre": "Ana María López Pérez",
+        "correo": "210627@mail.unacar.mx",
+        "telefono": "9381234567",
         "carrera": "Ingeniería Petrolera",
+        "semestre": "5to",
         "estatus": "ACTIVO",
+        "origen": "Manual",
+        "notas": "",
+        "idspe": "210627",
+        "cargo_rol": "MEMBER",
         "vigencia": vig_ejemplo,
         "foto": "",
     }]
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Socios"
+    ws.title = "BD_General"
     _llenar_hoja_socios_spe(ws, ejemplo, sin_fotos=True)
     output = BytesIO()
     wb.save(output)
@@ -4096,17 +4209,20 @@ def exportar_socios_excel():
         return redirect(url_for('admin', tab='tab-socios-lista'))
     conn = get_db_connection()
     try:
-        socios_rows = conn.execute(
-            'SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios ORDER BY id ASC'
-        ).fetchall()
+        socios_rows = conn.execute('SELECT * FROM socios ORDER BY id ASC').fetchall()
+        sols_rows = conn.execute('SELECT * FROM solicitudes_credencial ORDER BY id ASC').fetchall()
     finally:
         conn.close()
 
+    sols_por_mat = {
+        re.sub(r'\s+', '', str(sr['matricula'] or '')).upper(): sr
+        for sr in sols_rows if sr['matricula']
+    }
     sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Socios"
-    _llenar_hoja_socios_spe(ws, socios_rows, sin_fotos=sin_fotos)
+    ws.title = "BD_General"
+    _llenar_hoja_socios_spe(ws, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat)
 
     output = BytesIO()
     wb.save(output)
@@ -4308,36 +4424,111 @@ def _estilizar_hoja_spe(ws_obj, headers_list, img_cols=None, text_cols=None):
             ws_obj.column_dimensions[col_letter].width = min(max(hdr_len + 7, data_max + 4, 14), 50)
 
 
-def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False):
-    """Llena y estiliza una hoja de Socios con el formato oficial SPE UNACAR (compatible 100% con Importar Socios)."""
-    enc_soc = ["Matrícula / ID", "Nombre Completo", "Carrera", "Facultad Asignada", "Estatus", "Vigencia", "Foto"]
+BD_GENERAL_HEADERS_SPE = [
+    "ID", "Fecha Registro", "Nombre Completo", "Matrícula / ID",
+    "Correo Universitario", "Teléfono", "Carrera", "Semestre",
+    "Foto Rostro", "Credencial Inst.", "Facultad Asignada", "Origen",
+    "Estatus Credencial", "Fecha de Entrega / Notas",
+    "QR Principal (600 DPI)", "QR Directorio (600 DPI)", "QR Estatus (600 DPI)",
+    "IDSPE", "Cargo / Rol", "Vigencia"
+]
+
+
+def _get_row_val(row_obj, key, default=""):
+    try:
+        if isinstance(row_obj, dict):
+            val = row_obj.get(key, default)
+        elif hasattr(row_obj, "keys") and key in row_obj.keys():
+            val = row_obj[key]
+        else:
+            val = default
+        return default if val is None else val
+    except Exception:
+        return default
+
+
+def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_map=None):
+    """Llena y estiliza una hoja con la estructura exacta de 20 columnas (A..T) de BD_General en el Excel maestro."""
+    solicitudes_map = solicitudes_map or {}
+    public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
     cell_align = Alignment(vertical="center", wrap_text=True)
-    ws_soc.append(enc_soc)
-    for idx_s, sc in enumerate(socios_rows, start=2):
-        foto_name = (sc["foto"] or "").strip() if ("foto" in sc.keys() if hasattr(sc, "keys") else False) else ""
+    ws_soc.append(BD_GENERAL_HEADERS_SPE)
+    for num_consec, sc in enumerate(socios_rows, start=1):
+        idx_s = num_consec + 1
+        sid = str(_get_row_val(sc, "id", "") or "").strip()
+        mat_key = re.sub(r'\s+', '', sid).upper()
+        sol_match = solicitudes_map.get(mat_key)
+
+        foto_name = str(_get_row_val(sc, "foto", "") or "").strip()
         ruta_foto = ""
         if foto_name:
             base_f = os.path.basename(foto_name)
             cand_up = os.path.join(UPLOAD_FOLDER, base_f)
             cand_st = os.path.join(STATIC_FOTOS_DIR, base_f)
             ruta_foto = cand_up if os.path.isfile(cand_up) else (cand_st if os.path.isfile(cand_st) else "")
+        if not ruta_foto and sol_match and _get_row_val(sol_match, "foto_rostro"):
+            cand_sf = os.path.join(FOTOS_FOLDER, os.path.basename(str(sol_match["foto_rostro"])))
+            if os.path.isfile(cand_sf):
+                ruta_foto = cand_sf
+                foto_name = str(sol_match["foto_rostro"])
+
+        cred_name = str(_get_row_val(sol_match, "credencial_inst", "") or "").strip() if sol_match else ""
+        ruta_cred = os.path.join(CREDENCIALES_FOLDER, os.path.basename(cred_name)) if cred_name else ""
+
         img_foto = None if sin_fotos else _preparar_imagen_excel(ruta_foto, max_w=120, max_h=102)
+        img_cred = None if sin_fotos else _preparar_imagen_excel(ruta_cred, max_w=135, max_h=102)
         texto_foto = "" if img_foto else (foto_name or "Sin foto")
+        if img_cred:
+            texto_cred = ""
+        elif cred_name.lower().endswith(".pdf"):
+            texto_cred = f"PDF: {cred_name}"
+        else:
+            texto_cred = cred_name or "Sin archivo"
+
+        carrera_val = str(_get_row_val(sc, "carrera", "") or "").strip()
+        fecha_reg = str(_get_row_val(sc, "fecha_registro", "") or _get_row_val(sol_match, "fecha_registro", "") or _get_row_val(sc, "updated_at", "") or "").strip()
+        correo_val = str(_get_row_val(sc, "correo", "") or _get_row_val(sol_match, "correo", "") or "").strip()
+        tel_val = str(_get_row_val(sc, "telefono", "") or _get_row_val(sol_match, "telefono", "") or "").strip()
+        sem_val = str(_get_row_val(sc, "semestre", "") or _get_row_val(sol_match, "semestre", "") or "").strip()
+        fac_val = _resolver_facultad_carrera(carrera_val) or str(_get_row_val(sol_match, "facultad", "") or "").strip()
+        origen_val = str(_get_row_val(sc, "origen", "") or _get_row_val(sol_match, "origen", "") or "Manual").strip()
+        est_val = str(_get_row_val(sc, "estatus", "ACTIVO") or "ACTIVO").strip().upper()
+        notas_val = str(_get_row_val(sc, "notas", "") or _get_row_val(sol_match, "notas", "") or "").strip()
+        idspe_val = str(_get_row_val(sc, "idspe", "") or sid).strip()
+        rol_val = str(_get_row_val(sc, "cargo_rol", "") or "MEMBER").strip().upper()
+        vig_val = str(_get_row_val(sc, "vigencia", "") or "").strip()
+
         ws_soc.append([
-            _sanitizar_celda_excel(str(sc["id"] or "")),
-            _sanitizar_celda_excel(sc["nombre"]),
-            _sanitizar_celda_excel(sc["carrera"]),
-            _sanitizar_celda_excel(_resolver_facultad_carrera(sc["carrera"])),
-            _sanitizar_celda_excel((sc["estatus"] or "ACTIVO").upper()),
-            _sanitizar_celda_excel(str(sc["vigencia"] or "")),
+            num_consec,
+            _sanitizar_celda_excel(fecha_reg),
+            _sanitizar_celda_excel(_get_row_val(sc, "nombre", "")),
+            _sanitizar_celda_excel(sid),
+            _sanitizar_celda_excel(correo_val),
+            _sanitizar_celda_excel(tel_val),
+            _sanitizar_celda_excel(carrera_val),
+            _sanitizar_celda_excel(sem_val),
             _sanitizar_celda_excel(texto_foto),
+            _sanitizar_celda_excel(texto_cred),
+            _sanitizar_celda_excel(fac_val),
+            _sanitizar_celda_excel(origen_val),
+            _sanitizar_celda_excel(est_val),
+            _sanitizar_celda_excel(notas_val),
+            _sanitizar_celda_excel(public_base),
+            _sanitizar_celda_excel(f"{public_base}/directorio"),
+            _sanitizar_celda_excel(f"{public_base}/validar?id={urllib.parse.quote(sid)}" if sid else ""),
+            _sanitizar_celda_excel(idspe_val),
+            _sanitizar_celda_excel(rol_val),
+            _sanitizar_celda_excel(vig_val),
         ])
-        for col_i in range(1, len(enc_soc) + 1):
+        for col_i in range(1, len(BD_GENERAL_HEADERS_SPE) + 1):
             ws_soc.cell(row=idx_s, column=col_i).alignment = cell_align
         if img_foto:
-            ws_soc.add_image(img_foto, f"G{idx_s}")
+            ws_soc.add_image(img_foto, f"I{idx_s}")
+        if img_cred:
+            ws_soc.add_image(img_cred, f"J{idx_s}")
+        if img_foto or img_cred:
             ws_soc.row_dimensions[idx_s].height = 86
-    _estilizar_hoja_spe(ws_soc, enc_soc, img_cols={'G': 22}, text_cols={'A', 'F'})
+    _estilizar_hoja_spe(ws_soc, BD_GENERAL_HEADERS_SPE, img_cols={'I': 22, 'J': 24}, text_cols={'D', 'F', 'R', 'T'})
 
 
 def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
@@ -4380,7 +4571,7 @@ def exportar_excel():
     try:
         solicitudes = conn.execute('SELECT * FROM solicitudes_credencial ORDER BY id ASC').fetchall()
         reimpresiones = conn.execute('SELECT * FROM solicitudes_reimpresion ORDER BY id ASC').fetchall()
-        socios_rows = conn.execute('SELECT id, nombre, carrera, estatus, vigencia, foto FROM socios ORDER BY id ASC').fetchall()
+        socios_rows = conn.execute('SELECT * FROM socios ORDER BY id ASC').fetchall()
         locales_rows = conn.execute(
             'SELECT id, nombre, categoria, descuento, telefono, direccion, horarios, rango_precio, fecha_registro FROM locales ORDER BY id ASC'
         ).fetchall()
@@ -4388,22 +4579,29 @@ def exportar_excel():
         conn.close()
 
     sin_fotos = request.args.get('sin_fotos', '').strip() == '1'
+    public_base = (os.environ.get('PUBLIC_SITE_URL') or 'https://spe-unacar-web.onrender.com').rstrip('/')
+    socios_por_mat = {
+        re.sub(r'\s+', '', str(sc['id'] or '')).upper(): sc
+        for sc in socios_rows if sc['id']
+    }
+    sols_por_mat = {
+        re.sub(r'\s+', '', str(sr['matricula'] or '')).upper(): sr
+        for sr in solicitudes if sr['matricula']
+    }
+
     wb = openpyxl.Workbook()
     cell_align = Alignment(vertical="center", wrap_text=True)
 
-    # Hoja 1: Solicitudes de Credencial
+    # Hoja 1: Solicitudes de Credencial (estructura exacta 20 columnas A..T de BD_General en Excel maestro)
     ws = wb.active
     ws.title = "BD_General"
-    encabezados = [
-        "ID", "Fecha Registro", "Nombre Completo", "Matrícula / ID",
-        "Correo Universitario", "Teléfono", "Carrera", "Facultad Asignada",
-        "Semestre", "Foto Rostro", "Credencial Inst", "Origen", "Estatus Credencial", "Notas"
-    ]
-    ws.append(encabezados)
+    ws.append(BD_GENERAL_HEADERS_SPE)
 
     for row_idx, s in enumerate(solicitudes, start=2):
         foto_name = (s["foto_rostro"] or "").strip()
         cred_name = (s["credencial_inst"] or "").strip()
+        mat_str = str(s["matricula"] or "").strip()
+        soc_match = socios_por_mat.get(re.sub(r'\s+', '', mat_str).upper())
 
         ruta_foto = os.path.join(FOTOS_FOLDER, os.path.basename(foto_name)) if foto_name else ""
         ruta_cred = os.path.join(CREDENCIALES_FOLDER, os.path.basename(cred_name)) if cred_name else ""
@@ -4423,27 +4621,33 @@ def exportar_excel():
             s["id"],
             _sanitizar_celda_excel(s["fecha_registro"]),
             _sanitizar_celda_excel(s["nombre"]),
-            _sanitizar_celda_excel(str(s["matricula"] or "")),
+            _sanitizar_celda_excel(mat_str),
             _sanitizar_celda_excel(s["correo"]),
             _sanitizar_celda_excel(str(s["telefono"] or "")),
             _sanitizar_celda_excel(s["carrera"]),
-            _sanitizar_celda_excel(s["facultad"]),
             _sanitizar_celda_excel(s["semestre"]),
             _sanitizar_celda_excel(texto_foto),
             _sanitizar_celda_excel(texto_cred),
-            _sanitizar_celda_excel(s["origen"]),
+            _sanitizar_celda_excel(s["facultad"] or _resolver_facultad_carrera(s["carrera"])),
+            _sanitizar_celda_excel(s["origen"] or "Web"),
             _sanitizar_celda_excel(s["estatus"]),
             _sanitizar_celda_excel(s["notas"]),
+            _sanitizar_celda_excel(public_base),
+            _sanitizar_celda_excel(f"{public_base}/directorio"),
+            _sanitizar_celda_excel(f"{public_base}/validar?id={urllib.parse.quote(mat_str)}" if mat_str else ""),
+            _sanitizar_celda_excel(_get_row_val(soc_match, "idspe", "") or mat_str),
+            _sanitizar_celda_excel(_get_row_val(soc_match, "cargo_rol", "") or "MEMBER"),
+            _sanitizar_celda_excel(_get_row_val(soc_match, "vigencia", "")),
         ])
-        for col_i in range(1, len(encabezados) + 1):
+        for col_i in range(1, len(BD_GENERAL_HEADERS_SPE) + 1):
             ws.cell(row=row_idx, column=col_i).alignment = cell_align
         if img_foto:
-            ws.add_image(img_foto, f"J{row_idx}")
+            ws.add_image(img_foto, f"I{row_idx}")
         if img_cred:
-            ws.add_image(img_cred, f"K{row_idx}")
+            ws.add_image(img_cred, f"J{row_idx}")
         if img_foto or img_cred:
             ws.row_dimensions[row_idx].height = 90
-    _estilizar_hoja_spe(ws, encabezados, img_cols={'J': 22, 'K': 25}, text_cols={'D', 'F'})
+    _estilizar_hoja_spe(ws, BD_GENERAL_HEADERS_SPE, img_cols={'I': 22, 'J': 25}, text_cols={'D', 'F', 'R', 'T'})
 
     # Hoja 2: Solicitudes de Reimpresión ($70 MXN)
     ws_reimp = wb.create_sheet(title="Reimpresiones")
@@ -4473,9 +4677,9 @@ def exportar_excel():
             ws_reimp.row_dimensions[r_idx].height = 90
     _estilizar_hoja_spe(ws_reimp, enc_reimp, img_cols={'I': 22}, text_cols={'C', 'E'})
 
-    # Hoja 3: Padrón de Socios Registrados (misma estructura oficial que Descargar Socios .xlsx)
+    # Hoja 3: Padrón de Socios Registrados (estructura exacta 20 columnas A..T de BD_General)
     ws_soc = wb.create_sheet(title="Socios")
-    _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=sin_fotos)
+    _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=sin_fotos, solicitudes_map=sols_por_mat)
 
     # Hoja 4: Comercios Afiliados
     ws_com = wb.create_sheet(title="Comercios")
