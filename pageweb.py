@@ -2559,7 +2559,7 @@ def admin():
                     col_mat = next((i for i, h in enumerate(hdr_norm) if h in ('id', 'id / matricula', 'matricula / id', 'clave')), None)
                 col_nom = next((i for i, h in enumerate(hdr_norm) if 'nombre' in h), None)
                 col_car = next((i for i, h in enumerate(hdr_norm) if 'carrera' in h), None)
-                col_est = next((i for i, h in enumerate(hdr_norm) if 'estatus' in h or 'estado' in h), None)
+                col_est = next((i for i, h in enumerate(hdr_norm) if ('estatus' in h or 'estado' in h) and 'qr' not in h), None)
                 col_vig = next((i for i, h in enumerate(hdr_norm) if 'vigencia' in h or 'vencimiento' in h), None)
                 col_cor = next((i for i, h in enumerate(hdr_norm) if 'correo' in h or 'email' in h), None)
                 col_tel = next((i for i, h in enumerate(hdr_norm) if 'tel' in h or 'whatsapp' in h), None)
@@ -2615,7 +2615,9 @@ def admin():
                         scarrera = "Ingeniería en Tecnologías de Cómputo y Comunicaciones"
                     svig = raw_vig.strip() or vig_def
                     est_up = raw_est.strip().upper()
-                    if any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND', 'PENDIENT')):
+                    es_rechazo_explicito = any(tok in est_up for tok in ('INACTIV', 'RECHAZ', 'BAJA', 'VENCID', 'CANCEL', 'SUSPEND'))
+                    es_pendiente = ('PENDIENT' in est_up)
+                    if es_rechazo_explicito or es_pendiente:
                         sest = 'INACTIVO'
                     else:
                         sest = 'ACTIVO'
@@ -2624,7 +2626,7 @@ def admin():
                         continue
 
                     ex_s = conn.execute(
-                        'SELECT id, foto, correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro FROM socios WHERE UPPER(id) = ?',
+                        'SELECT id, foto, estatus, correo, telefono, semestre, origen, notas, idspe, cargo_rol, fecha_registro FROM socios WHERE UPPER(id) = ?',
                         (sid,)
                     ).fetchone()
                     nueva_foto_excel = None
@@ -2636,7 +2638,7 @@ def admin():
                             if ir == r_num:
                                 raw_img = ib
                                 break
-                    if raw_img and (not ex_s or not ex_s['foto']):
+                    if raw_img:
                         try:
                             img_ext = '.png' if raw_img[:4] == b'\x89PNG' else ('.webp' if raw_img[:4] == b'RIFF' else '.jpg')
                             safe_id = secure_filename(sid) or "socio"
@@ -2651,7 +2653,17 @@ def admin():
                     ahora_imp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                     svig = _normalizar_vigencia_input(svig)
                     if ex_s:
-                        foto_fin = ex_s['foto'] or nueva_foto_excel
+                        # No degradar accidentalmente un socio ya ACTIVO si en Excel solo estaba Pendiente de Validación
+                        est_actual_s = (ex_s['estatus'] or '').strip().upper()
+                        sest_final = 'ACTIVO' if (est_actual_s == 'ACTIVO' and es_pendiente and not es_rechazo_explicito) else sest
+                        foto_fin = nueva_foto_excel or ex_s['foto']
+                        if nueva_foto_excel and ex_s['foto'] and ex_s['foto'] != nueva_foto_excel:
+                            try:
+                                old_f_p = os.path.join(app.config['UPLOAD_FOLDER'], ex_s['foto'])
+                                if os.path.isfile(old_f_p):
+                                    os.remove(old_f_p)
+                            except OSError:
+                                pass
                         conn.execute(
                             '''UPDATE socios SET
                                nombre = ?, carrera = ?, estatus = ?, vigencia = ?, foto = ?, updated_at = ?,
@@ -2664,7 +2676,7 @@ def admin():
                                cargo_rol = COALESCE(NULLIF(?, ''), cargo_rol),
                                fecha_registro = COALESCE(NULLIF(?, ''), fecha_registro)
                                WHERE id = ?''',
-                            (snombre, scarrera, sest, svig, foto_fin, ahora_imp,
+                            (snombre, scarrera, sest_final, svig, foto_fin, ahora_imp,
                              scorreo, stelefono, ssemestre, sorigen, snotas, sidspe, srol, sfreg, ex_s['id'])
                         )
                         actualizados_s += 1
