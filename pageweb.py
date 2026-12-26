@@ -180,6 +180,23 @@ def _registrar_fallo_login(ip):
 def _limpiar_fallos_login(ip):
     _LOGIN_ATTEMPTS.pop(ip, None)
 
+_CHAT_AI_ATTEMPTS = {}
+
+def _chat_ia_limite_excedido(ip, max_req=20, ventana_seg=300):
+    """Límite suave por IP para proteger la cuota de Gemini sin afectar a estudiantes normales."""
+    ahora = time.time()
+    if len(_CHAT_AI_ATTEMPTS) > 500:
+        expiradas = [k for k, v in _CHAT_AI_ATTEMPTS.items() if not v or (ahora - v[-1]) >= ventana_seg]
+        for k in expiradas:
+            _CHAT_AI_ATTEMPTS.pop(k, None)
+    recientes = [t for t in _CHAT_AI_ATTEMPTS.get(ip, []) if ahora - t < ventana_seg]
+    if len(recientes) >= max_req:
+        _CHAT_AI_ATTEMPTS[ip] = recientes
+        return True
+    recientes.append(ahora)
+    _CHAT_AI_ATTEMPTS[ip] = recientes
+    return False
+
 def _get_csrf_token():
     token = session.get("admin_csrf")
     if not token:
@@ -1188,13 +1205,48 @@ def archivo_permitido(filename, extensiones):
 def registrar_solicitud_db(datos, nombre_archivo_foto, nombre_archivo_cred):
     conn = get_db_connection()
     cursor = conn.cursor()
+    archivos_viejos = []
     try:
-        existente = cursor.execute('SELECT id FROM solicitudes_credencial WHERE matricula = ?', (datos["matricula"],)).fetchone()
-        if existente:
-            return False, f"La matrícula {datos['matricula']} ya se encuentra registrada en la base de datos."
-
+        mat_norm = re.sub(r'\s+', '', str(datos.get("matricula") or "")).upper()
+        existente = cursor.execute(
+            '''
+            SELECT id, estatus, foto_rostro, credencial_inst
+            FROM solicitudes_credencial
+            WHERE UPPER(REPLACE(matricula, ' ', '')) = ?
+            ORDER BY id DESC LIMIT 1
+            ''',
+            (mat_norm,)
+        ).fetchone()
         facultad, _ = CATALOGO_CARRERAS[datos["carrera"]]
         fecha_actual = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        if existente:
+            est_prev = (existente["estatus"] or "").strip().lower()
+            if est_prev in ("documento rechazado", "rechazada", "rechazado"):
+                if existente["foto_rostro"] and existente["foto_rostro"] != nombre_archivo_foto:
+                    archivos_viejos.append(os.path.join(FOTOS_FOLDER, os.path.basename(existente["foto_rostro"])))
+                if existente["credencial_inst"] and existente["credencial_inst"] != nombre_archivo_cred:
+                    archivos_viejos.append(os.path.join(CREDENCIALES_FOLDER, os.path.basename(existente["credencial_inst"])))
+                cursor.execute('''
+                    UPDATE solicitudes_credencial
+                    SET fecha_registro = ?, nombre = ?, matricula = ?, correo = ?, telefono = ?,
+                        carrera = ?, facultad = ?, semestre = ?, foto_rostro = ?, credencial_inst = ?,
+                        origen = 'Web', estatus = 'Pendiente de Validación', notas = ''
+                    WHERE id = ?
+                ''', (
+                    fecha_actual, datos["nombre"], datos["matricula"], datos["correo"],
+                    datos["telefono"], datos["carrera"], facultad, datos["semestre"],
+                    nombre_archivo_foto, nombre_archivo_cred, existente["id"]
+                ))
+                conn.commit()
+                for ruta_old in archivos_viejos:
+                    if os.path.isfile(ruta_old):
+                        try:
+                            os.remove(ruta_old)
+                        except OSError:
+                            pass
+                return True, "¡Tu solicitud corregida ha sido reenviada con éxito y está nuevamente en revisión!"
+            return False, f"La matrícula {datos['matricula']} ya se encuentra registrada en la base de datos."
 
         cursor.execute('''
             INSERT INTO solicitudes_credencial (
@@ -1215,6 +1267,28 @@ def registrar_solicitud_db(datos, nombre_archivo_foto, nombre_archivo_cred):
     finally:
         conn.close()
 
+_GOOGLE_MAPS_HOSTS_SEGUROS = {
+    'google.com', 'www.google.com', 'maps.google.com',
+    'google.com.mx', 'www.google.com.mx',
+}
+
+def _es_url_google_maps_embed_segura(url):
+    """Valida que una URL de iframe provenga estrictamente de Google Maps sobre HTTP(S)."""
+    try:
+        parsed = urllib.parse.urlparse((url or '').strip())
+        scheme = (parsed.scheme or '').lower()
+        host = (parsed.hostname or '').lower()
+        path = (parsed.path or '').lower()
+        if scheme not in ('http', 'https'):
+            return False
+        if host not in _GOOGLE_MAPS_HOSTS_SEGUROS:
+            return False
+        if not path.startswith('/maps'):
+            return False
+        return True
+    except Exception:
+        return False
+
 def procesar_url_mapa(mapa_input, direccion=""):
     if not mapa_input or mapa_input.strip() == "":
         query = direccion if direccion else "Ciudad del Carmen Campeche"
@@ -1224,10 +1298,17 @@ def procesar_url_mapa(mapa_input, direccion=""):
 
     match_src = re.search(r'src=["\']([^"\']+)["\']', mapa_input)
     if match_src:
-        return match_src.group(1)
+        cand = match_src.group(1).strip()
+        if _es_url_google_maps_embed_segura(cand):
+            return cand.replace('http://', 'https://', 1) if cand.lower().startswith('http://') else cand
+        query = direccion if direccion else "Ciudad del Carmen Campeche"
+        return f"https://maps.google.com/maps?q={urllib.parse.quote(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed"
 
     if "/maps/embed" in mapa_input or "output=embed" in mapa_input:
-        return mapa_input
+        if _es_url_google_maps_embed_segura(mapa_input):
+            return mapa_input.replace('http://', 'https://', 1) if mapa_input.lower().startswith('http://') else mapa_input
+        query = direccion if direccion else "Ciudad del Carmen Campeche"
+        return f"https://maps.google.com/maps?q={urllib.parse.quote(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed"
 
     # Si el enlace de Google Maps incluye coordenadas exactas (@lat,lng), usarlas directamente
     match_coords = re.search(r'@(-?\d+\.\d+),(-?\d+\.\d+)', mapa_input)
@@ -1246,10 +1327,12 @@ def procesar_url_mapa(mapa_input, direccion=""):
 @app.template_filter('social_url')
 def _filtro_social_url(valor, red='web'):
     """Normaliza links de redes sociales o sitios web sin romper si omiten https:// o pegan www./@."""
-    s = (valor or '').strip()
+    s = re.sub(r'[\r\n\t]+', '', (valor or '').strip())
     if not s:
         return ''
     low = s.lower()
+    if low.startswith(('javascript:', 'data:', 'vbscript:', 'file:', 'about:')):
+        return ''
     if low.startswith('http://') or low.startswith('https://'):
         return s
     if low.startswith('www.') or any(dom in low for dom in ('facebook.com', 'fb.com', 'instagram.com', 'tiktok.com', 'wa.me', 'youtu.be', 'youtube.com', '.com/', '.mx/', '.org/')):
@@ -3265,6 +3348,9 @@ def admin():
                         )
                     conn.execute('DELETE FROM fotos_locales WHERE local_id = ?', (local_id,))
                     conn.execute('DELETE FROM especiales_locales WHERE local_id = ?', (local_id,))
+                    conn.execute('DELETE FROM comercio_users WHERE local_id = ?', (local_id,))
+                    conn.execute('DELETE FROM comentarios_locales WHERE local_id = ?', (local_id,))
+                    conn.execute('DELETE FROM visitas_locales WHERE local_id = ?', (local_id,))
                     conn.execute('DELETE FROM locales WHERE id = ?', (local_id,))
                     conn.commit()
                     invalidar_cache_asistente()
@@ -5694,6 +5780,10 @@ def api_chat():
     locales = obtener_datos_comercios()
     categorias = obtener_categorias_resumen(locales)
 
+    if _chat_ia_limite_excedido(_cliente_ip()):
+        resp_txt, chips = respuesta_fallback_local(mensaje, contexto)
+        return jsonify({'respuesta': resp_txt, 'sugerencias': chips, 'fuente': 'local'})
+
     client = get_gemini_client()
     if not client:
         app.logger.warning("[AVISO]: No se detectó GEMINI_API_KEY o GOOGLE_API_KEY. Usando respuesta local.")
@@ -6139,6 +6229,101 @@ def api_comercio_detalle(local_id):
     finally:
         conn.close()
 
+def _guardar_base64_comercio(data_url, base_name, permitir_pdf=False, max_bytes=_PORTAL_MAX_UPLOAD_BYTES):
+    """
+    Valida, corrige orientación EXIF y optimiza a WebP (máx. 1600px, q=88) los archivos base64
+    enviados desde el Editor Visual de Comercios (o valida firma %PDF- si es menú PDF).
+    Devuelve (filename, error_msg, http_code).
+    """
+    match = re.match(r"^data:([a-zA-Z0-9.+/-]+);base64,(.+)$", str(data_url or ""), re.DOTALL)
+    if not match:
+        return None, "Formato de archivo no soportado", 400
+    mime = match.group(1).lower()
+    allowed = dict(_PORTAL_ALLOWED_MIMES)
+    if permitir_pdf:
+        allowed["application/pdf"] = ".pdf"
+    ext = allowed.get(mime)
+    if not ext:
+        msg = "Solo se permiten archivos PDF, JPG, PNG o WebP" if permitir_pdf else "Solo se permiten imágenes JPG, PNG, WebP o GIF"
+        return None, msg, 400
+    try:
+        raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
+    except Exception:
+        return None, "No se pudo decodificar el archivo enviado", 400
+    if not raw_bytes:
+        return None, "El archivo enviado está vacío", 400
+    if len(raw_bytes) > max_bytes:
+        lim_mb = max(1, int(round(max_bytes / (1024 * 1024))))
+        return None, f"El archivo supera el límite de {lim_mb} MB", 413
+
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+    if mime == "application/pdf":
+        if not raw_bytes.lstrip().startswith(b"%PDF-"):
+            return None, "El archivo PDF está dañado o no es válido", 400
+        filename = secure_filename(f"{base_name}.pdf")
+        with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
+            f.write(raw_bytes)
+        return filename, None, 200
+
+    final_bytes = raw_bytes
+    final_ext = ext
+    if HAS_PIL:
+        try:
+            with PILImage.open(BytesIO(raw_bytes)) as im:
+                im.load()
+                if mime != "image/gif":
+                    im = ImageOps.exif_transpose(im)
+                    if max(im.size) > 1600:
+                        im.thumbnail((1600, 1600), PILImage.Resampling.LANCZOS)
+                    if im.mode not in ("RGB", "RGBA"):
+                        im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+                    out_buf = BytesIO()
+                    im.save(out_buf, format="WEBP", quality=88, method=4)
+                    compressed = out_buf.getvalue()
+                    if compressed:
+                        final_bytes = compressed
+                        final_ext = ".webp"
+        except Exception:
+            return None, "La imagen está dañada o no es un archivo válido", 400
+    else:
+        es_jpeg = raw_bytes.startswith(b'\xff\xd8\xff')
+        es_png = raw_bytes.startswith(b'\x89PNG\r\n\x1a\n')
+        es_gif = raw_bytes.startswith((b'GIF87a', b'GIF89a'))
+        es_webp = len(raw_bytes) >= 12 and raw_bytes[:4] == b'RIFF' and raw_bytes[8:12] == b'WEBP'
+        if not (es_jpeg or es_png or es_gif or es_webp):
+            return None, "La imagen está dañada o no es un archivo válido", 400
+
+    filename = secure_filename(f"{base_name}{final_ext}")
+    with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
+        f.write(final_bytes)
+    return filename, None, 200
+
+
+def _borrar_archivo_upload_si_huerfano(conn, nombre_archivo):
+    """Borra un archivo de UPLOAD_FOLDER solo si ninguna tabla de SQLite lo sigue referenciando."""
+    fname = os.path.basename(str(nombre_archivo or "").strip())
+    if not fname:
+        return
+    refs = 0
+    for q, params in (
+        ('SELECT COUNT(*) FROM locales WHERE foto_portada = ? OR foto_perfil = ? OR archivo_menu = ?', (fname, fname, fname)),
+        ('SELECT COUNT(*) FROM fotos_locales WHERE foto = ?', (fname,)),
+        ('SELECT COUNT(*) FROM especiales_locales WHERE foto = ?', (fname,)),
+        ('SELECT COUNT(*) FROM socios WHERE foto = ?', (fname,)),
+    ):
+        try:
+            refs += int(conn.execute(q, params).fetchone()[0] or 0)
+        except sqlite3.OperationalError:
+            pass
+    if refs == 0:
+        ruta = os.path.join(app.config['UPLOAD_FOLDER'], fname)
+        if os.path.isfile(ruta):
+            try:
+                os.remove(ruta)
+            except OSError:
+                pass
+
+
 @app.route('/api/comercios/<int:local_id>/foto', methods=['POST'])
 def api_comercio_foto(local_id):
     if not _can_edit_comercios_visual(local_id):
@@ -6147,19 +6332,6 @@ def api_comercio_foto(local_id):
     tipo = str(data.get("tipo", "")).strip().lower()
     if tipo not in ("portada", "perfil", "galeria"):
         return jsonify({"error": "Tipo de foto inválido"}), 400
-    data_url = str(data.get("dataUrl", ""))
-    match = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", data_url, re.DOTALL)
-    if not match:
-        return jsonify({"error": "Formato de imagen no soportado"}), 400
-    ext = _PORTAL_ALLOWED_MIMES.get(match.group(1).lower())
-    if not ext:
-        return jsonify({"error": "Solo se permiten imágenes JPG, PNG, WebP o GIF"}), 400
-    try:
-        raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
-    except Exception:
-        return jsonify({"error": "No se pudo decodificar la imagen"}), 400
-    if len(raw_bytes) > _PORTAL_MAX_UPLOAD_BYTES:
-        return jsonify({"error": "La imagen supera el límite de 8 MB"}), 413
 
     conn = get_db_connection()
     try:
@@ -6170,10 +6342,11 @@ def api_comercio_foto(local_id):
         ts = int(time.time())
         rand_hex = secrets.token_hex(2)
         safe_base = _portal_sanitize_filename(str(data.get("filename", row["nombre"] or "local")))
-        filename = secure_filename(f"{tipo}_{local_id}_{ts}_{rand_hex}_{safe_base}{ext}")
-        os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-        with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
-            f.write(raw_bytes)
+        filename, err_msg, err_code = _guardar_base64_comercio(
+            data.get("dataUrl", ""), f"{tipo}_{local_id}_{ts}_{rand_hex}_{safe_base}", permitir_pdf=False
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), err_code
 
         now_ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         old_file = None
@@ -6188,12 +6361,7 @@ def api_comercio_foto(local_id):
             conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (now_ts, local_id))
         conn.commit()
         if old_file and old_file != filename:
-            old_path = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(old_file))
-            if os.path.isfile(old_path):
-                try:
-                    os.remove(old_path)
-                except OSError:
-                    pass
+            _borrar_archivo_upload_si_huerfano(conn, old_file)
     finally:
         conn.close()
 
@@ -6209,16 +6377,15 @@ def api_comercio_galeria_delete(local_id):
         return jsonify({"error": "Nombre de foto requerido"}), 400
     conn = get_db_connection()
     try:
-        conn.execute('DELETE FROM fotos_locales WHERE local_id = ? AND foto = ?', (local_id, foto))
+        cur = conn.execute('DELETE FROM fotos_locales WHERE local_id = ? AND foto = ?', (local_id, foto))
+        eliminado = cur.rowcount > 0
+        if not eliminado:
+            return jsonify({"error": "Foto no encontrada en la galería de este comercio"}), 404
+        conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
         conn.commit()
+        _borrar_archivo_upload_si_huerfano(conn, foto)
     finally:
         conn.close()
-    ruta = os.path.join(app.config['UPLOAD_FOLDER'], foto)
-    if os.path.isfile(ruta):
-        try:
-            os.remove(ruta)
-        except OSError:
-            pass
     return jsonify({"ok": True})
 
 @app.route('/api/comercios/<int:local_id>/menu', methods=['POST'])
@@ -6226,33 +6393,25 @@ def api_comercio_menu_upload(local_id):
     if not _can_edit_comercios_visual(local_id):
         return jsonify({"error": "Acceso denegado"}), 401
     data = request.get_json(silent=True) or {}
-    data_url = str(data.get("dataUrl", ""))
-    match = re.match(r"^data:([a-zA-Z0-9.+/-]+);base64,(.+)$", data_url, re.DOTALL)
-    if not match:
-        return jsonify({"error": "Archivo inválido"}), 400
-    mime = match.group(1).lower()
-    allowed = {**_PORTAL_ALLOWED_MIMES, "application/pdf": ".pdf"}
-    ext = allowed.get(mime)
-    if not ext:
-        return jsonify({"error": "Solo se permiten archivos PDF, JPG, PNG o WebP"}), 400
-    try:
-        raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
-    except Exception:
-        return jsonify({"error": "No se pudo decodificar el archivo"}), 400
-    if len(raw_bytes) > 12 * 1024 * 1024:
-        return jsonify({"error": "El archivo supera el límite de 12 MB"}), 413
-
-    ts = int(time.time())
-    safe_base = _portal_sanitize_filename(str(data.get("filename", "menu")))
-    filename = secure_filename(f"menu_{local_id}_{ts}_{safe_base}{ext}")
-    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-    with open(os.path.join(app.config['UPLOAD_FOLDER'], filename), 'wb') as f:
-        f.write(raw_bytes)
-
     conn = get_db_connection()
     try:
+        row = conn.execute('SELECT id, archivo_menu FROM locales WHERE id = ?', (local_id,)).fetchone()
+        if not row:
+            return jsonify({"error": "Comercio no encontrado"}), 404
+        ts = int(time.time())
+        safe_base = _portal_sanitize_filename(str(data.get("filename", "menu")))
+        filename, err_msg, err_code = _guardar_base64_comercio(
+            data.get("dataUrl", ""), f"menu_{local_id}_{ts}_{safe_base}",
+            permitir_pdf=True, max_bytes=12 * 1024 * 1024
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), err_code
+
+        old_menu = row['archivo_menu']
         conn.execute('UPDATE locales SET archivo_menu = ?, updated_at = ? WHERE id = ?', (filename, datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
         conn.commit()
+        if old_menu and old_menu != filename:
+            _borrar_archivo_upload_si_huerfano(conn, old_menu)
     finally:
         conn.close()
     return jsonify({"ok": True, "filename": filename, "url": f"/static/fotos/{filename}"})
@@ -6270,18 +6429,14 @@ def api_comercio_especial_create(local_id):
 
     data_url = str(data.get("dataUrl", ""))
     if data_url:
-        match = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", data_url, re.DOTALL)
-        if match and match.group(1).lower() in _PORTAL_ALLOWED_MIMES:
-            ext = _PORTAL_ALLOWED_MIMES[match.group(1).lower()]
-            raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
-            if len(raw_bytes) <= _PORTAL_MAX_UPLOAD_BYTES:
-                ts = int(time.time())
-                rand_hex = secrets.token_hex(2)
-                safe_base = _portal_sanitize_filename(str(data.get("filename", titulo)))
-                foto_name = secure_filename(f"esp_{local_id}_{ts}_{rand_hex}_{safe_base}{ext}")
-                os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-                with open(os.path.join(app.config['UPLOAD_FOLDER'], foto_name), 'wb') as f:
-                    f.write(raw_bytes)
+        ts = int(time.time())
+        rand_hex = secrets.token_hex(2)
+        safe_base = _portal_sanitize_filename(str(data.get("filename", titulo)))
+        foto_name, err_msg, err_code = _guardar_base64_comercio(
+            data_url, f"esp_{local_id}_{ts}_{rand_hex}_{safe_base}", permitir_pdf=False
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), err_code
 
     conn = get_db_connection()
     try:
@@ -6303,10 +6458,20 @@ def api_comercio_especial_item(local_id, esp_id):
         return jsonify({"error": "Acceso denegado"}), 401
     conn = get_db_connection()
     try:
+        row_esp = conn.execute(
+            'SELECT id, foto FROM especiales_locales WHERE id = ? AND local_id = ?',
+            (esp_id, local_id)
+        ).fetchone()
+        if not row_esp:
+            return jsonify({"error": "Especial no encontrado"}), 404
+
         if request.method == 'DELETE':
+            old_foto = row_esp['foto']
             conn.execute('DELETE FROM especiales_locales WHERE id = ? AND local_id = ?', (esp_id, local_id))
             conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
             conn.commit()
+            if old_foto:
+                _borrar_archivo_upload_si_huerfano(conn, old_foto)
             return jsonify({"ok": True})
 
         data = request.get_json(silent=True) or {}
@@ -6315,21 +6480,20 @@ def api_comercio_especial_item(local_id, esp_id):
             if k in data and isinstance(data[k], str):
                 updates[k] = data[k].strip()
 
+        old_foto_to_clean = None
         data_url = str(data.get("dataUrl", ""))
         if data_url:
-            match = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", data_url, re.DOTALL)
-            if match and match.group(1).lower() in _PORTAL_ALLOWED_MIMES:
-                ext = _PORTAL_ALLOWED_MIMES[match.group(1).lower()]
-                raw_bytes = _portal_b64.b64decode(match.group(2), validate=True)
-                if len(raw_bytes) <= _PORTAL_MAX_UPLOAD_BYTES:
-                    ts = int(time.time())
-                    rand_hex = secrets.token_hex(2)
-                    safe_base = _portal_sanitize_filename(str(data.get("filename", "esp")))
-                    foto_name = secure_filename(f"esp_{local_id}_{esp_id}_{ts}_{rand_hex}_{safe_base}{ext}")
-                    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-                    with open(os.path.join(app.config['UPLOAD_FOLDER'], foto_name), 'wb') as f:
-                        f.write(raw_bytes)
-                    updates['foto'] = foto_name
+            ts = int(time.time())
+            rand_hex = secrets.token_hex(2)
+            safe_base = _portal_sanitize_filename(str(data.get("filename", "esp")))
+            foto_name, err_msg, err_code = _guardar_base64_comercio(
+                data_url, f"esp_{local_id}_{esp_id}_{ts}_{rand_hex}_{safe_base}", permitir_pdf=False
+            )
+            if err_msg:
+                return jsonify({"error": err_msg}), err_code
+            updates['foto'] = foto_name
+            if row_esp['foto'] and row_esp['foto'] != foto_name:
+                old_foto_to_clean = row_esp['foto']
 
         if updates:
             set_clause = ", ".join(f"{k} = ?" for k in updates.keys())
@@ -6339,6 +6503,8 @@ def api_comercio_especial_item(local_id, esp_id):
             )
             conn.execute('UPDATE locales SET updated_at = ? WHERE id = ?', (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), local_id))
             conn.commit()
+            if old_foto_to_clean:
+                _borrar_archivo_upload_si_huerfano(conn, old_foto_to_clean)
         return jsonify({"ok": True, "foto": updates.get('foto')})
     finally:
         conn.close()
@@ -6430,6 +6596,8 @@ def _handle_unexpected_api_error(exc):
         return exc
     app.logger.exception("Error inesperado en %s: %s", request.path, exc)
     if request.path.startswith('/api/'):
+        if os.environ.get("RENDER"):
+            return jsonify({"error": "Error interno del servidor. Intenta nuevamente."}), 500
         return jsonify({"error": f"Error interno del servidor: {exc}"}), 500
     raise exc
 

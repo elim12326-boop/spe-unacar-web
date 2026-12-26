@@ -878,7 +878,12 @@
         if (!specialsCard && panelDetalles) {
             specialsCard = document.createElement('div');
             specialsCard.className = 'content-card specials-card';
-            specialsCard.innerHTML = `<h3>${localData.titulo_especiales || 'Especiales para Estudiantes'}</h3><div class="specials-scroll-container"></div>`;
+            const h3Esp = document.createElement('h3');
+            h3Esp.textContent = localData.titulo_especiales || 'Especiales para Estudiantes';
+            const scrollCont = document.createElement('div');
+            scrollCont.className = 'specials-scroll-container';
+            specialsCard.appendChild(h3Esp);
+            specialsCard.appendChild(scrollCont);
             panelDetalles.prepend(specialsCard);
         }
         if (specialsCard) {
