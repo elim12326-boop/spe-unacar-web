@@ -318,7 +318,7 @@ def _guardar_imagen_optimizada(file_obj, carpeta, base_name, ext):
                     if im.mode not in ('RGB', 'RGBA'):
                         im = im.convert('RGBA' if 'A' in im.mode else 'RGB')
                     out_name = secure_filename(f"{base_name}.webp")
-                    im.save(os.path.join(carpeta, out_name), format='WEBP', quality=82, method=4)
+                    im.save(os.path.join(carpeta, out_name), format='WEBP', quality=88, method=4)
                     return out_name
         except Exception:
             try:
@@ -4750,8 +4750,12 @@ def _llenar_hoja_socios_spe(ws_soc, socios_rows, sin_fotos=False, solicitudes_ma
     _estilizar_hoja_spe(ws_soc, BD_GENERAL_HEADERS_SPE, img_cols={'I': 22, 'J': 24}, text_cols={'D', 'F', 'R', 'T'})
 
 
-def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
-    """Convierte y redimensiona una imagen en JPEG ligero (respetando orientación EXIF) para incrustarla en Excel."""
+def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108, max_store=1200):
+    """
+    Incrusta la foto en Excel en alta resolución de impresión (hasta 1200x1200 px, JPEG q=92)
+    conservando exactamente el tamaño visual miniatura (max_w x max_h) dentro de la celda,
+    para que al importar a Excel y generar credenciales 600 DPI salga nítida sin pixelarse.
+    """
     if not HAS_PIL or not ruta_archivo or not os.path.isfile(ruta_archivo):
         return None
     ext = os.path.splitext(ruta_archivo)[1].lower()
@@ -4767,13 +4771,16 @@ def _preparar_imagen_excel(ruta_archivo, max_w=140, max_h=108):
                 im = fondo
             else:
                 im = im.convert('RGB')
-            im.thumbnail((max_w, max_h), PILImage.Resampling.LANCZOS)
+            # Mantener resolución HD (600 DPI para recuadro 620x854 px) en el archivo embebido
+            im.thumbnail((max_store, max_store), PILImage.Resampling.LANCZOS)
+            orig_w, orig_h = im.size
+            escala_celda = min(max_w / max(orig_w, 1), max_h / max(orig_h, 1), 1.0)
             buf = BytesIO()
-            im.save(buf, format='JPEG', quality=78, optimize=True)
+            im.save(buf, format='JPEG', quality=92, subsampling=0, optimize=True)
             buf.seek(0)
             xl_img = XLImage(buf)
-            xl_img.width = im.width
-            xl_img.height = im.height
+            xl_img.width = max(1, int(round(orig_w * escala_celda)))
+            xl_img.height = max(1, int(round(orig_h * escala_celda)))
             return xl_img
     except Exception as e:
         app.logger.warning(f"[EXCEL IMG]: No se pudo incrustar {ruta_archivo}: {e}")
