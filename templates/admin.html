@@ -2669,12 +2669,12 @@
                                 <input type="hidden" id="vloc-acc-local-id">
                                 <div class="form-group">
                                     <label for="vloc-acc-user">Usuario del Comercio *</label>
-                                    <input type="text" id="vloc-acc-user" pattern="[A-Za-z0-9._-]{3,30}" placeholder="Ej. cory_nails" required>
+                                    <input type="text" id="vloc-acc-user" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._-]{3,30}" title="3 a 30 caracteres (letras con ñ/acentos, números, ., _, -)" placeholder="Ej. cory_nails" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="vloc-acc-pass">Contraseña (vacío = conservar actual)</label>
                                     <div style="display:flex; gap:6px;">
-                                        <input type="text" id="vloc-acc-pass" placeholder="Mínimo 6 caracteres">
+                                        <input type="text" id="vloc-acc-pass" placeholder="Mínimo 8 caracteres">
                                         <button type="button" class="quick-chip" style="white-space:nowrap;" onclick="generarClaveRapidaComercio()">🎲 Generar</button>
                                     </div>
                                 </div>
@@ -2992,7 +2992,7 @@
                                         Crear o actualizar cuenta para este comercio
                                     </label>
                                     <div id="campos-usuario-comercio" style="display: none; flex-direction: column; gap: 10px;">
-                                        <input type="text" id="comercio_username" name="comercio_username" class="vprof-inline-input" placeholder="Usuario (Ej. cory_nails)" pattern="[A-Za-z0-9._-]{3,30}">
+                                        <input type="text" id="comercio_username" name="comercio_username" class="vprof-inline-input" placeholder="Usuario (Ej. cory_nails)" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._-]{3,30}" title="3 a 30 caracteres (letras con ñ/acentos, números, ., _, -)">
                                         <div style="display: flex; gap: 6px;">
                                             <input type="text" id="comercio_password" name="comercio_password" class="vprof-inline-input" placeholder="Contraseña (mín. 8 caracteres)">
                                             <button type="button" class="quick-chip" style="white-space:nowrap;" onclick="generarClaveComercio()">🎲 Generar</button>
@@ -3030,15 +3030,15 @@
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label for="new_username">Usuario de acceso:</label>
-                            <input type="text" id="new_username" name="new_username" placeholder="Ej. maria_spe" pattern="[A-Za-z0-9._-]{3,30}" title="3 a 30 caracteres (letras, números, ., _, -)" required>
+                            <input type="text" id="new_username" name="new_username" placeholder="Ej. maria_spe" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._-]{3,30}" title="3 a 30 caracteres (letras con ñ/acentos, números, ., _, -)" required>
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
                             <label for="new_nombre">Nombre completo / Cargo:</label>
                             <input type="text" id="new_nombre" name="new_nombre" placeholder="Ej. María López · Membresías" required>
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
-                            <label for="new_password">Contraseña (mín. 6 caracteres):</label>
-                            <input type="password" id="new_password" name="new_password" minlength="6" placeholder="••••••••" required>
+                            <label for="new_password">Contraseña (mín. 8 caracteres):</label>
+                            <input type="password" id="new_password" name="new_password" minlength="8" placeholder="••••••••" required>
                         </div>
                     </div>
 

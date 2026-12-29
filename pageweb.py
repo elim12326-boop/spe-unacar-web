@@ -127,6 +127,24 @@ def _obtener_config_admin():
         pass_plain = "" if os.environ.get("RENDER") else ADMIN_DEFAULT_PASS
     return usuario, pass_hash, pass_plain, usando_default
 
+_USERNAME_VALIDO_RE = re.compile(r'^[A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._-]{3,30}$')
+
+def _usuario_es_valido(usuario):
+    return bool(_USERNAME_VALIDO_RE.match((usuario or "").strip()))
+
+def _usuario_existe_en_tabla(conn, tabla, usuario, excluir_local_id=None):
+    """Compara nombres de usuario con casefold Unicode (soporta ñ/Ñ y acentos en SQLite)."""
+    objetivo = (usuario or "").strip().casefold()
+    if not objetivo:
+        return False
+    if tabla == 'comercio_users' and excluir_local_id is not None:
+        rows = conn.execute('SELECT username FROM comercio_users WHERE local_id != ?', (excluir_local_id,)).fetchall()
+    elif tabla == 'comercio_users':
+        rows = conn.execute('SELECT username FROM comercio_users').fetchall()
+    else:
+        rows = conn.execute('SELECT username FROM admin_users').fetchall()
+    return any((r['username'] or '').strip().casefold() == objetivo for r in rows)
+
 def _verificar_credenciales_admin(usuario_in, password_in):
     """Valida primero al administrador principal (Patriarca) en .env y luego a los admins en SQLite."""
     usuario_limpio = (usuario_in or "").strip()
@@ -135,27 +153,26 @@ def _verificar_credenciales_admin(usuario_in, password_in):
 
     # 1. Verificar Patriarca (Superadmin protegido desde .env)
     usuario_cfg, pass_hash, pass_plain, _ = _obtener_config_admin()
-    user_ok = hmac.compare_digest(usuario_limpio, usuario_cfg)
+    user_ok = hmac.compare_digest(usuario_limpio.encode('utf-8'), usuario_cfg.encode('utf-8'))
     if user_ok:
         if pass_hash:
             pass_ok = check_password_hash(pass_hash, password_in)
         elif pass_plain:
-            pass_ok = hmac.compare_digest(password_in, pass_plain)
+            pass_ok = hmac.compare_digest(password_in.encode('utf-8'), pass_plain.encode('utf-8'))
         else:
             pass_ok = False
         if pass_ok:
             return True, True, usuario_cfg
         return False, False, ""
 
-    # 2. Verificar administradores secundarios activos en SQLite
+    # 2. Verificar administradores secundarios activos en SQLite (soporte Unicode ñ/acentos)
+    objetivo = usuario_limpio.casefold()
     conn = get_db_connection()
     try:
-        row = conn.execute(
-            'SELECT username, password_hash, activo FROM admin_users WHERE LOWER(username) = LOWER(?)',
-            (usuario_limpio,)
-        ).fetchone()
+        rows = conn.execute('SELECT username, password_hash, activo FROM admin_users').fetchall()
     finally:
         conn.close()
+    row = next((r for r in rows if (r['username'] or '').strip().casefold() == objetivo), None)
 
     if row and row['activo'] == 1 and check_password_hash(row['password_hash'], password_in):
         return True, False, row['username']
@@ -207,7 +224,7 @@ def _get_csrf_token():
 def _validar_csrf():
     esperado = session.get("admin_csrf") or ""
     recibido = request.form.get("csrf_token", "")
-    return bool(esperado) and hmac.compare_digest(esperado, recibido)
+    return bool(esperado) and hmac.compare_digest(esperado.encode('utf-8'), recibido.encode('utf-8'))
 
 def _get_public_csrf_token():
     token = session.get("public_csrf")
@@ -219,7 +236,7 @@ def _get_public_csrf_token():
 def _validar_public_csrf():
     esperado = session.get("public_csrf") or ""
     recibido = request.form.get("csrf_token", "")
-    return bool(esperado) and hmac.compare_digest(esperado, recibido)
+    return bool(esperado) and hmac.compare_digest(esperado.encode('utf-8'), recibido.encode('utf-8'))
 
 ADMIN_PERMISOS_KEYS = (
     'perm_socios_agregar',
@@ -285,23 +302,23 @@ def admin_required(fn):
     return wrapper
 
 def _verificar_credenciales_comercio(usuario_in, password_in):
-    """Valida credenciales de un dueño de comercio registrado en comercio_users."""
+    """Valida credenciales de un dueño de comercio registrado en comercio_users (soporte Unicode ñ/acentos)."""
     usuario_limpio = (usuario_in or "").strip()
     if not usuario_limpio or not password_in:
         return None
+    objetivo = usuario_limpio.casefold()
     conn = get_db_connection()
     try:
-        row = conn.execute(
+        rows = conn.execute(
             '''
             SELECT cu.id, cu.local_id, cu.username, cu.password_hash, cu.activo, l.nombre AS local_nombre
             FROM comercio_users cu
             JOIN locales l ON l.id = cu.local_id
-            WHERE LOWER(cu.username) = LOWER(?)
-            ''',
-            (usuario_limpio,)
-        ).fetchone()
+            '''
+        ).fetchall()
     finally:
         conn.close()
+    row = next((r for r in rows if (r['username'] or '').strip().casefold() == objetivo), None)
     if row and row['activo'] == 1 and check_password_hash(row['password_hash'], password_in):
         return dict(row)
     return None
@@ -316,7 +333,7 @@ def _get_comercio_csrf():
 def _validar_comercio_csrf():
     esperado = session.get("comercio_csrf") or ""
     recibido = request.form.get("csrf_token", "")
-    return bool(esperado) and hmac.compare_digest(esperado, recibido)
+    return bool(esperado) and hmac.compare_digest(esperado.encode('utf-8'), recibido.encode('utf-8'))
 
 def comercio_required(fn):
     @wraps(fn)
@@ -3257,19 +3274,13 @@ def admin():
                     patriarca_user, _, _, _ = _obtener_config_admin()
 
                     if com_user:
-                        if not re.match(r'^[A-Za-z0-9._-]{3,30}$', com_user):
-                            flash("El usuario del comercio debe tener 3-30 caracteres (letras, números, ., _, -). El comercio sí se guardó.", "warning")
-                        elif com_user.lower() == patriarca_user.lower():
+                        if not _usuario_es_valido(com_user):
+                            flash("El usuario del comercio debe tener 3-30 caracteres (letras incluyendo ñ/acentos, números, ., _, -). El comercio sí se guardó.", "warning")
+                        elif com_user.casefold() == patriarca_user.casefold():
                             flash("El usuario del comercio no puede coincidir con el administrador principal.", "warning")
                         else:
-                            choca_admin = conn.execute(
-                                'SELECT id FROM admin_users WHERE LOWER(username) = LOWER(?)',
-                                (com_user,)
-                            ).fetchone()
-                            choca_otro = conn.execute(
-                                'SELECT id FROM comercio_users WHERE LOWER(username) = LOWER(?) AND local_id != ?',
-                                (com_user, target_local_id)
-                            ).fetchone()
+                            choca_admin = _usuario_existe_en_tabla(conn, 'admin_users', com_user)
+                            choca_otro = _usuario_existe_en_tabla(conn, 'comercio_users', com_user, excluir_local_id=target_local_id)
                             if choca_admin or choca_otro:
                                 flash(f"El usuario '{com_user}' ya está en uso. El comercio se guardó, elige otro usuario.", "warning")
                             else:
@@ -3373,22 +3384,18 @@ def admin():
                     nuevo_pass = request.form.get('new_password', '')
                     perms_in = _leer_permisos_form(request.form)
 
-                    if not re.match(r'^[A-Za-z0-9._-]{3,30}$', nuevo_user):
-                        flash("El usuario debe tener entre 3 y 30 caracteres (solo letras, números, punto, guion o guion bajo).", "warning")
+                    if not _usuario_es_valido(nuevo_user):
+                        flash("El usuario debe tener entre 3 y 30 caracteres (letras incluyendo ñ/acentos, números, punto, guion o guion bajo).", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
-                    if len(nuevo_pass) < 8 or nuevo_pass.lower() == nuevo_user.lower():
+                    if len(nuevo_pass) < 8 or nuevo_pass.casefold() == nuevo_user.casefold():
                         flash("La contraseña del nuevo administrador debe tener al menos 8 caracteres y ser distinta al usuario.", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
-                    if nuevo_user.lower() == patriarca_user.lower():
+                    if nuevo_user.casefold() == patriarca_user.casefold():
                         flash("No puedes crear un administrador con el mismo usuario que el administrador principal.", "danger")
                         return redirect(url_for('admin', tab='tab-admins'))
 
-                    existente = conn.execute(
-                        'SELECT id FROM admin_users WHERE LOWER(username) = LOWER(?)',
-                        (nuevo_user,)
-                    ).fetchone()
-                    if existente:
-                        flash(f"El usuario '{nuevo_user}' ya existe.", "warning")
+                    if _usuario_existe_en_tabla(conn, 'admin_users', nuevo_user) or _usuario_existe_en_tabla(conn, 'comercio_users', nuevo_user):
+                        flash(f"El usuario '{nuevo_user}' ya está en uso.", "warning")
                         return redirect(url_for('admin', tab='tab-admins'))
 
                     conn.execute('''
@@ -6522,11 +6529,11 @@ def api_comercio_cuenta(local_id):
     com_pass = str(data.get("password", ""))
     com_activo = 1 if str(data.get("activo", "1")) == "1" else 0
 
-    if not re.match(r'^[A-Za-z0-9._-]{3,30}$', com_user):
-        return jsonify({"error": "El usuario debe tener entre 3 y 30 caracteres (letras, números, ., _, -)."}), 400
+    if not _usuario_es_valido(com_user):
+        return jsonify({"error": "El usuario debe tener entre 3 y 30 caracteres (letras incluyendo ñ/acentos, números, ., _, -)."}), 400
 
     patriarca_user, _, _, _ = _obtener_config_admin()
-    if com_user.lower() == patriarca_user.lower():
+    if com_user.casefold() == patriarca_user.casefold():
         return jsonify({"error": "El usuario no puede coincidir con el administrador Patriarca."}), 400
 
     conn = get_db_connection()
@@ -6535,18 +6542,15 @@ def api_comercio_cuenta(local_id):
         if not local_row:
             return jsonify({"error": "Comercio no encontrado"}), 404
 
-        choca_admin = conn.execute('SELECT id FROM admin_users WHERE LOWER(username) = LOWER(?)', (com_user,)).fetchone()
-        choca_otro = conn.execute(
-            'SELECT id FROM comercio_users WHERE LOWER(username) = LOWER(?) AND local_id != ?',
-            (com_user, local_id)
-        ).fetchone()
+        choca_admin = _usuario_existe_en_tabla(conn, 'admin_users', com_user)
+        choca_otro = _usuario_existe_en_tabla(conn, 'comercio_users', com_user, excluir_local_id=local_id)
         if choca_admin or choca_otro:
             return jsonify({"error": f"El usuario '{com_user}' ya está en uso."}), 409
 
         cuenta_actual = conn.execute('SELECT id FROM comercio_users WHERE local_id = ?', (local_id,)).fetchone()
         if cuenta_actual:
             if com_pass:
-                if len(com_pass) < 8 or com_pass.lower() == com_user.lower():
+                if len(com_pass) < 8 or com_pass.casefold() == com_user.casefold():
                     return jsonify({"error": "La contraseña debe tener al menos 8 caracteres y ser distinta al usuario."}), 400
                 conn.execute(
                     'UPDATE comercio_users SET username = ?, password_hash = ?, activo = ? WHERE local_id = ?',
@@ -6558,7 +6562,7 @@ def api_comercio_cuenta(local_id):
                     (com_user, com_activo, local_id)
                 )
         else:
-            if len(com_pass) < 8 or com_pass.lower() == com_user.lower():
+            if len(com_pass) < 8 or com_pass.casefold() == com_user.casefold():
                 return jsonify({"error": "Para crear una cuenta nueva, escribe una contraseña de al menos 8 caracteres distinta al usuario."}), 400
             conn.execute(
                 'INSERT INTO comercio_users (local_id, username, password_hash, activo, fecha_registro) VALUES (?, ?, ?, ?, ?)',
