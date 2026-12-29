@@ -2859,16 +2859,13 @@
                                 <div class="vprof-pills-row">
                                     <select id="local_categoria" name="categoria" class="vprof-pill-select" required>
                                         <option value="" disabled selected>+ Elegir Categoría *</option>
-                                        <option value="Alimentos / Cafetería">Alimentos / Cafetería</option>
-                                        <option value="Restaurantes / Snacks">Restaurantes / Snacks</option>
-                                        <option value="Papelería / Copias / Impresión">Papelería / Copias / Impresión</option>
-                                        <option value="Tecnología / Reparación / Celulares">Tecnología / Reparación / Celulares</option>
-                                        <option value="Ropa / Accesorios / Moda">Ropa / Accesorios / Moda</option>
-                                        <option value="Salud / Belleza / Barbería">Salud / Belleza / Barbería</option>
-                                        <option value="Entretenimiento / Ocio">Entretenimiento / Ocio</option>
-                                        <option value="Servicios Escolares / Cursos">Servicios Escolares / Cursos</option>
-                                        <option value="Librería / Material Didáctico">Librería / Material Didáctico</option>
-                                        <option value="Otros Servicios">Otros Servicios</option>
+                                        {% for grupo, items in categorias_comercio_grupos %}
+                                        <optgroup label="{{ grupo }}">
+                                            {% for cat in items %}
+                                            <option value="{{ cat }}">{{ cat }}</option>
+                                            {% endfor %}
+                                        </optgroup>
+                                        {% endfor %}
                                     </select>
 
                                     <select id="local_rango_precio" name="rango_precio" class="vprof-pill-select">

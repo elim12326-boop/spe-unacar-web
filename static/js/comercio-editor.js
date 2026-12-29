@@ -527,18 +527,90 @@
         // 1. Header fields (Nombre, Categoría <select>, Rango de Precio <select>, Dirección, Descuento)
         bindField(document.querySelector('.profile-title'), 'nombre');
 
-        const OFFICIAL_CATEGORIES = [
-            'Alimentos / Cafetería',
-            'Restaurantes / Snacks',
-            'Papelería / Copias / Impresión',
-            'Tecnología / Reparación / Celulares',
-            'Ropa / Accesorios / Moda',
-            'Salud / Belleza / Barbería',
-            'Entretenimiento / Ocio',
-            'Servicios Escolares / Cursos',
-            'Librería / Material Didáctico',
-            'Otros Servicios'
+        const OFFICIAL_CATEGORY_GROUPS = [
+            {
+                label: 'Alimentos y Bebidas',
+                items: [
+                    'Restaurantes / Snacks',
+                    'Alimentos / Cafetería',
+                    'Comida Rápida / Antojitos',
+                    'Mariscos / Parrilla / Carnes',
+                    'Postres / Panadería / Heladería',
+                    'Bebidas / Jugos / Smoothies',
+                    'Comida Saludable / Fit / Meal Prep'
+                ]
+            },
+            {
+                label: 'Educación y Papelería',
+                items: [
+                    'Papelería / Copias / Impresión',
+                    'Librería / Material Didáctico',
+                    'Servicios Escolares / Cursos',
+                    'Idiomas / Asesorías / Tutorías',
+                    'Diseño Gráfico / Imprenta / Bordados',
+                    'Uniformes / Equipo de Seguridad Industrial (EPP)'
+                ]
+            },
+            {
+                label: 'Tecnología y Electrónica',
+                items: [
+                    'Tecnología / Reparación / Celulares',
+                    'Cómputo / Accesorios / Soporte Técnico',
+                    'Fotografía / Video / Producción Audiovisual'
+                ]
+            },
+            {
+                label: 'Moda, Regalos y Compras',
+                items: [
+                    'Ropa / Accesorios / Moda',
+                    'Calzado / Zapatería / Tenis',
+                    'Joyería / Relojería / Regalos',
+                    'Florería / Detalles / Eventos',
+                    'Abarrotes / Minisúper / Tienda Local'
+                ]
+            },
+            {
+                label: 'Salud, Belleza y Bienestar',
+                items: [
+                    'Salud / Belleza / Barbería',
+                    'Uñas / Spa / Estética / Maquillaje',
+                    'Gimnasios / CrossFit / Deportes',
+                    'Consultorios Médicos / Enfermería',
+                    'Odontología / Dentistas',
+                    'Ópticas / Salud Visual',
+                    'Psicología / Nutrición / Fisioterapia',
+                    'Farmacias / Laboratorios Clínicos'
+                ]
+            },
+            {
+                label: 'Movilidad, Autos y Viajes',
+                items: [
+                    'Talleres Mecánicos / Refacciones / Llanteras',
+                    'Autolavado / Estética Automotriz',
+                    'Transporte / Motos / Bicicletas',
+                    'Agencias de Viajes / Hoteles / Hospedaje'
+                ]
+            },
+            {
+                label: 'Hogar, Mascotas y Servicios Generales',
+                items: [
+                    'Lavandería / Tintorería',
+                    'Vivienda / Rentas Estudiantiles / Cuartos',
+                    'Veterinaria / Pet Shop / Estética Canina',
+                    'Mantenimiento / Ferretería / Hogar',
+                    'Servicios Profesionales / Contables / Legales'
+                ]
+            },
+            {
+                label: 'Entretenimiento y Otros',
+                items: [
+                    'Entretenimiento / Ocio',
+                    'Eventos / Banquetes / Salones / Música',
+                    'Otros Servicios'
+                ]
+            }
         ];
+        const OFFICIAL_CATEGORIES = OFFICIAL_CATEGORY_GROUPS.flatMap((g) => g.items);
         const OFFICIAL_PRICES = [
             { value: '', label: 'Sin rango de precio' },
             { value: '$ · Económico', label: '$ · Económico' },
@@ -553,15 +625,24 @@
             catSelect.id = 'ce-select-categoria';
             catSelect.className = 'spe-ce-pill-select';
             catSelect.setAttribute('aria-label', 'Cambiar categoría del comercio');
-            const list = OFFICIAL_CATEGORIES.includes(currentCat) || !currentCat
-                ? OFFICIAL_CATEGORIES
-                : [currentCat, ...OFFICIAL_CATEGORIES];
-            list.forEach((optText) => {
-                const opt = document.createElement('option');
-                opt.value = optText;
-                opt.textContent = optText;
-                if (optText === currentCat) opt.selected = true;
-                catSelect.appendChild(opt);
+            if (currentCat && !OFFICIAL_CATEGORIES.includes(currentCat)) {
+                const legacyOpt = document.createElement('option');
+                legacyOpt.value = currentCat;
+                legacyOpt.textContent = currentCat;
+                legacyOpt.selected = true;
+                catSelect.appendChild(legacyOpt);
+            }
+            OFFICIAL_CATEGORY_GROUPS.forEach((group) => {
+                const og = document.createElement('optgroup');
+                og.label = group.label;
+                group.items.forEach((optText) => {
+                    const opt = document.createElement('option');
+                    opt.value = optText;
+                    opt.textContent = optText;
+                    if (optText === currentCat) opt.selected = true;
+                    og.appendChild(opt);
+                });
+                catSelect.appendChild(og);
             });
             catSelect.addEventListener('change', () => {
                 pending.categoria = catSelect.value;

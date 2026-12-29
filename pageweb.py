@@ -925,6 +925,78 @@ CATALOGO_CARRERAS = {
     "Licenciatura en Comunicación y Gestión Cultural": ("Facultad de Ciencias Educativas", "Fac_Educación")
 }
 
+# Catálogo amplio y organizado de categorías de comercios y servicios (41 opciones en 8 sectores)
+CATALOGO_CATEGORIAS_COMERCIO = [
+    ("Alimentos y Bebidas", [
+        "Restaurantes / Snacks",
+        "Alimentos / Cafetería",
+        "Comida Rápida / Antojitos",
+        "Mariscos / Parrilla / Carnes",
+        "Postres / Panadería / Heladería",
+        "Bebidas / Jugos / Smoothies",
+        "Comida Saludable / Fit / Meal Prep",
+    ]),
+    ("Educación y Papelería", [
+        "Papelería / Copias / Impresión",
+        "Librería / Material Didáctico",
+        "Servicios Escolares / Cursos",
+        "Idiomas / Asesorías / Tutorías",
+        "Diseño Gráfico / Imprenta / Bordados",
+        "Uniformes / Equipo de Seguridad Industrial (EPP)",
+    ]),
+    ("Tecnología y Electrónica", [
+        "Tecnología / Reparación / Celulares",
+        "Cómputo / Accesorios / Soporte Técnico",
+        "Fotografía / Video / Producción Audiovisual",
+    ]),
+    ("Moda, Regalos y Compras", [
+        "Ropa / Accesorios / Moda",
+        "Calzado / Zapatería / Tenis",
+        "Joyería / Relojería / Regalos",
+        "Florería / Detalles / Eventos",
+        "Abarrotes / Minisúper / Tienda Local",
+    ]),
+    ("Salud, Belleza y Bienestar", [
+        "Salud / Belleza / Barbería",
+        "Uñas / Spa / Estética / Maquillaje",
+        "Gimnasios / CrossFit / Deportes",
+        "Consultorios Médicos / Enfermería",
+        "Odontología / Dentistas",
+        "Ópticas / Salud Visual",
+        "Psicología / Nutrición / Fisioterapia",
+        "Farmacias / Laboratorios Clínicos",
+    ]),
+    ("Movilidad, Autos y Viajes", [
+        "Talleres Mecánicos / Refacciones / Llanteras",
+        "Autolavado / Estética Automotriz",
+        "Transporte / Motos / Bicicletas",
+        "Agencias de Viajes / Hoteles / Hospedaje",
+    ]),
+    ("Hogar, Mascotas y Servicios Generales", [
+        "Lavandería / Tintorería",
+        "Vivienda / Rentas Estudiantiles / Cuartos",
+        "Veterinaria / Pet Shop / Estética Canina",
+        "Mantenimiento / Ferretería / Hogar",
+        "Servicios Profesionales / Contables / Legales",
+    ]),
+    ("Entretenimiento y Otros", [
+        "Entretenimiento / Ocio",
+        "Eventos / Banquetes / Salones / Música",
+        "Otros Servicios",
+    ]),
+]
+
+CATALOGO_CATEGORIAS_LISTA = [
+    cat for _, items in CATALOGO_CATEGORIAS_COMERCIO for cat in items
+]
+
+@app.context_processor
+def _inyectar_catalogos_globales():
+    return {
+        "categorias_comercio_grupos": CATALOGO_CATEGORIAS_COMERCIO,
+        "categorias_comercio_lista": CATALOGO_CATEGORIAS_LISTA,
+    }
+
 CONDICIONES_DEFAULT = """✔ Válido al presentar tu membresía física de SPE vigente.
 ✔ Aplica de forma presencial en el establecimiento participante.
 ✔ No acumulable con otras promociones o descuentos vigentes."""

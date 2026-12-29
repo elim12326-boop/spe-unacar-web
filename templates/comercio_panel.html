@@ -752,17 +752,15 @@
                                 <div class="vprof-header-fields">
                                     <div class="vprof-pills-row">
                                         <select id="categoria" name="categoria" class="vprof-pill-select" required onchange="actualizarProgreso()">
-                                            {% set cats = [
-                                                'Alimentos / Cafetería', 'Restaurantes / Snacks', 'Papelería / Copias / Impresión',
-                                                'Tecnología / Reparación / Celulares', 'Ropa / Accesorios / Moda',
-                                                'Salud / Belleza / Barbería', 'Entretenimiento / Ocio',
-                                                'Servicios Escolares / Cursos', 'Librería / Material Didáctico', 'Otros Servicios'
-                                            ] %}
-                                            {% if local['categoria'] and local['categoria'] not in cats %}
+                                            {% if local['categoria'] and local['categoria'] not in categorias_comercio_lista %}
                                                 <option value="{{ local['categoria'] }}" selected>{{ local['categoria'] }}</option>
                                             {% endif %}
-                                            {% for cat in cats %}
-                                                <option value="{{ cat }}" {% if local['categoria'] == cat %}selected{% endif %}>{{ cat }}</option>
+                                            {% for grupo, items in categorias_comercio_grupos %}
+                                                <optgroup label="{{ grupo }}">
+                                                    {% for cat in items %}
+                                                        <option value="{{ cat }}" {% if local['categoria'] == cat %}selected{% endif %}>{{ cat }}</option>
+                                                    {% endfor %}
+                                                </optgroup>
                                             {% endfor %}
                                         </select>
 
